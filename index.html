@@ -51,7 +51,9 @@ button{font:inherit;cursor:pointer;color:inherit}
 .pcard.running{background:var(--accent-soft);border-color:transparent}
 .pedit{border:1px solid var(--accent);border-radius:14px;padding:14px}
 .swatches{display:grid;grid-template-columns:repeat(8,30px);gap:10px 8px;justify-content:start}
-.swatch{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
+.swatch{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0;position:relative}
+.swatch::after{content:attr(data-c);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--card);color:var(--c);border:1px solid var(--line);box-shadow:var(--shadow);font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;z-index:5}
+.swatch:hover::after,.swatch:focus-visible::after,.swatch:active::after{opacity:1}
 .swatch.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--card) inset}
 label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px;font-weight:600}
 input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);appearance:none;-webkit-appearance:none}
@@ -181,8 +183,11 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
             <input id="newCust" placeholder="Kunde *, z. B. TTR">
             <input id="newProj" placeholder="Projekt *, z. B. Radiologische Praxis">
           </div>
-          <label id="newLPRow" style="display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--ink)"><input id="newLP" type="checkbox"> Abrechnung nach Leistungsphasen</label>
           <div class="field" style="margin-top:10px"><label for="newKat">Kategorie *</label><select id="newKat"><option value="">– keine –</option><option>Honorar-Projekt</option><option>Akquise/Wettbewerb</option><option>Büro-Intern</option></select></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px"><div class="field"><label for="nhon">Honorar netto (€)</label><input id="nhon" type="number" inputmode="decimal" min="0" step="100" placeholder="optional"></div><div class="field"><label for="nsatz">Stundensatz netto</label><select id="nsatz"><option value="">– keiner –</option><option value="60">60 €/h</option><option value="65">65 €/h</option><option value="70">70 €/h</option><option value="75">75 €/h</option><option value="80">80 €/h</option><option value="85">85 €/h</option><option value="90">90 €/h</option><option value="95">95 €/h</option><option value="100">100 €/h</option><option value="105">105 €/h</option><option value="110">110 €/h</option><option value="115">115 €/h</option><option value="120">120 €/h</option></select></div><div class="field"><label for="newBudget">Stundenbudget (h)</label><input id="newBudget" type="number" inputmode="decimal" min="0" step="0.5" placeholder="optional"></div></div>
+          <p class="muted" style="margin:4px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus.</p>
+          <div id="newLPSel" style="margin-top:10px"><div style="margin-top:0"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:flex;flex-wrap:wrap;gap:6px 12px"><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP1" checked> LP1</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP2" checked> LP2</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP3" checked> LP3</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP4" checked> LP4</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP5" checked> LP5</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP6" checked> LP6</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP7" checked> LP7</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP8" checked> LP8</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP9" checked> LP9</label></div></div></div>
+          <label id="newLPRow" style="display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--ink)"><input id="newLP" type="checkbox"> Abrechnung nach Leistungsphasen</label>
           <label style="display:block;margin-top:10px">Farbe</label><div class="swatches" id="newSwatches" style="margin-top:6px"></div>
           <button class="btn" id="addProj" style="width:100%;margin-top:10px">Projekt anlegen</button>
         </div>
@@ -299,13 +304,13 @@ const CONFIG = {
 // ===========================================================
 
 // Interne SharePoint-Feldnamen (bei Abweichung hier anpassen)
-const F = { projLP: 'HOAIAbrechnung', projKat: 'Kategorie', projArch: 'Archiviert', entLP: 'Leistungsphase', entZus: 'Zusatzleistung' };
+const F = { projLPSel: 'LPBeauftragt', projHon: 'Honorar', projSatz: 'Stundensatz', projBudget: 'Budget', projLP: 'HOAIAbrechnung', projKat: 'Kategorie', projArch: 'Archiviert', entLP: 'Leistungsphase', entZus: 'Zusatzleistung' };
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const SCOPES = ['Sites.ReadWrite.All'];
 const COLORS = ['#0f766e','#b45309','#7c3aed','#be123c','#1d4ed8','#4d7c0f','#a16207','#0e7490'];
 const PALETTE = ['#dc2626','#ea580c','#ca8a04','#4d7c0f','#16a34a','#0f766e','#0284c7','#1d4ed8','#7c3aed','#db2777','#be123c','#b45309','#65a30d','#0891b2','#9333ea','#475569'];
 let newColor = null;
-const swatchHtml = (cur, act) => PALETTE.map(c => `<button class="swatch${cur === c ? ' on' : ''}" style="background:${c}" data-act="${act}" data-c="${c}" aria-label="Farbe wählen"></button>`).join('');
+const swatchHtml = (cur, act) => PALETTE.map(c => `<button class="swatch${cur === c ? ' on' : ''}" style="background:${c};--c:${c}" data-act="${act}" data-c="${c}" aria-label="Farbe ${c}"></button>`).join('');
 const RUNK = 'zeit-sp-lauf';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -334,7 +339,7 @@ async function createPersonRow(){
   await refresh();
 }
 const activeList = () => projects.filter(p => !p.arch);
-let editing = null, editingProject = null, draftColor = null, draftName = null, draftCust = null, draftLP = null, draftKat = null, draftArch = null;
+let editing = null, editingProject = null, draftColor = null, draftName = null, draftCust = null, draftLP = null, draftKat = null, draftArch = null, draftRow = null;
 let filterPerson = '', filterProject = '';
 
 function flash(t){const el=$('msg');el.textContent=t;el.classList.add('show');clearTimeout(flashTimer);flashTimer=setTimeout(()=>el.classList.remove('show'),3000);}
@@ -400,7 +405,7 @@ async function refresh(){
     const [p, e, pe] = await Promise.all([fetchAll(CONFIG.listProjects), fetchAll(CONFIG.listEntries), fetchAll(CONFIG.listPersons)]);
     applyRun(pe);
     personNames = pe.map(x => x.Title).filter(Boolean);
-    projects = p.map(x => ({ gid: x.gid, id: x.AppId, name: x.Title || '', customer: x.Kunde || '', color: x.Farbe || '', lp: x[F.projLP] === true, kat: x[F.projKat] || '', arch: x[F.projArch] === true }));
+    projects = p.map(x => ({ gid: x.gid, id: x.AppId, name: x.Title || '', customer: x.Kunde || '', color: x.Farbe || '', lp: x[F.projLP] === true, kat: x[F.projKat] || '', arch: x[F.projArch] === true, budget: (x[F.projBudget] != null && x[F.projBudget] !== '') ? Number(x[F.projBudget]) : null, hon: numOrNull(x[F.projHon]), satz: numOrNull(x[F.projSatz]), lpSel: parseSel(x[F.projLPSel]) }));
     entries = e.map(x => ({ gid: x.gid, id: x.AppId, projectId: x.ProjektID, date: x.Datum, minutes: Number(x.Minuten) || 0,
       text: x.Title || '', by: x.Person || '', source: x.Quelle || '', billable: x.Abrechenbar !== false, lp: x[F.entLP] || '', zus: x[F.entZus] || '' }));
     render();
@@ -410,7 +415,7 @@ async function write(fn){
   try { await fn(); await refresh(); }
   catch (err) { flash('Fehler: ' + err.message); }
 }
-const addProject   = (name, cust, lp, kat, color) => write(() => gfetch(listUrl(CONFIG.listProjects), { method: 'POST', body: JSON.stringify({ fields: { Title: name, Kunde: cust, AppId: uid(), Farbe: color || null, [F.projLP]: !!lp, [F.projKat]: kat || null } }) }));
+const addProject   = (name, cust, lp, kat, color, budget, hon, satz, lpSel) => write(() => gfetch(listUrl(CONFIG.listProjects), { method: 'POST', body: JSON.stringify({ fields: { Title: name, Kunde: cust, AppId: uid(), Farbe: color || null, [F.projLP]: !!lp, [F.projKat]: kat || null, ...(budget ? { [F.projBudget]: budget } : {}), ...(hon ? { [F.projHon]: hon } : {}), ...(satz ? { [F.projSatz]: satz } : {}), ...(lpSel ? { [F.projLPSel]: lpSel } : {}) } }) }));
 const updProject   = (p, fields) => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
 const delProject   = p => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}`, { method: 'DELETE' }));
 const addEntry     = d => { const sum = entries.filter(e => e.date === d.date && e.by === person()).reduce((s, e) => s + e.minutes, 0) + d.minutes;
@@ -566,6 +571,54 @@ function setArea(a){
 $('areaMine').onclick = () => setArea('mine');
 $('areaOffice').onclick = () => setArea('office');
 try { setArea(localStorage.getItem('zeit-sp-area') || 'mine'); } catch (e) { setArea('mine'); }
+// Anteile je Leistungsphase, HOAI §34 Gebäude und Innenräume (LP1 2 %, LP2 7 %, LP3 15 %, LP8 32 %, LP9 2 % nach §34; LP4 3, LP5 25, LP6 10, LP7 4 %, Summe 100 %)
+const HOAI_LP_SHARE = [2, 7, 15, 3, 25, 10, 4, 32, 2];
+function parseSel(v){ return v ? String(v).split(',').map(s => s.trim()).filter(s => LPS.includes(s)) : LPS.slice(); }
+function readSel(prefix){ return LPS.filter(k => $(prefix + k)?.checked); }
+function selRowHtml(prefix, sel){
+  const S = sel && sel.length ? sel : LPS;
+  return '<div style="margin-top:12px"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:flex;flex-wrap:wrap;gap:6px 12px">' +
+    LPS.map(k => '<label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="' + prefix + k + '"' + (S.includes(k) ? ' checked' : '') + '> ' + k + '</label>').join('') + '</div></div>';
+}
+function lpBudgetHtml(budgetH, lpMin, sel){
+  const S = sel && sel.length ? sel : LPS;
+  const sumSel = S.reduce((s, k) => s + HOAI_LP_SHARE[LPS.indexOf(k)], 0) || 100;
+  const rows = S.map(k => {
+    const share = HOAI_LP_SHARE[LPS.indexOf(k)], bm = budgetH * 60 * share / sumSel, used = lpMin[k] || 0;
+    const pct = bm ? used / bm * 100 : 0;
+    const col = pct > 100 ? '#ec4647' : pct >= 80 ? '#f2a600' : '#008a17';
+    return '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><span>' + k + ' · ' + share + ' %</span><b>' + hm(used) + ' von ' + hm(bm) + ' h</b></div>' +
+      '<div class="bar" style="height:8px"><i style="width:' + Math.min(pct, 100).toFixed(0) + '%;background:' + col + '"></i></div></div>';
+  }).join('');
+  return '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Budget je Leistungsphase</div>' + rows;
+}
+function numOrNull(v){ return (v != null && v !== '') ? Number(v) : null; }
+const SATZ_OPTIONS = [60,65,70,75,80,85,90,95,100,105,110,115,120];
+function satzOptions(sel){ return '<option value="">– keiner –</option>' + SATZ_OPTIONS.map(v => '<option value="' + v + '"' + (String(sel) === String(v) ? ' selected' : '') + '>' + v + ' €/h</option>').join(''); }
+function budgetRowHtml(hId, sId, bId, v){
+  return '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px">' +
+    '<div class="field"><label for="' + hId + '">Honorar netto (€)</label><input id="' + hId + '" type="number" inputmode="decimal" min="0" step="100" placeholder="optional" value="' + esc(String(v.hon ?? '')) + '"></div>' +
+    '<div class="field"><label for="' + sId + '">Stundensatz netto</label><select id="' + sId + '">' + satzOptions(v.satz ?? '') + '</select></div>' +
+    '<div class="field"><label for="' + bId + '">Stundenbudget (h)</label><input id="' + bId + '" type="number" inputmode="decimal" min="0" step="0.5" placeholder="optional" value="' + esc(String(v.bud ?? '')) + '"></div></div>' +
+    '<p class="muted" style="margin:4px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus.</p>';
+}
+function budgetFromRow(hId, sId, bId, sel){
+  const hon = budgetOf($(hId)?.value), satz = Number($(sId)?.value) || null;
+  const S = sel && sel.length ? sel : LPS;
+  const sumSel = S.reduce((s, k) => s + HOAI_LP_SHARE[LPS.indexOf(k)], 0);
+  const bud = hon && satz ? Math.round(hon / satz * sumSel / 100 * 10) / 10 : budgetOf($(bId)?.value);
+  return { hon, satz, bud };
+}
+function budgetOf(v){ const b = parseFloat(String(v ?? '').replace(',', '.')); return b > 0 ? b : null; }
+function budgetHtml(pid, total){
+  const p = projects.find(x => x.id === pid);
+  if (!p || !p.budget) return '';
+  const bm = p.budget * 60, pct = bm ? total / bm * 100 : 0, rest = bm - total;
+  const col = pct > 100 ? '#ec4647' : pct >= 80 ? '#f2a600' : '#008a17';
+  return '<div style="margin:0 0 12px"><div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><span>Budget ' + hm(bm) + ' h</span><b>' + (rest >= 0 ? 'noch ' + hm(rest) + ' h' : hm(-rest) + ' h drüber') + '</b></div>' +
+    '<div class="bar" style="height:8px"><i style="width:' + Math.min(pct, 100).toFixed(0) + '%;background:' + col + '"></i></div>' +
+    '<div style="font-size:12px;color:var(--muted);margin-top:4px">' + Math.round(pct) + ' % verbraucht</div></div>';
+}
 function renderBP(){
   const sel = $('bpProj'); if (!sel) return;
   const keep = sel.value;
@@ -579,7 +632,7 @@ function renderBP(){
   list.forEach(e => { const k = e.by || 'ohne Name'; byP[k] = (byP[k] || 0) + e.minutes; });
   const rows = Object.keys(byP).map(k => ({ name: k, min: byP[k] })).sort((a, b) => b.min - a.min);
   const max = rows.length ? rows[0].min : 0;
-  $('bpOut').innerHTML = '<div style="display:flex;justify-content:space-between;font-size:14px;padding-bottom:8px;border-bottom:0.5px solid var(--border)"><span>Gebucht insgesamt</span><b>' + hm(total) + ' h</b></div>' +
+  $('bpOut').innerHTML = budgetHtml(pid, total) + '<div style="display:flex;justify-content:space-between;font-size:14px;padding-bottom:8px;border-bottom:0.5px solid var(--border)"><span>Gebucht insgesamt</span><b>' + hm(total) + ' h</b></div>' +
     (rows.length ? rows.map(r => barRow(r.name, r.min, max, projColor(pid))).join('') : '<p class="muted" style="margin:8px 0 0">Noch keine Buchungen auf diesem Projekt.</p>');
   // Leistungsphasen-Verteilung des Projekts
   const lpMin = {};
@@ -588,6 +641,7 @@ function renderBP(){
   const lpMax = lpOrder.reduce((m, k) => Math.max(m, lpMin[k]), 0);
   $('bpOut').innerHTML += '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Leistungsphasen</div>' +
     (lpOrder.length ? lpOrder.map(k => barRow(k, lpMin[k], lpMax, 'var(--accent)')).join('') : '<p class="muted" style="margin:8px 0 0">Noch keine Buchungen.</p>');
+  { const pjB = projects.find(x => x.id === pid); if (pjB && pjB.budget) $('bpOut').innerHTML += lpBudgetHtml(pjB.budget, lpMin, pjB.lpSel); }
 }
 $('bpProj')?.addEventListener('change', renderBP);
 function renderMine(){
@@ -602,7 +656,8 @@ function renderMine(){
     '<div style="font-size:12px;color:var(--muted);margin:4px 0 6px">Ø pro Arbeitstag ' + hm(Math.round(s.perDay)) + ' h · Ø pro Woche ' + hm(Math.round(s.perWeek)) + ' h</div>';
   const m = stat(mine.filter(e => e.date.startsWith(ym)));
   const y = stat(mine.filter(e => e.date.startsWith(yy)));
-  $('mySums').innerHTML = row('Dieser Monat', m) + row('Dieses Jahr (bis heute)', y);
+  const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  $('mySums').innerHTML = row(MON[+ym.slice(5, 7) - 1], m) + row(yy, y);
   renderMineCharts(mine, ym, yy);
 }
 function barRow(label, min, max, color){
@@ -692,8 +747,7 @@ function renderMineCharts(mine, ym, yy){
     if (holName) {
       svg += '<rect x="' + (x0 + 1).toFixed(1) + '" y="' + (base + 3) + '" width="' + (slot - 2).toFixed(1) + '" height="34" rx="3" fill="var(--accent)" opacity="0.14"/>' +
         '<text x="' + cx.toFixed(1) + '" y="' + (base + 14) + '" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][idx].slice(0, 1) + '</text>' +
-        '<text x="' + cx.toFixed(1) + '" y="' + (base + 30) + '" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">' + d + '</text>' +
-        '<rect x="' + (x0 + 1).toFixed(1) + '" y="' + (base + 3) + '" width="' + (slot - 2).toFixed(1) + '" height="34" fill="transparent" style="cursor:pointer" onclick="document.getElementById(\'holInfo\').textContent=\'' + holName + ' (' + d + '. ' + MONATE[M - 1] + ')\'"><title>' + holName + '</title></rect>';
+                '<rect x="' + (x0 + 1).toFixed(1) + '" y="' + (base + 3) + '" width="' + (slot - 2).toFixed(1) + '" height="34" fill="transparent" style="cursor:pointer" onclick="document.getElementById(\'holInfo\').textContent=\'' + holName + ' (' + d + '. ' + MONATE[M - 1] + ')\'"><title>' + holName + '</title></rect>';
     } else if (idx === 0 || d === 1) svg += '<text x="' + cx.toFixed(1) + '" y="' + (base + 30) + '" text-anchor="middle" font-size="11" fill="var(--muted)" opacity="' + op + '">' + d + '.' + M + '.</text>';
   }
   const legend = used.map(k => '<span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:' + colorFor(k) + '"></i>' + esc(k === 'np' ? 'nicht produktiv' : projName(k)) + '</span>').join('');
@@ -705,7 +759,7 @@ function renderMineCharts(mine, ym, yy){
   mm.filter(e => e.billable).forEach(e => { bill[e.projectId] = (bill[e.projectId] || 0) + e.minutes; });
   const nonb = mm.filter(e => !e.billable).reduce((s, e) => s + e.minutes, 0);
   const slices = Object.keys(bill).map(id => ({ label: projName(id), min: bill[id], color: projColor(id) }));
-  if (nonb) slices.push({ label: 'nicht produktiv', min: nonb, color: 'var(--border-strong)' });
+  if (nonb) slices.push({ label: 'nicht produktiv', min: nonb, color: '#b3b3b3' });
   const tot3 = slices.reduce((s, x) => s + x.min, 0);
   if (tot3) {
     let acc = 0;
@@ -780,9 +834,11 @@ function renderProjects(){
         <input id="pe-${esc(p.id)}" value="${esc(draftName ?? p.name)}">
         <label style="margin-top:12px">Kunde</label>
         <input id="pc-${esc(p.id)}" value="${esc(draftCust ?? p.customer)}">
-        <label id="plprow-${esc(p.id)}" style="display:${INTERNAL_KATS.includes(draftKat ?? p.kat) ? 'none' : 'flex'};align-items:center;gap:10px;margin-top:12px;color:var(--ink)"><input id="plp-${esc(p.id)}" type="checkbox" ${(draftLP ?? p.lp) ? 'checked' : ''}> Abrechnung nach Leistungsphasen</label>
         <label style="margin-top:12px">Kategorie</label>
         <select id="pkat-${esc(p.id)}">${katOptions(draftKat ?? p.kat)}</select>
+        ${budgetRowHtml('ph-' + esc(p.id), 'ps-' + esc(p.id), 'pb-' + esc(p.id), draftRow || { hon: p.hon, satz: p.satz, bud: p.budget, sel: p.lpSel })}
+        <div id="plsel-${esc(p.id)}" style="display:${INTERNAL_KATS.includes(draftKat ?? p.kat) ? 'none' : 'block'}">${selRowHtml('pl-' + esc(p.id) + '-', (draftRow && draftRow.sel) || p.lpSel)}</div>
+        <label id="plprow-${esc(p.id)}" style="display:${INTERNAL_KATS.includes(draftKat ?? p.kat) ? 'none' : 'flex'};align-items:center;gap:10px;margin-top:12px;color:var(--ink)"><input id="plp-${esc(p.id)}" type="checkbox" ${(draftLP ?? p.lp) ? 'checked' : ''}> Abrechnung nach Leistungsphasen</label>
         <label style="margin-top:12px">Farbe</label>
         <div class="swatches">${sw}</div>
         <div class="row" style="margin-top:14px">
@@ -1365,7 +1421,7 @@ $('impFile').onchange = async e => {
 // ===== Klicks =====
 document.addEventListener('change', e => {
   const id = e.target && e.target.id || '';
-  if (id === 'newKat') { const r = $('newLPRow'); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'flex'; }
+  if (id === 'newKat') { const r = $('newLPRow'); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'flex'; const s = $('newLPSel'); if (s) s.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'block'; }
   if (id.startsWith('pkat-')) { const pid = id.slice(5); const r = $('plprow-' + pid); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'flex'; }
   if (id.startsWith('ep-') || id.startsWith('elp-')) {
     const gid = id.replace(/^(ep|elp)-/, '');
@@ -1381,18 +1437,24 @@ document.addEventListener('click', e => {
   else if (a === 'resume') resumeTimer();
   else if (a === 'endstop') endStop();
   else if (a === 'hdiscard') armDelete(b, discardStop);
-  else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null; renderProjects(); }
+  else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null; draftRow = null; renderProjects(); }
   else if (a === 'olderEntries') { showAllEntries = !showAllEntries; renderEntries(); }
   else if (a === 'ncolor') { newColor = b.dataset.c; renderNewSwatches(); }
   else if (a === 'pcancel') { editingProject = null; renderProjects(); }
-  else if (a === 'pcolor') { draftName = $('pe-' + editingProject)?.value ?? draftName; draftCust = $('pc-' + editingProject)?.value ?? draftCust; draftLP = $('plp-' + editingProject)?.checked ?? draftLP; draftKat = $('pkat-' + editingProject)?.value ?? draftKat; draftColor = b.dataset.c; renderProjects(); }
+  else if (a === 'pcolor') { draftName = $('pe-' + editingProject)?.value ?? draftName; draftCust = $('pc-' + editingProject)?.value ?? draftCust; draftLP = $('plp-' + editingProject)?.checked ?? draftLP; draftKat = $('pkat-' + editingProject)?.value ?? draftKat; draftRow = $('ph-' + editingProject) ? { hon: $('ph-' + editingProject).value, satz: $('ps-' + editingProject).value, bud: $('pb-' + editingProject).value, sel: readSel('pl-' + editingProject + '-') } : draftRow; draftColor = b.dataset.c; renderProjects(); }
   else if (a === 'psave') {
     const p = projects.find(x => x.id === id); if (!p) return;
     const nm = ($('pe-' + id)?.value || '').trim();
     if (!nm) return flash('Projektname eingeben.');
     const fields = { Title: nm, Kunde: ($('pc-' + id)?.value || '').trim(), [F.projLP]: !INTERNAL_KATS.includes($('pkat-' + id)?.value) && !!$('plp-' + id)?.checked, [F.projKat]: $('pkat-' + id)?.value || null };
+    const sel = readSel('pl-' + id + '-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.');
+    const br = budgetFromRow('ph-' + id, 'ps-' + id, 'pb-' + id, sel);
+    if (sel.length !== LPS.length) fields[F.projLPSel] = sel.join(','); else if (p.lpSel && p.lpSel.length !== LPS.length) fields[F.projLPSel] = null;
+    if (br.bud) fields[F.projBudget] = br.bud; else if (p.budget != null) fields[F.projBudget] = null;
+    if (br.hon) fields[F.projHon] = br.hon; else if (p.hon != null) fields[F.projHon] = null;
+    if (br.satz) fields[F.projSatz] = br.satz; else if (p.satz != null) fields[F.projSatz] = null;
     if (draftColor) fields.Farbe = draftColor;
-    editingProject = null; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null;
+    editingProject = null; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null; draftRow = null;
     updProject(p, fields);
   }
   else if (a === 'parch') { const p = projects.find(x => x.id === id); if (p) armDelete(b, () => { editingProject = null; updProject(p, { [F.projArch]: !p.arch }); }, p.arch ? 'Wieder herstellen?' : 'Archivieren?'); }
@@ -1415,7 +1477,7 @@ const renderNewSwatches = () => { $('newSwatches').innerHTML = swatchHtml(newCol
 $('toggleSearch').onclick = () => { const i = $('projSearch'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; if (open) i.focus(); else { i.value = ''; projQuery = ''; renderProjects(); } };
 $('projSearch').oninput = e => { projQuery = e.target.value; renderProjects(); };
 $('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; $('newChev').style.transform = open ? 'rotate(180deg)' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
-$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); addProject(n, $('newCust').value.trim(), !INTERNAL_KATS.includes($('newKat').value) && $('newLP').checked, $('newKat').value, newColor); newColor = null; $('newProj').value = ''; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; $('newRow').style.display = 'none'; };
+$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); const sel = readSel('nlps-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.'); const br = budgetFromRow('nhon', 'nsatz', 'newBudget', sel); addProject(n, $('newCust').value.trim(), !INTERNAL_KATS.includes($('newKat').value) && $('newLP').checked, $('newKat').value, newColor, br.bud, br.hon, br.satz, sel.length === LPS.length ? null : sel.join(',')); newColor = null; $('newProj').value = ''; $('newBudget').value = ''; $('nhon').value = ''; $('nsatz').value = ''; LPS.forEach(k => { const c = $('nlps-' + k); if (c) c.checked = true; }); $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; $('newRow').style.display = 'none'; };
 $('stopBtn').onclick = stopTimer;
 $('stopSave').onclick = () => {
   if (!pendingStop) return;
