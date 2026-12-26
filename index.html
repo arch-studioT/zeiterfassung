@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zeiterfassung studio T</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="logo.svg">
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3/lib/msal-browser.min.js"></script>
+<style>
+:root{--bg:#f4f5f3;--card:#fff;--ink:#1b1f1e;--muted:#6b7370;--line:#e3e6e3;--accent:#0f766e;--accent-soft:#d9f0ec;--danger:#c2410c;--danger-soft:#fde7dc;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05)}
+@media (prefers-color-scheme:dark){:root{--bg:#121514;--card:#1d2221;--ink:#eef1ef;--muted:#9aa39f;--line:#2c3331;--accent:#2dd4bf;--accent-soft:#16332f;--danger:#fb923c;--danger-soft:#3a2219;--shadow:none}}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;padding-bottom:calc(24px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 10px;padding-top:calc(14px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}
+header .brand{height:30px;width:auto}
+@media (prefers-color-scheme:dark){header .brand{filter:invert(1)}}
+header h1{font-size:17px;margin:0;font-weight:700}
+main{padding:14px;max-width:580px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 12px;font-weight:700;display:flex;align-items:center;gap:8px}
+.hero{background:linear-gradient(140deg,var(--accent),#0b5f59);color:#fff;border:0}
+@media (prefers-color-scheme:dark){.hero{background:linear-gradient(140deg,#1f4e49,#15302d)}}
+.hero .label{font-size:13px;opacity:.85}
+.hero .time{font-size:46px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:6px 0 14px;line-height:1.05}
+.hero .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hero .hint{font-size:13px;opacity:.85}
+.bigbtn{width:64px;height:64px;border-radius:50%;border:0;background:#fff;color:var(--accent);display:none;place-items:center;cursor:pointer;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.bigbtn svg.i{width:26px;height:26px;stroke-width:2.2}
+.hero.is-running .bigbtn{display:grid}
+button{font:inherit;cursor:pointer;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 16px;background:var(--accent);color:#fff;font-weight:600}
+.btn.ghost{background:var(--accent-soft);color:var(--accent)}
+.ibtn{width:38px;height:38px;border-radius:12px;border:0;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.ibtn.del{background:transparent;color:var(--muted)}
+.ibtn.stop{background:var(--danger-soft);color:var(--danger)}
+.ibtn.armed{width:auto;padding:0 12px;background:var(--danger);color:#fff;font-size:13px;font-weight:600}
+.plist{display:flex;flex-direction:column;gap:6px}
+.pcard{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+.pcard .dot{width:6px;height:28px;border-radius:6px;background:var(--c);flex:none}
+.pcard .pname{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.pcard .pname small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.pcard .ptime{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:58px;text-align:right}
+.pcard.running{background:var(--accent-soft);border-color:transparent}
+.pedit{border:1px solid var(--accent);border-radius:14px;padding:14px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatch{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
+.swatch.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--card) inset}
+label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px;font-weight:600}
+input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);appearance:none;-webkit-appearance:none}
+input[type=checkbox]{width:auto;padding:0;appearance:auto}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.field{margin-top:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1;min-width:0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--bg);border-radius:14px;padding:12px}
+.stat .k{font-size:12px;color:var(--muted);font-weight:600}
+.stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px}
+.week{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between;margin:16px 0 6px}
+.entry{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.entry:first-of-type{border-top:0}
+.entry .dot{width:4px;border-radius:2px;background:var(--c);flex:none}
+.entry .main{flex:1;min-width:0}
+.entry .top{font-weight:600;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.entry .dur{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700}
+.entry .sub{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.badge{font-size:11px;font-weight:600;color:var(--muted);background:var(--bg);border-radius:6px;padding:2px 6px}
+.prow{margin-top:10px}
+.ptop{display:flex;align-items:center;gap:8px;font-size:14px}
+.dot2{width:10px;height:10px;border-radius:50%;flex:none}
+.bar{height:6px;background:var(--bg);border-radius:4px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+.muted{color:var(--muted);font-size:14px;margin:4px 0 0}
+.setup{display:none;background:var(--danger-soft);color:var(--danger);border-radius:14px;padding:14px;margin-bottom:14px;font-size:14px}
+#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;box-shadow:var(--shadow)}
+#msg.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <img class="brand" src="logo.svg" alt="studio T">
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="muted" id="who" style="margin:0"></span>
+    <button class="btn ghost" id="logout" style="padding:8px 12px">Abmelden</button>
+  </div>
+</header>
+
+<main>
+  <div class="setup" id="setup">
+    Die Einstellungen oben in der Datei (CONFIG) sind noch nicht ausgefüllt. Bitte zuerst Anwendungs-ID, Tenant-ID, Site-ID und die beiden Listen-IDs eintragen.
+  </div>
+
+  <section class="card" id="login" style="display:none">
+    <h2>Anmelden</h2>
+    <p class="muted" style="margin-bottom:14px">Melde dich mit deinem Microsoft-Konto an. Deine Einträge werden mit deinem Namen gespeichert.</p>
+    <button class="btn" id="loginBtn" style="width:100%">Mit Microsoft anmelden</button>
+  </section>
+
+  <div id="app" style="display:none">
+    <section class="card hero" id="hero">
+      <div class="label" id="heroLabel">Heute gebucht</div>
+      <div class="time" id="heroTime">0:00</div>
+      <div class="row">
+        <div class="hint" id="heroHint">Projekt starten, um die Zeit zu messen.</div>
+        <button class="bigbtn" id="stopBtn" aria-label="Stopp">
+          <svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projekte</h2>
+      <div class="plist" id="projects"></div>
+      <div class="field">
+        <button class="btn ghost" id="toggleNew" style="width:100%"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Neues Projekt</button>
+        <div id="newRow" style="display:none;margin-top:10px">
+          <div class="grid2">
+            <input id="newCust" placeholder="Kunde, z. B. TTR">
+            <input id="newProj" placeholder="Projekt, z. B. Radiologische Praxis">
+          </div>
+          <button class="btn" id="addProj" style="width:100%;margin-top:10px">Projekt anlegen</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Stunden manuell buchen</h2>
+      <div class="field"><label for="mProj">Projekt</label><select id="mProj"></select></div>
+      <div class="grid2 field">
+        <div><label for="mDate">Datum</label><input id="mDate" type="date"></div>
+        <div><label for="mDur">Dauer</label><input id="mDur" placeholder="2:30 oder 2,5"></div>
+      </div>
+      <div class="field"><label for="mText">Buchungstext</label><input id="mText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
+      <div class="field" style="display:flex;align-items:center;gap:10px">
+        <input id="mBill" type="checkbox" checked><label for="mBill" style="margin:0;color:var(--ink);font-size:15px">Abrechenbar</label>
+      </div>
+      <div class="field"><button class="btn" id="saveManual" style="width:100%">Eintragen</button></div>
+    </section>
+
+    <section class="card">
+      <h2><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Übersicht</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">Heute</div><div class="v" id="today">0:00 h</div></div>
+        <div class="stat"><div class="k">Diese Woche</div><div class="v" id="week">0:00 h</div></div>
+      </div>
+      <div id="perProj" style="margin-top:14px"></div>
+    </section>
+
+    <section class="card">
+      <h2><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Einträge</h2>
+      <div class="grid2"><div><label for="fPerson">Person</label><select id="fPerson"></select></div><div><label for="fProject">Projekt</label><select id="fProject"></select></div></div>
+      <div id="entries" style="margin-top:8px"></div>
+      <button class="btn ghost" id="csvBtn" style="width:100%;margin-top:14px">CSV kopieren</button>
+    </section>
+  </div>
+</main>
+
+<div id="msg" role="status"></div>
+
+<script>
+// ===== EINSTELLUNGEN: hier eintragen (siehe Anleitung) =====
+const CONFIG = {
+  clientId:     'cc058891-b9e1-4e82-8ce5-30cfcc008264',
+  tenantId:     'be101cd9-0bf2-4358-87fb-ca06dc7e88d3',
+  siteId:       'architekturstudiot.sharepoint.com,ea3fc56f-4de9-467f-b900-2ad14add4a0d,7307766f-588a-43b1-ab31-ec9b1d2776a7',
+  listEntries:  '1decc7d6-7908-426f-b8d9-2db9579709bb',
+  listProjects: '1233896b-bd4e-4c95-bb7e-e75414457601'
+};
+// ===========================================================
+
+const GRAPH = 'https://graph.microsoft.com/v1.0';
+const SCOPES = ['Sites.ReadWrite.All'];
+const COLORS = ['#0f766e','#b45309','#7c3aed','#be123c','#1d4ed8','#4d7c0f','#a16207','#0e7490'];
+const RUNK = 'zeit-sp-lauf';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const pad = n => String(n).padStart(2, '0');
+const localD = ts => { const d = new Date(ts); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const todayStr = () => localD(Date.now());
+const hm = m => Math.floor(m / 60) + ':' + pad(m % 60);
+const hms = ms => { const s = Math.floor(ms / 1000); return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60); };
+const germanDate = ds => ds.split('-').reverse().join('.');
+function isoWeek(ds){const d=new Date(ds+'T12:00:00');const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day+3);const y=d.getFullYear();const j=new Date(y,0,4);const wk=1+Math.round(((d-j)/86400000-3+((j.getDay()+6)%7))/7);return y+' · KW '+pad(wk);}
+function parseDur(s){s=String(s||'').trim().replace(',','.');if(!s)return null;if(s.includes(':')){const[h,m]=s.split(':');const hh=+h,mm=+m;if(!Number.isInteger(hh)||!Number.isInteger(mm)||hh<0||mm<0||mm>59)return null;const t=hh*60+mm;return t>0?t:null;}const f=parseFloat(s);if(!(f>0))return null;return Math.round(f*60);}
+function colorOf(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length];}
+
+let msalApp = null, account = null;
+let projects = [], entries = [], run = null, flashTimer = null;
+let editing = null, editingProject = null, draftColor = null, draftName = null, draftCust = null;
+let filterPerson = '', filterProject = '';
+
+function flash(t){const el=$('msg');el.textContent=t;el.classList.add('show');clearTimeout(flashTimer);flashTimer=setTimeout(()=>el.classList.remove('show'),3000);}
+function person(){return account ? (account.name || account.username) : '';}
+function projOf(id){const p=projects.find(x=>x.id===id);return p?p.name:'(gelöscht)';}
+function custOf(id){const p=projects.find(x=>x.id===id);return p?p.customer:'';}
+function projName(id){const p=projects.find(x=>x.id===id);return p?(p.customer?p.customer+' · ':'')+p.name:'(gelöscht)';}
+function projColor(pid){const p=projects.find(x=>x.id===pid);return (p&&p.color)||colorOf(pid);}
+
+// ===== Anmeldung (Microsoft) =====
+async function start(){
+  const missing = Object.values(CONFIG).some(v => String(v).startsWith('DEINE'));
+  if (missing) { $('setup').style.display = 'block'; return; }
+  msalApp = new msal.PublicClientApplication({
+    auth: { clientId: CONFIG.clientId, authority: 'https://login.microsoftonline.com/' + CONFIG.tenantId, redirectUri: location.origin + location.pathname },
+    cache: { cacheLocation: 'localStorage' }
+  });
+  await msalApp.initialize();
+  let res = null;
+  try { res = await msalApp.handleRedirectPromise(); } catch (e) { flash('Anmeldung fehlgeschlagen.'); }
+  account = (res && res.account) || msalApp.getActiveAccount() || msalApp.getAllAccounts()[0] || null;
+  if (!account) { $('login').style.display = 'block'; return; }
+  msalApp.setActiveAccount(account);
+  $('who').textContent = person();
+  $('app').style.display = 'block';
+  try { run = JSON.parse(localStorage.getItem(RUNK)); } catch (e) { run = null; }
+  $('mDate').value = todayStr();
+  render();
+  await refresh();
+  setInterval(refresh, 60000);
+  setInterval(updateLive, 1000);
+}
+$('loginBtn').onclick = () => msalApp.loginRedirect({ scopes: SCOPES });
+$('logout').onclick = () => msalApp.logoutRedirect({ account });
+
+async function getToken(){
+  try { return (await msalApp.acquireTokenSilent({ scopes: SCOPES, account })).accessToken; }
+  catch (e) { await msalApp.acquireTokenRedirect({ scopes: SCOPES, account }); throw new Error('Bitte erneut anmelden'); }
+}
+
+// ===== SharePoint-Listen über Microsoft Graph =====
+async function gfetch(url, opts = {}){
+  const t = await getToken();
+  const r = await fetch(url, { ...opts, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' } });
+  if (r.status === 204) return null;
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status));
+  return j;
+}
+const listUrl = listId => `${GRAPH}/sites/${CONFIG.siteId}/lists/${listId}/items`;
+async function fetchAll(listId){
+  let url = listUrl(listId) + '?expand=fields&$top=999', out = [];
+  while (url) {
+    const j = await gfetch(url);
+    out.push(...j.value.map(i => ({ gid: i.id, ...i.fields })));
+    url = j['@odata.nextLink'] || null;
+  }
+  return out;
+}
+async function refresh(){
+  if (!account) return;
+  try {
+    const [p, e] = await Promise.all([fetchAll(CONFIG.listProjects), fetchAll(CONFIG.listEntries)]);
+    projects = p.map(x => ({ gid: x.gid, id: x.AppId, name: x.Title || '', customer: x.Kunde || '', color: x.Farbe || '' }));
+    entries = e.map(x => ({ gid: x.gid, id: x.AppId, projectId: x.ProjektID, date: x.Datum, minutes: Number(x.Minuten) || 0,
+      text: x.Title || '', by: x.Person || '', source: x.Quelle || '', billable: x.Abrechenbar !== false }));
+    render();
+  } catch (err) { flash('Laden fehlgeschlagen: ' + err.message); }
+}
+async function write(fn){
+  try { await fn(); await refresh(); }
+  catch (err) { flash('Fehler: ' + err.message); }
+}
+const addProject   = (name, cust) => write(() => gfetch(listUrl(CONFIG.listProjects), { method: 'POST', body: JSON.stringify({ fields: { Title: name, Kunde: cust, AppId: uid() } }) }));
+const updProject   = (p, fields) => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
+const delProject   = p => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}`, { method: 'DELETE' }));
+const addEntry     = d => write(() => gfetch(listUrl(CONFIG.listEntries), { method: 'POST', body: JSON.stringify({ fields: {
+  Title: d.text, AppId: uid(), ProjektID: d.projectId, Datum: d.date, Minuten: d.minutes, Person: person(), Quelle: d.source, Abrechenbar: d.billable } }) }));
+const updEntry     = (e, fields) => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
+const delEntry     = e => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}`, { method: 'DELETE' }));
+
+// ===== Stoppuhr (pro Gerät) =====
+function startTimer(pid){
+  if (run) stopTimer();
+  run = { pid, start: Date.now() };
+  try { localStorage.setItem(RUNK, JSON.stringify(run)); } catch (e) {}
+  render();
+}
+function stopTimer(){
+  if (!run) return;
+  const mins = Math.max(1, Math.round((Date.now() - run.start) / 60000));
+  const d = { projectId: run.pid, date: localD(run.start), minutes: mins, text: '', source: 'Stoppuhr', billable: true };
+  run = null;
+  try { localStorage.removeItem(RUNK); } catch (e) {}
+  if (!d.text) d.text = 'Stoppuhr-Buchung'; // Titel ist Pflicht
+  addEntry(d);
+}
+function toggleTimer(pid){ if (run && run.pid === pid) stopTimer(); else startTimer(pid); }
+
+function saveManual(){
+  const pid = $('mProj').value, date = $('mDate').value, mins = parseDur($('mDur').value), text = $('mText').value.trim();
+  if (!projects.length) return flash('Lege zuerst ein Projekt an.');
+  if (!pid) return flash('Bitte ein Projekt wählen.');
+  if (!date) return flash('Bitte ein Datum wählen.');
+  if (!mins) return flash('Dauer prüfen, z. B. 2:30 oder 2,5.');
+  if (!text) return flash('Bitte einen Buchungstext eingeben.');
+  addEntry({ projectId: pid, date, minutes: mins, text, source: 'manuell', billable: $('mBill').checked });
+  $('mDur').value = ''; $('mText').value = '';
+  flash('Wird eingetragen …');
+}
+
+function armDelete(btn, fn){
+  if (btn.dataset.armed) { fn(); return; }
+  const orig = btn.innerHTML;
+  btn.dataset.armed = '1'; btn.classList.add('armed'); btn.textContent = 'Sicher?';
+  setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.classList.remove('armed'); btn.innerHTML = orig; } }, 3000);
+}
+
+// ===== Auswertung =====
+function todayMinutes(){
+  const t = todayStr();
+  let m = entries.filter(e => e.date === t).reduce((s, e) => s + e.minutes, 0);
+  if (run && localD(run.start) === t) m += Math.floor((Date.now() - run.start) / 60000);
+  return m;
+}
+function weekMinutes(){
+  const w = isoWeek(todayStr());
+  let m = entries.filter(e => isoWeek(e.date) === w).reduce((s, e) => s + e.minutes, 0);
+  if (run && isoWeek(localD(run.start)) === w) m += Math.floor((Date.now() - run.start) / 60000);
+  return m;
+}
+
+// ===== Darstellung =====
+function render(){ renderHero(); renderProjects(); renderSelect(); renderEntries(); updateLive(); }
+
+function renderHero(){
+  const hero = $('hero');
+  if (run) {
+    hero.classList.add('is-running');
+    $('heroLabel').textContent = projName(run.pid);
+    $('heroHint').textContent = 'Läuft seit ' + new Date(run.start).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+  } else {
+    hero.classList.remove('is-running');
+    $('heroLabel').textContent = 'Heute gebucht';
+    $('heroHint').textContent = 'Projekt starten, um die Zeit zu messen.';
+  }
+}
+
+function renderProjects(){
+  if (!projects.length) { $('projects').innerHTML = '<p class="muted">Noch keine Projekte. Lege unten eines an.</p>'; return; }
+  $('projects').innerHTML = projects.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => {
+    if (editingProject === p.id) {
+      const cur = draftColor || projColor(p.id);
+      const sw = COLORS.map(c => `<button class="swatch${cur === c ? ' on' : ''}" style="background:${c}" data-act="pcolor" data-c="${c}" aria-label="Farbe wählen"></button>`).join('');
+      return `<div class="pedit">
+        <label>Projektname</label>
+        <input id="pe-${esc(p.id)}" value="${esc(draftName ?? p.name)}">
+        <label style="margin-top:12px">Kunde</label>
+        <input id="pc-${esc(p.id)}" value="${esc(draftCust ?? p.customer)}">
+        <label style="margin-top:12px">Farbe</label>
+        <div class="swatches">${sw}</div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" data-act="psave" data-id="${esc(p.id)}">Speichern</button>
+          <button class="btn ghost" data-act="pcancel">Abbrechen</button>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="ibtn del" data-act="pdel" data-id="${esc(p.id)}" aria-label="Projekt löschen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+      </div>`;
+    }
+    const on = run && run.pid === p.id;
+    return `<div class="pcard ${on ? 'running' : ''}" style="--c:${projColor(p.id)}">
+      <span class="dot"></span>
+      <div class="pname" data-act="openp" data-id="${esc(p.id)}">${p.customer ? `<small>${esc(p.customer)}</small>` : ''}${esc(p.name)}</div>
+      <span class="ptime" id="tm-${esc(p.id)}"></span>
+      <button class="ibtn ${on ? 'stop' : ''}" data-act="start" data-id="${esc(p.id)}" aria-label="${on ? 'Stoppen' : 'Starten'}">${on ? '■' : '▶'}</button>
+    </div>`;
+  }).join('');
+  updateLive();
+}
+
+function renderSelect(){
+  const cur = $('mProj').value;
+  $('mProj').innerHTML = projects.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`).join('');
+  if (projects.some(p => p.id === cur)) $('mProj').value = cur;
+}
+
+function entryRow(e){
+  if (editing === e.id) {
+    const opts = projects.map(p => `<option value="${esc(p.id)}"${p.id === e.projectId ? ' selected' : ''}>${esc(projName(p.id))}</option>`).join('');
+    const persons = [...new Set([...entries.map(x => x.by), e.by, person()].filter(Boolean))];
+    const pOpts = persons.map(n => `<option value="${esc(n)}"${n === e.by ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    return `<div class="entry" style="--c:${projColor(e.projectId)}"><span class="dot"></span><div class="main">
+      <div class="field"><label for="ep-${esc(e.gid)}">Projekt</label><select id="ep-${esc(e.gid)}">${opts}</select></div>
+      <div class="grid2 field">
+        <div><label for="ed-${esc(e.gid)}">Datum</label><input id="ed-${esc(e.gid)}" type="date" value="${esc(e.date)}"></div>
+        <div><label for="em-${esc(e.gid)}">Dauer</label><input id="em-${esc(e.gid)}" value="${hm(e.minutes)}"></div>
+      </div>
+      <div class="field"><label for="et-${esc(e.gid)}">Buchungstext</label><input id="et-${esc(e.gid)}" maxlength="255" value="${esc(e.text)}"></div>
+      <div class="field"><label for="eb-${esc(e.gid)}">Mitarbeiter</label><select id="eb-${esc(e.gid)}">${pOpts}</select></div>
+      <div class="field" style="display:flex;align-items:center;gap:10px"><input id="ebill-${esc(e.gid)}" type="checkbox" ${e.billable ? 'checked' : ''}><label for="ebill-${esc(e.gid)}" style="margin:0;color:var(--ink);font-size:15px">Abrechenbar</label></div>
+      <div class="row field">
+        <button class="btn" data-act="esave" data-gid="${esc(e.gid)}">Speichern</button>
+        <button class="btn ghost" data-act="ecancel">Abbrechen</button>
+      </div></div></div>`;
+  }
+  return `<div class="entry" style="--c:${projColor(e.projectId)}">
+    <span class="dot"></span>
+    <div class="main">
+      <div class="top"><span>${esc(projName(e.projectId))}</span><span class="badge">${esc(e.source)} · ${esc(e.by || 'ohne Name')}${e.billable ? '' : ' · nicht abrechenbar'}</span></div>
+      <div class="sub">${germanDate(e.date)} · <span class="dur">${hm(e.minutes)} h</span></div>
+      <div class="sub">${esc(e.text)}</div>
+    </div>
+    <div style="display:flex;gap:4px;flex:none">
+      <button class="ibtn" data-act="edit" data-gid="${esc(e.gid)}" aria-label="Eintrag bearbeiten"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+      <button class="ibtn del" data-act="dele" data-gid="${esc(e.gid)}" aria-label="Eintrag löschen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+    </div></div>`;
+}
+
+function renderEntries(){
+  const names = [...new Set(entries.map(e => e.by).filter(Boolean))].sort();
+  $('fPerson').innerHTML = '<option value="">Alle Personen</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  $('fPerson').value = filterPerson;
+  $('fProject').innerHTML = '<option value="">Alle Projekte</option>' + projects.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`).join('');
+  $('fProject').value = filterProject;
+  renderPerProj();
+  const shown = entries.filter(e => (!filterPerson || e.by === filterPerson) && (!filterProject || e.projectId === filterProject));
+  if (!shown.length) { $('entries').innerHTML = '<p class="muted">Noch keine Einträge.</p>'; return; }
+  const sorted = shown.slice().sort((a, b) => b.date.localeCompare(a.date));
+  const groups = {}, order = [];
+  for (const e of sorted) { const k = isoWeek(e.date); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(e); }
+  $('entries').innerHTML = order.map(k => {
+    const list = groups[k]; const sum = list.reduce((s, e) => s + e.minutes, 0);
+    return `<div class="week"><span>${esc(k)}</span><span>${hm(sum)} h</span></div>` + list.map(entryRow).join('');
+  }).join('');
+}
+
+function renderPerProj(){
+  const list = entries.filter(e => (!filterPerson || e.by === filterPerson) && e.billable !== undefined);
+  const sums = {};
+  list.forEach(e => { sums[e.projectId] = (sums[e.projectId] || 0) + e.minutes; });
+  const rows = Object.keys(sums).map(id => ({ id, name: projName(id), m: sums[id] })).sort((a, b) => b.m - a.m);
+  const max = rows.length ? rows[0].m : 1;
+  const head = `<p class="muted" style="margin:0 0 4px">Stunden pro Projekt ${filterPerson ? '– ' + esc(filterPerson) : '– alle Personen'}</p>`;
+  $('perProj').innerHTML = head + (rows.length ? rows.map(r => `<div class="prow"><div class="ptop"><span class="dot2" style="background:${projColor(r.id)}"></span><span class="grow">${esc(r.name)}</span><b>${hm(r.m)} h</b></div><div class="bar"><i style="width:${Math.round(r.m / max * 100)}%;background:${projColor(r.id)}"></i></div></div>`).join('') : '<p class="muted">Noch keine Zeiten.</p>');
+}
+
+function updateLive(){
+  if (run) {
+    $('heroTime').textContent = hms(Date.now() - run.start);
+    const el = $('tm-' + run.pid); if (el) el.textContent = hms(Date.now() - run.start);
+  } else $('heroTime').textContent = hm(todayMinutes());
+  $('today').textContent = hm(todayMinutes()) + ' h';
+  $('week').textContent = hm(weekMinutes()) + ' h';
+}
+
+function csvText(){
+  const head = 'Datum;Kunde;Projekt;Mitarbeiter;Service;Laufzeit (hh:mm);Abrechenbar;Buchungstext;Quelle';
+  const rows = entries.slice().sort((a, b) => a.date.localeCompare(b.date)).map(e => [
+    germanDate(e.date), custOf(e.projectId), projOf(e.projectId), e.by, 'Arbeitsaufwand', hm(e.minutes), e.billable ? 'ja' : 'nein', e.text, e.source
+  ].map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';'));
+  return [head, ...rows].join('\n');
+}
+
+// ===== Klicks =====
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, id = b.dataset.id, gid = b.dataset.gid;
+  if (a === 'start') toggleTimer(id);
+  else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; renderProjects(); }
+  else if (a === 'pcancel') { editingProject = null; renderProjects(); }
+  else if (a === 'pcolor') { draftName = $('pe-' + editingProject)?.value ?? draftName; draftCust = $('pc-' + editingProject)?.value ?? draftCust; draftColor = b.dataset.c; renderProjects(); }
+  else if (a === 'psave') {
+    const p = projects.find(x => x.id === id); if (!p) return;
+    const nm = ($('pe-' + id)?.value || '').trim();
+    if (!nm) return flash('Projektname eingeben.');
+    const fields = { Title: nm, Kunde: ($('pc-' + id)?.value || '').trim() };
+    if (draftColor) fields.Farbe = draftColor;
+    editingProject = null; draftColor = null; draftName = null; draftCust = null;
+    updProject(p, fields);
+  }
+  else if (a === 'pdel') armDelete(b, () => { const p = projects.find(x => x.id === id); editingProject = null; if (p) delProject(p); });
+  else if (a === 'dele') { const en = entries.find(x => x.gid === gid); if (en) armDelete(b, () => delEntry(en)); }
+  else if (a === 'edit') { editing = entries.find(x => x.gid === gid)?.id || null; renderEntries(); }
+  else if (a === 'ecancel') { editing = null; renderEntries(); }
+  else if (a === 'esave') {
+    const en = entries.find(x => x.gid === gid); if (!en) return;
+    const pid = $('ep-' + gid)?.value, date = $('ed-' + gid)?.value, mins = parseDur($('em-' + gid)?.value), text = ($('et-' + gid)?.value || '').trim();
+    if (!pid || !date || !mins || !text) return flash('Bitte Projekt, Datum, Dauer und Buchungstext prüfen.');
+    editing = null;
+    updEntry(en, { ProjektID: pid, Datum: date, Minuten: mins, Title: text, Person: $('eb-' + gid)?.value || en.by, Abrechenbar: $('ebill-' + gid)?.checked ?? true });
+  }
+});
+
+$('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; if (open) $('newProj').focus(); };
+$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); addProject(n, $('newCust').value.trim()); $('newProj').value = ''; $('newCust').value = ''; $('newRow').style.display = 'none'; };
+$('stopBtn').onclick = stopTimer;
+$('saveManual').onclick = saveManual;
+$('fPerson').onchange = () => { filterPerson = $('fPerson').value; renderEntries(); };
+$('fProject').onchange = () => { filterProject = $('fProject').value; renderEntries(); };
+$('csvBtn').onclick = () => {
+  const t = csvText();
+  navigator.clipboard.writeText(t).then(() => flash('CSV kopiert.')).catch(() => flash('Kopieren nicht möglich.'));
+};
+
+start();
+</script>
+</body>
+</html>
