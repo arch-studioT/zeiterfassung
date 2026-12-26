@@ -140,8 +140,8 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       <div class="time" id="heroTime">0:00</div>
       <div class="row">
         <div class="hint" id="heroHint">Projekt starten, um die Zeit zu messen.</div>
-        <button class="bigbtn" id="stopBtn" aria-label="Stopp">
-          <svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/></svg>
+        <button class="bigbtn" id="stopBtn" aria-label="Anhalten">
+          <svg class="i" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/></svg>
         </button>
       </div>
     </section>
@@ -410,6 +410,7 @@ async function resumeTimer(){
   catch (err) { return flash('Weiterlaufen fehlgeschlagen: ' + err.message); }
   run = { pid, start: startMs }; pendingStop = null; persistStop(); showStopForm(); render();
 }
+function discardStop(){ pendingStop = null; persistStop(); showStopForm(); render(); }
 function endStop(){ if (!pendingStop) return; pendingStop.open = true; persistStop(); showStopForm(); render(); }
 async function startTimer(pid){
   if (!personRow) return flash('Dein Name ist nicht in der Liste „Personen“.');
@@ -477,15 +478,15 @@ $('stopProjSel').onchange = () => {
 async function stopTimer(){
   if (!run) return;
   const mins = Math.max(1, Math.round((Date.now() - run.start) / 60000));
-  pendingStop = { projectId: run.pid, date: localD(run.start), minutes: mins, source: 'Stoppuhr', billable: false, text: '', lp: '', zus: '', open: false };
-  run = null;
-  persistStop();
-  showStopForm();
-  render();
-  if (!personRow) return;
-  try {
-    await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Laufprojekt: '', Laufstart: null }) });
-  } catch (err) { flash('Stoppuhr konnte nicht im Netz gestoppt werden: ' + err.message); }
+  const ps = { projectId: run.pid, date: localD(run.start), minutes: mins, source: 'Stoppuhr', billable: false, text: '', lp: '', zus: '', open: false };
+  // Erst im Netz stoppen, dann lokal umschalten, sonst könnte ein Aktualisieren die alte Uhr wieder einblenden
+  if (personRow) {
+    try { await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Laufprojekt: '', Laufstart: null }) }); }
+    catch (err) { flash('Stoppuhr konnte nicht im Netz gestoppt werden: ' + err.message); }
+  }
+  if (!run) return;
+  pendingStop = ps; run = null;
+  persistStop(); showStopForm(); render();
 }
 function toggleTimer(pid){ if (run && run.pid === pid) stopTimer(); else startTimer(pid); }
 
@@ -539,7 +540,10 @@ function renderHero(){
   if (!run && pendingStop) {
     hero.classList.remove('is-running');
     $('heroLabel').textContent = 'Gestoppt: ' + projName(pendingStop.projectId);
-    $('heroHint').innerHTML = '<button class="btn" data-act="resume">Timer weiterlaufen lassen</button> <button class="btn ghost" data-act="endstop">Timer beenden und eintragen</button>';
+    $('heroHint').innerHTML = '<div style="display:flex;gap:8px">' +
+      '<button class="ibtn" data-act="resume" aria-label="Weiterlaufen lassen" title="Weiterlaufen lassen"><svg class="i" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg></button>' +
+      '<button class="ibtn" data-act="endstop" aria-label="Beenden und eintragen" title="Beenden und eintragen"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>' +
+      '<button class="ibtn del" data-act="hdiscard" aria-label="Verwerfen" title="Verwerfen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>';
     return;
   }
   if (run) {
@@ -594,7 +598,7 @@ function renderProjects(){
       <div class="pname" data-act="openp" data-id="${esc(p.id)}">${p.customer ? `<small>${esc(p.customer)}</small>` : ''}${esc(p.name)}</div>
       <span class="ptime" id="tm-${esc(p.id)}"></span>
       <button class="ibtn del" data-act="fav" data-id="${esc(p.id)}" aria-label="${isFav(p.id) ? 'Favorit entfernen' : 'Als Favorit markieren'}"><svg class="i" viewBox="0 0 24 24" style="fill:${isFav(p.id) ? 'currentColor' : 'none'};color:${isFav(p.id) ? 'var(--accent)' : 'var(--muted)'}"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5-4.7-4.6 6.5-.9z"/></svg></button>
-      <button class="ibtn ${on ? 'stop' : ''}" data-act="start" data-id="${esc(p.id)}" aria-label="${on ? 'Stoppen' : 'Starten'}">${on ? '■' : '▶'}</button>
+      <button class="ibtn ${on ? 'stop' : ''}" data-act="start" data-id="${esc(p.id)}" aria-label="${on ? 'Stoppen' : 'Starten'}">${on ? '<svg class="i" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/></svg>' : '▶'}</button>
     </div>`;
   };
   const act = activeList().filter(matchQ).sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -1081,6 +1085,7 @@ document.addEventListener('click', e => {
   else if (a === 'fav') toggleFav(id);
   else if (a === 'resume') resumeTimer();
   else if (a === 'endstop') endStop();
+  else if (a === 'hdiscard') armDelete(b, discardStop);
   else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null; renderProjects(); }
   else if (a === 'olderEntries') { showAllEntries = !showAllEntries; renderEntries(); }
   else if (a === 'ncolor') { newColor = b.dataset.c; renderNewSwatches(); }
@@ -1128,10 +1133,10 @@ $('stopSave').onclick = () => {
   if (!mins) return flash('Dauer prüfen, z. B. 2:30 oder 2,5.');
   if (lpOn && !lp) return flash('Bitte die Leistungsphase wählen.');
   addEntry({ projectId: pid, date, minutes: mins, text, source: 'Stoppuhr', billable: !isInternal(pid) && $('stopBill').value === 'ja', lp: lpOn ? lp : '' });
-  pendingStop = null; persistStop(); showStopForm();
+  pendingStop = null; persistStop(); showStopForm(); render();
   flash('Wird eingetragen …');
 };
-$('stopDiscard').onclick = () => armDelete($('stopDiscard'), () => { pendingStop = null; persistStop(); showStopForm(); });
+$('stopDiscard').onclick = () => armDelete($('stopDiscard'), discardStop);
 $('saveManual').onclick = saveManual;
 $('mProj').onchange = updateLpFields;
 $('mLP').onchange = updateLpFields;
