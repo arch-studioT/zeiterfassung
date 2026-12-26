@@ -39,6 +39,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 .ibtn{width:38px;height:38px;border-radius:12px;border:0;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
 .ibtn.del{background:transparent;color:var(--muted)}
 .ibtn.stop{background:var(--danger-soft);color:var(--danger)}
+.hero.is-stopped .label{font-size:20px;font-weight:700;color:var(--accent)}
+.hero.is-stopped .time{color:var(--accent)}
 .ibtn.armed{width:auto;padding:0 12px;background:var(--danger);color:#fff;font-size:13px;font-weight:600}
 .plist{display:flex;flex-direction:column;gap:6px}
 .pcard{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
@@ -144,8 +146,9 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       </div>
     </section>
 
-    <section class="card" id="stopForm" style="display:none">
+    <section class="card" id="stopForm" style="display:none;border:3px solid var(--accent)">
       <h2>Stoppuhr-Buchung eintragen</h2>
+      <p class="muted" style="margin:0 0 10px">Bitte Buchungstext und Abrechenbar wählen, dann eintragen.</p>
       <div class="field"><label for="stopProjSel">Projekt</label><div id="stopProj" style="color:var(--ink);font-size:16px"></div><select id="stopProjSel" style="display:none"></select></div>
       <div class="grid2 field">
         <div><label for="stopDate">Datum</label><input id="stopDate" type="date"></div>
@@ -154,16 +157,18 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       <div class="field"><label for="stopText">Buchungstext</label><input id="stopText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
       <div class="field" id="stopLpRow" style="display:none"><label for="stopLP">Leistungsphase</label><select id="stopLP"></select></div>
       <div class="field" style="display:flex;align-items:center;gap:10px">
-        <input id="stopBill" type="checkbox" checked><label for="stopBill" style="margin:0;color:var(--ink);font-size:15px">Abrechenbar</label>
+        <label for="stopBill">Abrechenbar *</label><select id="stopBill"><option value="">– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select>
       </div>
       <div class="row">
         <button class="btn" id="stopSave" style="flex:1">Eintragen</button>
-        <button class="btn ghost" id="stopDiscard">Verwerfen</button>
       </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="ibtn del" id="stopDiscard" aria-label="Stoppuhr-Buchung verwerfen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
     </section>
 
     <section class="card">
       <h2><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projekte</h2>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button class="ibtn del" id="toggleSearch" aria-label="Projekte suchen"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button></div>
+      <input id="projSearch" placeholder="Projekt oder Kunde suchen" style="display:none;margin-bottom:10px">
       <div class="plist" id="projects"></div>
       <div class="field">
         <button class="btn ghost" id="toggleNew" style="width:100%">Neues Projekt <svg id="newChev" class="i" viewBox="0 0 24 24" style="transition:transform .2s;margin-left:6px"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -190,7 +195,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       </div>
       <div class="field"><label for="mText">Buchungstext</label><input id="mText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
       <div class="field" style="display:flex;align-items:center;gap:10px">
-        <input id="mBill" type="checkbox" checked><label for="mBill" style="margin:0;color:var(--ink);font-size:15px">Abrechenbar</label>
+        <label for="mBill">Abrechenbar *</label><select id="mBill"><option value="">– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select>
       </div>
       <div class="field"><button class="btn" id="saveManual" style="width:100%">Eintragen</button></div>
     </section>
@@ -398,8 +403,17 @@ async function toggleFav(pid){
   try { await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Favoriten: next.join(',') }) }); }
   catch (err) { flash('Favorit nicht gespeichert: ' + err.message); }
 }
+async function resumeTimer(){
+  if (!pendingStop || run || !personRow) return;
+  const pid = pendingStop.projectId, startMs = Date.now() - pendingStop.minutes * 60000;
+  try { await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Laufprojekt: pid, Laufstart: new Date(startMs).toISOString() }) }); }
+  catch (err) { return flash('Weiterlaufen fehlgeschlagen: ' + err.message); }
+  run = { pid, start: startMs }; pendingStop = null; persistStop(); showStopForm(); render();
+}
+function endStop(){ if (!pendingStop) return; pendingStop.open = true; persistStop(); showStopForm(); render(); }
 async function startTimer(pid){
   if (!personRow) return flash('Dein Name ist nicht in der Liste „Personen“.');
+  if (pendingStop && !run) return flash('Bitte zuerst die gestoppte Buchung eintragen oder verwerfen.');
   if (run) await stopTimer();
   try {
     await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Laufprojekt: pid, Laufstart: new Date().toISOString() }) });
@@ -422,16 +436,22 @@ try { pendingStop = JSON.parse(localStorage.getItem('zeit-sp-stop') || 'null'); 
 function persistStop(){ try { if (pendingStop) localStorage.setItem('zeit-sp-stop', JSON.stringify(pendingStop)); else localStorage.removeItem('zeit-sp-stop'); } catch (e) {} }
 function showStopForm(){
   const f = $('stopForm');
-  if (!pendingStop) { f.style.display = 'none'; return; }
+  if (!pendingStop || !pendingStop.open) { f.style.display = 'none'; return; }
   f.style.display = 'block';
   updateStopProject();
   $('stopDate').value = pendingStop.date;
   $('stopDur').value = hm(pendingStop.minutes);
   $('stopText').value = pendingStop.text || '';
-  $('stopBill').checked = pendingStop.billable !== false;
-  syncBill('stopBill', pendingStop.projectId);
+  $('stopBill').value = '';
+  syncStopBill();
   $('stopLP').innerHTML = lpOptions(pendingStop.lp || '');
   updateStopFields();
+}
+// Interne Projekte sind immer nicht abrechenbar; sonst muss man bewusst wählen
+function syncStopBill(){
+  const s = $('stopBill'); if (!s || !pendingStop) return;
+  if (isInternal(pendingStop.projectId)) { s.value = 'nein'; s.disabled = true; }
+  else { if (s.disabled) s.value = ''; s.disabled = false; }
 }
 function updateStopFields(){
   const lpOn = !!pendingStop && lpFor(pendingStop.projectId);
@@ -452,12 +472,12 @@ $('stopProjSel').onchange = () => {
   if (!pendingStop || !$('stopProjSel').value) return;
   pendingStop.projectId = $('stopProjSel').value; persistStop();
   $('stopProjSel').style.display = 'none'; $('stopProj').textContent = projName(pendingStop.projectId);
-  syncBill('stopBill', pendingStop.projectId); updateStopFields(); flash('Projekt übernommen.');
+  syncStopBill(); updateStopFields(); flash('Projekt übernommen.');
 };
 async function stopTimer(){
   if (!run) return;
   const mins = Math.max(1, Math.round((Date.now() - run.start) / 60000));
-  pendingStop = { projectId: run.pid, date: localD(run.start), minutes: mins, source: 'Stoppuhr', billable: true, text: '', lp: '', zus: '' };
+  pendingStop = { projectId: run.pid, date: localD(run.start), minutes: mins, source: 'Stoppuhr', billable: false, text: '', lp: '', zus: '', open: false };
   run = null;
   persistStop();
   showStopForm();
@@ -476,10 +496,11 @@ function saveManual(){
   if (!date) return flash('Bitte ein Datum wählen.');
   if (!mins) return flash('Dauer prüfen, z. B. 2:30 oder 2,5.');
   if (!text) return flash('Bitte einen Buchungstext eingeben.');
+  if (!isInternal(pid) && !$('mBill').value) return flash('Bitte wählen, ob die Buchung abrechenbar ist.');
   const lpOn = lpFor(pid), lp = $('mLP').value;
   if (lpOn && !lp) return flash('Bitte die Leistungsphase wählen.');
-  addEntry({ projectId: pid, date, minutes: mins, text, source: 'manuell', billable: !isInternal(pid) && $('mBill').checked, lp: lpOn ? lp : '' });
-  $('mDur').value = ''; $('mText').value = ''; $('mLP').value = '';
+  addEntry({ projectId: pid, date, minutes: mins, text, source: 'manuell', billable: !isInternal(pid) && $('mBill').value === 'ja', lp: lpOn ? lp : '' });
+  $('mBill').value = ''; $('mDur').value = ''; $('mText').value = ''; $('mLP').value = '';
   flash('Wird eingetragen …');
 }
 
@@ -513,6 +534,14 @@ function render(){ if (pendingStop) { updateStopProject(); updateStopFields(); }
 
 function renderHero(){
   const hero = $('hero');
+  hero.classList.toggle('is-stopped', !run && !!pendingStop);
+  $('stopBtn').style.display = run ? '' : (pendingStop ? 'none' : '');
+  if (!run && pendingStop) {
+    hero.classList.remove('is-running');
+    $('heroLabel').textContent = 'Gestoppt: ' + projName(pendingStop.projectId);
+    $('heroHint').innerHTML = '<button class="btn" data-act="resume">Timer weiterlaufen lassen</button> <button class="btn ghost" data-act="endstop">Timer beenden und eintragen</button>';
+    return;
+  }
   if (run) {
     hero.classList.add('is-running');
     $('heroLabel').textContent = projName(run.pid);
@@ -532,9 +561,12 @@ function editSummary(p){
   </div>`;
 }
 
+// Suche in der Projektliste: Name oder Kunde
+let projQuery = '';
+const matchQ = p => { const q = projQuery.trim().toLowerCase(); return !q || (p.name + ' ' + (p.customer || '')).toLowerCase().includes(q); };
 function renderProjects(){
   if (!projects.length) { $('projects').innerHTML = '<p class="muted">Noch keine Projekte. Lege unten eines an.</p>'; return; }
-  const archived = projects.filter(p => p.arch).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const archived = projects.filter(p => p.arch && matchQ(p)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const cardHtml = p => {
     if (editingProject === p.id) {
       const cur = draftColor || projColor(p.id);
@@ -561,23 +593,24 @@ function renderProjects(){
       <span class="dot"></span>
       <div class="pname" data-act="openp" data-id="${esc(p.id)}">${p.customer ? `<small>${esc(p.customer)}</small>` : ''}${esc(p.name)}</div>
       <span class="ptime" id="tm-${esc(p.id)}"></span>
-      <button class="ibtn ${isFav(p.id) ? '' : 'del'}" data-act="fav" data-id="${esc(p.id)}" aria-label="${isFav(p.id) ? 'Favorit entfernen' : 'Als Favorit markieren'}"><svg class="i" viewBox="0 0 24 24" style="fill:${isFav(p.id) ? 'currentColor' : 'none'}"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5-4.7-4.6 6.5-.9z"/></svg></button>
+      <button class="ibtn del" data-act="fav" data-id="${esc(p.id)}" aria-label="${isFav(p.id) ? 'Favorit entfernen' : 'Als Favorit markieren'}"><svg class="i" viewBox="0 0 24 24" style="fill:${isFav(p.id) ? 'currentColor' : 'none'};color:${isFav(p.id) ? 'var(--accent)' : 'var(--muted)'}"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5-4.7-4.6 6.5-.9z"/></svg></button>
       <button class="ibtn ${on ? 'stop' : ''}" data-act="start" data-id="${esc(p.id)}" aria-label="${on ? 'Stoppen' : 'Starten'}">${on ? '■' : '▶'}</button>
     </div>`;
   };
-  const act = activeList().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const act = activeList().filter(matchQ).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const favL = act.filter(p => isFav(p.id)), restL = act.filter(p => !isFav(p.id));
   const main = favs.length ? favL : act;
-  const rest = favs.length && restL.length ? `<details class="archive" style="margin-top:12px"${showAllOpen ? ' open' : ''} ontoggle="showAllOpen=this.open"><summary class="muted" style="cursor:pointer">Alle Projekte (${restL.length})</summary><div style="margin-top:8px">${restL.map(cardHtml).join('')}</div></details>` : '';
+  const rest = favs.length && restL.length ? `<details class="archive" style="margin-top:12px"${showAllOpen || projQuery ? ' open' : ''} ontoggle="showAllOpen=this.open"><summary class="muted" style="cursor:pointer">Alle Projekte (${restL.length})</summary><div style="margin-top:8px">${restL.map(cardHtml).join('')}</div></details>` : '';
   $('projects').innerHTML = main.map(cardHtml).join('') + rest
-    + (archived.length ? `<details class="archive" style="margin-top:12px"${archOpen ? ' open' : ''} ontoggle="archOpen=this.open"><summary class="muted" style="cursor:pointer">Archiv (${archived.length})</summary><div style="margin-top:8px">${archived.map(cardHtml).join('')}</div></details>` : '');
+    + (archived.length ? `<details class="archive" style="margin-top:12px"${archOpen || projQuery ? ' open' : ''} ontoggle="archOpen=this.open"><summary class="muted" style="cursor:pointer">Archiv (${archived.length})</summary><div style="margin-top:8px">${archived.map(cardHtml).join('')}</div></details>` : '');
   updateLive();
 }
 
 function updateLpFields(){
   const lpOn = lpFor($('mProj').value);
   $('lpRow').style.display = lpOn ? 'block' : 'none';
-  syncBill('mBill', $('mProj').value);
+  const mb = $('mBill'), mInt = isInternal($('mProj').value);
+  if (mInt) { mb.value = 'nein'; mb.disabled = true; } else { if (mb.disabled) mb.value = ''; mb.disabled = false; }
 }
 function projOptionsHtml(){
   const act = activeList().sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -663,7 +696,8 @@ function updateLive(){
   if (run) {
     $('heroTime').textContent = hms(Date.now() - run.start);
     const el = $('tm-' + run.pid); if (el) el.textContent = hms(Date.now() - run.start);
-  } else $('heroTime').textContent = hm(todayMinutes());
+  } else if (pendingStop) $('heroTime').textContent = hm(pendingStop.minutes);
+  else $('heroTime').textContent = hm(todayMinutes());
   $('today').textContent = hm(todayMinutes()) + ' h';
   $('week').textContent = hm(weekMinutes()) + ' h';
 }
@@ -1043,8 +1077,10 @@ document.addEventListener('change', e => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id, gid = b.dataset.gid;
-  if (a === 'start') toggleTimer(id);
+  if (a === 'start') { if (run && run.pid !== id) armDelete(b, () => stopTimer(), 'Stoppuhr läuft noch. Beenden?'); else toggleTimer(id); }
   else if (a === 'fav') toggleFav(id);
+  else if (a === 'resume') resumeTimer();
+  else if (a === 'endstop') endStop();
   else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null; renderProjects(); }
   else if (a === 'olderEntries') { showAllEntries = !showAllEntries; renderEntries(); }
   else if (a === 'ncolor') { newColor = b.dataset.c; renderNewSwatches(); }
@@ -1076,6 +1112,8 @@ document.addEventListener('click', e => {
 });
 
 const renderNewSwatches = () => { $('newSwatches').innerHTML = swatchHtml(newColor, 'ncolor'); };
+$('toggleSearch').onclick = () => { const i = $('projSearch'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; if (open) i.focus(); else { i.value = ''; projQuery = ''; renderProjects(); } };
+$('projSearch').oninput = e => { projQuery = e.target.value; renderProjects(); };
 $('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; $('newChev').style.transform = open ? 'rotate(180deg)' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
 $('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); addProject(n, $('newCust').value.trim(), !INTERNAL_KATS.includes($('newKat').value) && $('newLP').checked, $('newKat').value, newColor); newColor = null; $('newProj').value = ''; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; $('newRow').style.display = 'none'; };
 $('stopBtn').onclick = stopTimer;
@@ -1084,11 +1122,12 @@ $('stopSave').onclick = () => {
   if (projects.length && !projects.some(p => p.id === pendingStop.projectId)) return flash('Bitte zuerst ein Projekt wählen.');
   const pid = pendingStop.projectId, text = $('stopText').value.trim(), date = $('stopDate').value, mins = parseDur($('stopDur').value);
   const lpOn = lpFor(pid), lp = $('stopLP').value;
+  if (!isInternal(pid) && !$('stopBill').value) return flash('Bitte wählen, ob die Buchung abrechenbar ist.');
   if (!text) return flash('Bitte einen Buchungstext eingeben.');
   if (!date) return flash('Bitte ein Datum wählen.');
   if (!mins) return flash('Dauer prüfen, z. B. 2:30 oder 2,5.');
   if (lpOn && !lp) return flash('Bitte die Leistungsphase wählen.');
-  addEntry({ projectId: pid, date, minutes: mins, text, source: 'Stoppuhr', billable: !isInternal(pid) && $('stopBill').checked, lp: lpOn ? lp : '' });
+  addEntry({ projectId: pid, date, minutes: mins, text, source: 'Stoppuhr', billable: !isInternal(pid) && $('stopBill').value === 'ja', lp: lpOn ? lp : '' });
   pendingStop = null; persistStop(); showStopForm();
   flash('Wird eingetragen …');
 };
