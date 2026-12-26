@@ -175,6 +175,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
           </div>
           <label style="display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--ink)"><input id="newLP" type="checkbox"> Abrechnung nach Leistungsphasen</label>
           <div class="field" style="margin-top:10px"><label for="newKat">Kategorie</label><select id="newKat"><option value="">– keine –</option><option>Honorar-Projekt</option><option>Akquise/Wettbewerb</option><option>Büro-Intern</option></select></div>
+          <label style="display:block;margin-top:10px">Farbe</label><div class="swatches" id="newSwatches" style="margin-top:6px"></div>
           <button class="btn" id="addProj" style="width:100%;margin-top:10px">Projekt anlegen</button>
         </div>
       </div>
@@ -262,6 +263,9 @@ const F = { projLP: 'HOAIAbrechnung', projKat: 'Kategorie', entLP: 'Leistungspha
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const SCOPES = ['Sites.ReadWrite.All'];
 const COLORS = ['#0f766e','#b45309','#7c3aed','#be123c','#1d4ed8','#4d7c0f','#a16207','#0e7490'];
+const PALETTE = ['#0f766e','#b45309','#7c3aed','#be123c','#1d4ed8','#4d7c0f','#a16207','#0e7490','#dc2626','#ea580c','#ca8a04','#16a34a','#db2777','#9333ea','#0284c7','#475569'];
+let newColor = null;
+const swatchHtml = (cur, act) => PALETTE.map(c => `<button class="swatch${cur === c ? ' on' : ''}" style="background:${c}" data-act="${act}" data-c="${c}" aria-label="Farbe wählen"></button>`).join('');
 const RUNK = 'zeit-sp-lauf';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -353,7 +357,7 @@ async function write(fn){
   try { await fn(); await refresh(); }
   catch (err) { flash('Fehler: ' + err.message); }
 }
-const addProject   = (name, cust, lp, kat) => write(() => gfetch(listUrl(CONFIG.listProjects), { method: 'POST', body: JSON.stringify({ fields: { Title: name, Kunde: cust, AppId: uid(), [F.projLP]: !!lp, [F.projKat]: kat || null } }) }));
+const addProject   = (name, cust, lp, kat, color) => write(() => gfetch(listUrl(CONFIG.listProjects), { method: 'POST', body: JSON.stringify({ fields: { Title: name, Kunde: cust, AppId: uid(), Farbe: color || null, [F.projLP]: !!lp, [F.projKat]: kat || null } }) }));
 const updProject   = (p, fields) => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
 const delProject   = p => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}`, { method: 'DELETE' }));
 const addEntry     = d => write(() => gfetch(listUrl(CONFIG.listEntries), { method: 'POST', body: JSON.stringify({ fields: {
@@ -381,6 +385,9 @@ async function startTimer(pid){
   render();
 }
 const KATS = ['Honorar-Projekt', 'Akquise/Wettbewerb', 'Büro-Intern'];
+const INTERNAL_KATS = ['Akquise/Wettbewerb','Büro-Intern'];
+const isInternal = pid => INTERNAL_KATS.includes(projects.find(x => x.id === pid)?.kat);
+const syncBill = (boxId, pid) => { const b = $(boxId); if (!b) return; const int = isInternal(pid); if (int) b.checked = false; b.disabled = int; };
 function katOptions(sel){ return '<option value="">– keine –</option>' + KATS.map(v => `<option${v === sel ? ' selected' : ''}>${v}</option>`).join(''); }
 const LPS = ['LP1','LP2','LP3','LP4','LP5','LP6','LP7','LP8','LP9'];
 function lpOptions(sel){ return '<option value="">– wählen –</option>' + LPS.map(v => `<option${v === sel ? ' selected' : ''}>${v}</option>`).join(''); }
@@ -399,6 +406,7 @@ function showStopForm(){
   $('stopText').value = pendingStop.text || '';
   $('stopZus').value = pendingStop.zus || '';
   $('stopBill').checked = pendingStop.billable !== false;
+  syncBill('stopBill', pendingStop.projectId);
   $('stopLP').innerHTML = lpOptions(pendingStop.lp || '');
   updateStopFields();
 }
@@ -432,7 +440,7 @@ function saveManual(){
   const lpOn = !!projects.find(x => x.id === pid)?.lp, lp = $('mLP').value, zus = $('mZus').value.trim();
   if (lpOn && !lp) return flash('Bitte die Leistungsphase wählen.');
   if (!zus) return flash(lpOn ? 'Bitte die Zusatzleistung eingeben.' : 'Bitte die Art der Leistung eingeben.');
-  addEntry({ projectId: pid, date, minutes: mins, text, source: 'manuell', billable: $('mBill').checked, lp: lpOn ? lp : '', zus });
+  addEntry({ projectId: pid, date, minutes: mins, text, source: 'manuell', billable: !isInternal(pid) && $('mBill').checked, lp: lpOn ? lp : '', zus });
   $('mDur').value = ''; $('mText').value = ''; $('mZus').value = ''; $('mLP').value = '';
   flash('Wird eingetragen …');
 }
@@ -479,7 +487,7 @@ function renderProjects(){
   $('projects').innerHTML = projects.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => {
     if (editingProject === p.id) {
       const cur = draftColor || projColor(p.id);
-      const sw = COLORS.map(c => `<button class="swatch${cur === c ? ' on' : ''}" style="background:${c}" data-act="pcolor" data-c="${c}" aria-label="Farbe wählen"></button>`).join('');
+      const sw = swatchHtml(cur, 'pcolor');
       return `<div class="pedit">
         <label>Projektname</label>
         <input id="pe-${esc(p.id)}" value="${esc(draftName ?? p.name)}">
@@ -512,6 +520,7 @@ function updateLpFields(){
   const lpOn = !!projects.find(x => x.id === $('mProj').value)?.lp;
   $('lpRow').style.display = lpOn ? 'block' : 'none';
   $('zusLabel').textContent = lpOn ? 'Zusatzleistung' : 'Art der Leistung';
+  syncBill('mBill', $('mProj').value);
 }
 function renderSelect(){
   const cur = $('mProj').value;
@@ -535,7 +544,7 @@ function entryRow(e){
       <div class="field"><label for="elp-${esc(e.gid)}">Leistungsphase</label><select id="elp-${esc(e.gid)}">${lpOptions(e.lp)}</select></div>
       <div class="field"><label for="ez-${esc(e.gid)}">Zusatzleistung / Art der Leistung</label><input id="ez-${esc(e.gid)}" maxlength="255" value="${esc(e.zus)}"></div>
       <div class="field"><label for="eb-${esc(e.gid)}">Mitarbeiter</label><select id="eb-${esc(e.gid)}">${pOpts}</select></div>
-      <div class="field" style="display:flex;align-items:center;gap:10px"><input id="ebill-${esc(e.gid)}" type="checkbox" ${e.billable ? 'checked' : ''}><label for="ebill-${esc(e.gid)}" style="margin:0;color:var(--ink);font-size:15px">Abrechenbar</label></div>
+      <div class="field" style="display:flex;align-items:center;gap:10px"><input id="ebill-${esc(e.gid)}" type="checkbox" ${e.billable && !isInternal(e.projectId) ? 'checked' : ''} ${isInternal(e.projectId) ? 'disabled' : ''}><label for="ebill-${esc(e.gid)}" style="margin:0;color:var(--ink);font-size:15px">Abrechenbar</label></div>
       <div class="row field">
         <button class="btn" data-act="esave" data-gid="${esc(e.gid)}">Speichern</button>
         <button class="btn ghost" data-act="ecancel">Abbrechen</button>
@@ -804,6 +813,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.act, id = b.dataset.id, gid = b.dataset.gid;
   if (a === 'start') toggleTimer(id);
   else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; renderProjects(); }
+  else if (a === 'ncolor') { newColor = b.dataset.c; renderNewSwatches(); }
   else if (a === 'pcancel') { editingProject = null; renderProjects(); }
   else if (a === 'pcolor') { draftName = $('pe-' + editingProject)?.value ?? draftName; draftCust = $('pc-' + editingProject)?.value ?? draftCust; draftLP = $('plp-' + editingProject)?.checked ?? draftLP; draftKat = $('pkat-' + editingProject)?.value ?? draftKat; draftColor = b.dataset.c; renderProjects(); }
   else if (a === 'psave') {
@@ -827,12 +837,13 @@ document.addEventListener('click', e => {
     if (lpOn && !lpSel) return flash('Bitte die Leistungsphase wählen.');
     if (!zus) return flash(lpOn ? 'Bitte die Zusatzleistung eingeben.' : 'Bitte die Art der Leistung eingeben.');
     editing = null;
-    updEntry(en, { ProjektID: pid, Datum: date, Minuten: mins, Title: text, Person: $('eb-' + gid)?.value || en.by, Abrechenbar: $('ebill-' + gid)?.checked ?? true, Leistungsphase: lpOn ? lpSel : null, Zusatzleistung: zus });
+    updEntry(en, { ProjektID: pid, Datum: date, Minuten: mins, Title: text, Person: $('eb-' + gid)?.value || en.by, Abrechenbar: !isInternal(pid) && ($('ebill-' + gid)?.checked ?? true), Leistungsphase: lpOn ? lpSel : null, Zusatzleistung: zus });
   }
 });
 
-$('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; if (open) $('newProj').focus(); };
-$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); addProject(n, $('newCust').value.trim(), $('newLP').checked, $('newKat').value); $('newProj').value = ''; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; $('newRow').style.display = 'none'; };
+const renderNewSwatches = () => { $('newSwatches').innerHTML = swatchHtml(newColor, 'ncolor'); };
+$('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
+$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); addProject(n, $('newCust').value.trim(), $('newLP').checked, $('newKat').value, newColor); newColor = null; $('newProj').value = ''; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; $('newRow').style.display = 'none'; };
 $('stopBtn').onclick = stopTimer;
 $('stopSave').onclick = () => {
   if (!pendingStop) return;
@@ -843,7 +854,7 @@ $('stopSave').onclick = () => {
   if (!mins) return flash('Dauer prüfen, z. B. 2:30 oder 2,5.');
   if (lpOn && !lp) return flash('Bitte die Leistungsphase wählen.');
   if (!zus) return flash(lpOn ? 'Bitte die Zusatzleistung eingeben.' : 'Bitte die Art der Leistung eingeben.');
-  addEntry({ projectId: pid, date, minutes: mins, text, source: 'Stoppuhr', billable: $('stopBill').checked, lp: lpOn ? lp : '', zus });
+  addEntry({ projectId: pid, date, minutes: mins, text, source: 'Stoppuhr', billable: !isInternal(pid) && $('stopBill').checked, lp: lpOn ? lp : '', zus });
   pendingStop = null; persistStop(); showStopForm();
   flash('Wird eingetragen …');
 };
