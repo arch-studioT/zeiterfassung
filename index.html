@@ -48,6 +48,12 @@ button{font:inherit;cursor:pointer;color:inherit}
 .pcard .pname{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere;cursor:pointer}
 .pcard .pname small{display:block;font-weight:400;color:var(--muted);font-size:12px}
 .pcard .ptime{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:58px;text-align:right}
+.mvwrap{display:flex;flex-direction:column;flex:none}
+.ibtn.mv{width:20px;height:18px;border-radius:6px;background:none;color:var(--muted);font-size:8px;opacity:.5}
+.ibtn.mv:disabled{opacity:.15}
+.pcard[data-fid] .dot{position:relative;cursor:grab;touch-action:none}
+.pcard[data-fid] .dot::before{content:'';position:absolute;inset:-8px -12px}
+.pcard.dragging{box-shadow:0 6px 18px rgba(0,0,0,.18);position:relative;z-index:2;cursor:grabbing}
 .pcard.running{background:var(--accent-soft);border-color:transparent}
 .pedit{border:1px solid var(--accent);border-radius:14px;padding:14px}
 .swatches{display:grid;grid-template-columns:repeat(8,30px);gap:10px 8px;justify-content:start}
@@ -178,8 +184,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
     </section>
 
     <section class="card">
-      <h2><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projekte</h2>
-      <div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button class="ibtn del" id="toggleSearch" aria-label="Projekte suchen"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px"><h2 style="margin:0"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projekte</h2><button class="ibtn del" id="toggleSearch" style="margin-left:auto" aria-label="Projekte suchen"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button></div>
       <input id="projSearch" placeholder="Projekt oder Kunde suchen" style="display:none;margin-bottom:10px">
       <div class="plist" id="projects"></div>
       <div class="field">
@@ -218,8 +223,8 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
 
 
     <section class="card">
-      <h2><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Einträge</h2>
-      <div class="grid2"><div><label for="fPerson">Person</label><select id="fPerson"></select></div><div><label for="fProject">Projekt</label><select id="fProject"></select></div></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px"><h2 style="margin:0"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Einträge</h2><button class="ibtn del" id="toggleEntryFilter" style="margin-left:auto" aria-label="Einträge filtern"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button></div>
+      <div id="entryFilters" class="grid2"><div><label for="fPerson">Person</label><select id="fPerson"></select></div><div><label for="fProject">Projekt</label><select id="fProject"></select></div></div><input id="fText" placeholder="Buchungstext, Projekt oder Person suchen" style="display:none;margin-top:10px">
       <div id="entries" style="margin-top:8px"></div>
     </section>
     </div>
@@ -250,6 +255,10 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
         <select id="bpProj" style="width:100%"></select>
         <div id="bpOut" style="margin-top:12px"></div>
       </section>
+      <section class="card" id="katCard">
+        <h2>Produktivität</h2>
+        <div id="katMain"></div>
+      </section>
       <section class="card noprint">
         <h2>Auswertung</h2>
         <div class="grid2">
@@ -262,7 +271,6 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
         </div>
         <div class="grid2 field">
           <div><label for="awPerson">Person</label><select id="awPerson"></select></div>
-          <div><label for="awRate">Stundensatz netto €</label><input id="awRate" inputmode="decimal" placeholder="optional, z. B. 95"></div>
         </div>
         <div class="field" style="display:flex;align-items:center;gap:10px"><input id="awAll" type="checkbox"><label for="awAll" style="margin:0;color:var(--ink);font-size:15px">Auch nicht abrechenbare Einträge zeigen</label></div>
         <div class="field" style="display:flex;flex-direction:column;gap:10px"><button class="btn ghost" id="awPrint" style="width:100%">PDF intern (nur Büro)</button><button class="btn" id="awNachweis" style="width:100%;background:#14532d;color:#fff">PDF Stundenabrechnung</button></div>
@@ -279,15 +287,11 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
         </details>
       </section>
 
-      <section class="card" id="katCard">
-        <h2>Produktivität</h2>
-        <div id="katMain"></div>
-      </section>
 
       <section class="card" id="awPrintArea">
         <div class="print-only" style="margin-bottom:12px"><img src="logo.svg" alt="studio T" style="height:34px"><div id="awHead" style="margin-top:8px;font-size:14px;color:#000"></div></div>
-        <div id="awSum"></div>
         <h2 style="margin-top:18px">Einzelbuchungen</h2>
+        <div id="awSum"></div>
         <div id="awLp"></div>
         <div id="awList"></div>
       </section>
@@ -347,7 +351,8 @@ async function createPersonRow(){
 }
 const activeList = () => projects.filter(p => !p.arch);
 let editing = null, editingProject = null, draftColor = null, draftName = null, draftCust = null, draftLP = null, draftKat = null, draftArch = null, draftRow = null;
-let filterPerson = '', filterProject = '';
+let filterPerson = '', filterProject = '', filterText = '';
+let entrySortKey = 'datum', entrySortDir = -1;
 
 function flash(t){const el=$('msg');el.textContent=t;el.classList.add('show');clearTimeout(flashTimer);flashTimer=setTimeout(()=>el.classList.remove('show'),3000);}
 function person(){return account ? (account.name || account.username) : '';}
@@ -435,6 +440,8 @@ const delEntry     = e => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e
 // ===== Stoppuhr (pro Gerät) =====
 // Laufende Stoppuhr: liegt in SharePoint, Zeile der Person in der Liste Personen
 let personRow = null, favs = [];
+let visFav = [];
+const favOrder = (a, b) => favs.indexOf(a.id) - favs.indexOf(b.id);
 let showAllOpen = false, archOpen = false;
 const isFav = id => favs.includes(id);
 function applyRun(pe){
@@ -454,6 +461,50 @@ async function toggleFav(pid){
   try { await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Favoriten: next.join(',') }) }); }
   catch (err) { flash('Favorit nicht gespeichert: ' + err.message); }
 }
+async function moveFav(pid, dir){
+  if (!personRow) return flash('Dein Name ist nicht in der Liste „Personen“.');
+  const i = visFav.indexOf(pid), j = i + dir;
+  if (i < 0 || j < 0 || j >= visFav.length) return;
+  const next = [...favs], ia = next.indexOf(visFav[i]), ib = next.indexOf(visFav[j]);
+  next[ia] = visFav[j]; next[ib] = visFav[i];
+  favs = next; renderProjects(); renderSelect();
+  try { await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Favoriten: next.join(',') }) }); }
+  catch (err) { flash('Reihenfolge nicht gespeichert: ' + err.message); }
+}
+async function setFavOrder(order){
+  if (!personRow) return flash('Dein Name ist nicht in der Liste „Personen“.');
+  const slots = favs.map((x, i) => visFav.includes(x) ? i : -1).filter(i => i >= 0);
+  const next = [...favs];
+  slots.forEach((s, k) => { next[s] = order[k]; });
+  favs = next; renderProjects(); renderSelect();
+  try { await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Favoriten: next.join(',') }) }); }
+  catch (err) { flash('Reihenfolge nicht gespeichert: ' + err.message); }
+}
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  const card = e.target.closest && e.target.closest('.pcard[data-fid]');
+  if (!card || !e.target.classList.contains('dot') || e.button !== 0) return;
+  e.preventDefault();
+  drag = { id: card.dataset.fid, card, y0: e.clientY, from: visFav.indexOf(card.dataset.fid), to: null };
+  card.classList.add('dragging');
+});
+window.addEventListener('pointermove', e => {
+  if (!drag) return;
+  drag.card.style.transform = `translateY(${e.clientY - drag.y0}px)`;
+  const others = [...document.querySelectorAll('.pcard[data-fid]')].filter(c => c !== drag.card);
+  drag.to = others.filter(c => { const r = c.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; }).length;
+});
+function endDrag(){
+  if (!drag) return;
+  const d = drag; drag = null;
+  d.card.style.transform = ''; d.card.classList.remove('dragging');
+  if (d.to === null || d.from < 0 || d.to === d.from) return;
+  const order = visFav.filter(x => x !== d.id);
+  order.splice(d.to, 0, d.id);
+  setFavOrder(order);
+}
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
 async function resumeTimer(){
   if (!pendingStop || run || !personRow) return;
   const pid = pendingStop.projectId, startMs = Date.now() - (pendingStop.elapsedMs ?? pendingStop.minutes * 60000);
@@ -643,7 +694,7 @@ function renderBP(){
   const pid = sel.value;
   if (!pid) { $('bpOut').innerHTML = ''; return; }
   const list = entries.filter(e => e.projectId === pid);
-  const total = list.reduce((s, e) => s + e.minutes, 0);
+  const total = list.reduce((s, e) => s + e.minutes, 0); const totalEur = list.reduce((s, e) => s + amtOf(e), 0);
   const byP = {};
   list.forEach(e => { const k = e.by || 'ohne Name'; byP[k] = (byP[k] || 0) + e.minutes; });
   const rows = Object.keys(byP).map(k => ({ name: k, min: byP[k] })).sort((a, b) => b.min - a.min);
@@ -885,16 +936,18 @@ function renderProjects(){
       </div>`;
     }
     const on = run && run.pid === p.id;
-    return `<div class="pcard ${on ? 'running' : ''}" style="--c:${projColor(p.id)}">
+    return `<div class="pcard ${on ? 'running' : ''}" ${visFav.includes(p.id) ? `data-fid="${esc(p.id)}"` : ''} style="--c:${projColor(p.id)}">
       <span class="dot"></span>
       <div class="pname" data-act="openp" data-id="${esc(p.id)}">${p.customer ? `<small>${esc(p.customer)}</small>` : ''}${esc(p.name)}</div>
       <span class="ptime" id="tm-${esc(p.id)}"></span>
       <button class="ibtn del" data-act="fav" data-id="${esc(p.id)}" aria-label="${isFav(p.id) ? 'Favorit entfernen' : 'Als Favorit markieren'}"><svg class="i" viewBox="0 0 24 24" style="fill:${isFav(p.id) ? 'currentColor' : 'none'};color:${isFav(p.id) ? 'var(--accent)' : 'var(--muted)'}"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5-4.7-4.6 6.5-.9z"/></svg></button>
       <button class="ibtn ${on ? 'stop' : ''}" data-act="start" data-id="${esc(p.id)}" aria-label="${on ? 'Stoppen' : 'Starten'}">${on ? '<svg class="i" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/></svg>' : '▶'}</button>
+      ${visFav.includes(p.id) ? `<span class="mvwrap"><button class="ibtn mv" data-act="favup" data-id="${esc(p.id)}" aria-label="Favorit nach oben" ${visFav.indexOf(p.id) === 0 ? 'disabled' : ''}>▲</button><button class="ibtn mv" data-act="favdown" data-id="${esc(p.id)}" aria-label="Favorit nach unten" ${visFav.indexOf(p.id) === visFav.length - 1 ? 'disabled' : ''}>▼</button></span>` : ''}
     </div>`;
   };
   const act = activeList().filter(matchQ).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  const favL = act.filter(p => isFav(p.id)), restL = act.filter(p => !isFav(p.id));
+  const favL = act.filter(p => isFav(p.id)).sort(favOrder), restL = act.filter(p => !isFav(p.id));
+  visFav = favL.map(p => p.id);
   const main = favs.length ? favL : act;
   const rest = favs.length && restL.length ? `<details class="archive" style="margin-top:12px"${showAllOpen || projQuery ? ' open' : ''} ontoggle="showAllOpen=this.open"><summary class="muted" style="cursor:pointer">Alle Projekte (${restL.length})</summary><div style="margin-top:8px">${restL.map(cardHtml).join('')}</div></details>` : '';
   $('projects').innerHTML = main.map(cardHtml).join('') + rest
@@ -911,7 +964,7 @@ function updateLpFields(){
 function projOptionsHtml(){
   const act = activeList().sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const o = p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`;
-  const f = act.filter(p => isFav(p.id)), r = act.filter(p => !isFav(p.id));
+  const f = act.filter(p => isFav(p.id)).sort(favOrder), r = act.filter(p => !isFav(p.id));
   return f.length && r.length ? `<optgroup label="Favoriten">${f.map(o).join('')}</optgroup><optgroup label="Weitere">${r.map(o).join('')}</optgroup>` : act.map(o).join('');
 }
 function renderSelect(){
@@ -961,20 +1014,29 @@ function renderEntries(){
   $('fPerson').value = filterPerson;
   $('fProject').innerHTML = '<option value="">Alle Projekte</option>' + projects.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`).join('');
   $('fProject').value = filterProject;
-  const shown = entries.filter(e => (!filterPerson || e.by === filterPerson) && (!filterProject || e.projectId === filterProject));
+  const ftx = filterText.trim().toLowerCase();
+  const shown = entries.filter(e => (!filterPerson || e.by === filterPerson) && (!filterProject || e.projectId === filterProject) && (!ftx || ((e.text || '') + ' ' + projName(e.projectId) + ' ' + (e.by || '')).toLowerCase().includes(ftx)));
   if (!shown.length) { $('entries').innerHTML = '<p class="muted">Noch keine Einträge.</p>'; return; }
   const sorted = shown.slice().sort((a, b) => b.date.localeCompare(a.date));
   // Standard: nur die letzten 4 Wochen. Mit Filter oder Knopf werden alle gezeigt.
   const cutoff = localD(new Date(Date.now() - 28 * 864e5));
-  const recent = (showAllEntries || filterPerson || filterProject) ? sorted : sorted.filter(e => e.date >= cutoff);
+  const recent = (showAllEntries || filterPerson || filterProject || ftx) ? sorted : sorted.filter(e => e.date >= cutoff);
   const older = sorted.length - recent.length;
   const groups = {}, order = [];
   for (const e of recent) { const k = isoWeek(e.date); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(e); }
-  let html = order.map(k => {
-    const list = groups[k]; const sum = list.reduce((s, e) => s + e.minutes, 0);
-    return `<div class="week"><span>${esc(k)}</span><span style="text-transform:none">${hm(sum)} h</span></div>` + list.map(entryRow).join('');
-  }).join('');
-  if (older > 0 && !filterPerson && !filterProject) html += `<button class="btn ghost" data-act="olderEntries" style="width:100%;margin-top:12px">${showAllEntries ? 'Nur letzte 4 Wochen zeigen' : 'Ältere Einträge anzeigen (' + older + ')'}</button>`;
+  let html;
+  if (entrySortKey === 'datum') {
+    html = order.map(k => {
+      const list = groups[k]; const sum = list.reduce((s, e) => s + e.minutes, 0);
+      return `<div class="week"><span>${esc(k)}</span><span style="text-transform:none">${hm(sum)} h</span></div>` + list.map(entryRow).join('');
+    }).join('');
+  } else {
+    const keyOf = e => entrySortKey === 'projekt' ? projName(e.projectId) : entrySortKey === 'person' ? (e.by || '') : e.minutes;
+    html = recent.slice().sort((a, b) => { const ka = keyOf(a), kb = keyOf(b); const c = typeof ka === 'number' ? ka - kb : String(ka).localeCompare(String(kb), 'de'); return (c || b.date.localeCompare(a.date)) * entrySortDir; }).map(entryRow).join('');
+  }
+  const sb = (k, lab) => { const on = entrySortKey === k; const arrow = on ? (entrySortDir < 0 ? ' ↓' : ' ↑') : ''; return '<button data-act="esort" data-k="' + k + '" style="font-size:12px;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px solid ' + (on ? 'var(--ink)' : 'var(--line)') + ';background:' + (on ? 'var(--ink)' : 'transparent') + ';color:' + (on ? 'var(--bg)' : 'var(--muted)') + '">' + lab + arrow + '</button>'; };
+  html = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px">' + sb('datum', 'Datum') + sb('projekt', 'Projekt') + sb('person', 'Person') + sb('minuten', 'Stunden') + '</div>' + html;
+  if (older > 0 && !filterPerson && !filterProject && !ftx) html += `<button class="btn ghost" data-act="olderEntries" style="width:100%;margin-top:12px">${showAllEntries ? 'Nur letzte 4 Wochen zeigen' : 'Ältere Einträge anzeigen (' + older + ')'}</button>`;
   $('entries').innerHTML = html;
 }
 
@@ -1042,18 +1104,17 @@ function renderAwSelects(){
 function renderAw(){
   renderAwSelects();
   const m = $('awMonth').value, p = $('awProj').value, n = $('awPerson').value, all = $('awAll').checked;
-  const rate = parseFloat(String($('awRate').value).replace(',', '.'));
-  const hasRate = !isNaN(rate) && rate > 0;
   const list = entries
     .filter(e => inPeriod(e, m) && (!p || e.projectId === p) && (!n || e.by === n) && (all || e.billable))
     .sort((a, b) => a.date.localeCompare(b.date));
   $('awHead').textContent = `${periodLabel(m)} · ${p ? projName(p) : 'alle Projekte'} · ${n || 'alle Personen'} · Stand ${germanDate(todayStr())}`;
   const sums = {};
-  list.forEach(e => { sums[e.projectId] = sums[e.projectId] || { min: 0, cnt: 0 }; sums[e.projectId].min += e.minutes; sums[e.projectId].cnt++; });
-  const total = list.reduce((s, e) => s + e.minutes, 0);
+  list.forEach(e => { sums[e.projectId] = sums[e.projectId] || { min: 0, cnt: 0, eur: 0 }; sums[e.projectId].min += e.minutes; sums[e.projectId].cnt++; sums[e.projectId].eur += amtOf(e); });
+  const total = list.reduce((s, e) => s + e.minutes, 0); const totalEur = list.reduce((s, e) => s + amtOf(e), 0);
   const rows = Object.keys(sums).map(id => ({ id, name: projName(id), ...sums[id] })).sort((a, b) => b.min - a.min);
+  const hasRate = list.some(e => rateFor(e.projectId) > 0);
   $('awSum').innerHTML = rows.length
-    ? `<table class="aw-table"><thead><tr><th>Projekt</th><th class="n">Einträge</th><th class="n">Stunden</th>${hasRate ? '<th class="n">Betrag netto</th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.cnt}</td><td class="n">${hm(r.min)} h</td>${hasRate ? `<td class="n">${eur(r.min / 60 * rate)}</td>` : ''}</tr>`).join('')}<tr class="aw-total"><td>Gesamt</td><td class="n">${list.length}</td><td class="n">${hm(total)} h</td>${hasRate ? `<td class="n">${eur(total / 60 * rate)}</td>` : ''}</tr></tbody></table>`
+    ? `<table class="aw-table"><thead><tr><th>Projekt</th><th class="n">Einträge</th><th class="n">Stunden</th>${hasRate ? '<th class="n">Betrag netto</th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.cnt}</td><td class="n">${hm(r.min)} h</td>${hasRate ? `<td class="n">${eur(r.eur)}</td>` : ''}</tr>`).join('')}<tr class="aw-total"><td>Gesamt</td><td class="n">${list.length}</td><td class="n">${hm(total)} h</td>${hasRate ? `<td class="n">${eur(totalEur)}</td>` : ''}</tr></tbody></table>`
     : '<p class="muted">Keine Einträge für diese Auswahl.</p>';
   renderPerProj();
   renderKat(awSelection().full, 'katMain');
@@ -1065,7 +1126,6 @@ $('tabMain').onclick = () => showTab('main');
 $('tabAw').onclick = () => showTab('aw');
 ['awMonth', 'awProj', 'awPerson', 'awAll', 'awFrom', 'awTo'].forEach(id => $(id).addEventListener('change', renderAw));
 $('awMonth').addEventListener('change', () => { $('awRangeRow').style.display = $('awMonth').value === 'R' ? 'grid' : 'none'; });
-$('awRate').addEventListener('input', renderAw);
 function renderKatMain(){ const m = monthOf(todayStr()); renderKat(entries.filter(e => monthOf(e.date) === m), 'katMain'); }
 function renderKat(list, target = 'katMain'){
   const cats = [['Honorar-Projekt', '#0f766e'], ['Akquise/Wettbewerb', '#b45309'], ['Büro-Intern', '#7c3aed'], ['ohne Kategorie', '#9ca3af']];
@@ -1126,16 +1186,17 @@ function inPeriod(e, m){
   if (m.includes('-Q')) { const [y, qq] = m.split('-Q'); return d.slice(0, 4) === y && Math.ceil(+d.slice(5, 7) / 3) === +qq; }
   return monthOf(d) === m;
 }
+function rateFor(pid){ const p = projects.find(x => x.id === pid); return (p && p.satz) || 0; }
+function amtOf(e){ return e.minutes / 60 * rateFor(e.projectId); }
 function awSelection(){
   const m = $('awMonth').value, p = $('awProj').value, n = $('awPerson').value, all = $('awAll').checked;
-  const r = parseFloat(String($('awRate').value).replace(',', '.'));
   const list = entries
     .filter(e => inPeriod(e, m) && (!p || e.projectId === p) && (!n || e.by === n) && (all || e.billable))
     .sort((a, b) => a.date.localeCompare(b.date));
   const full = entries
     .filter(e => inPeriod(e, m) && (!p || e.projectId === p) && (!n || e.by === n))
     .sort((a, b) => a.date.localeCompare(b.date));
-  return { m, p, n, list, full, rate: (!isNaN(r) && r > 0) ? r : null };
+  return { m, p, n, list, full, rate: list.some(e => rateFor(e.projectId) > 0) ? true : null };
 }
 const PV_DEF = { intern: { proj: true, pers: true, lp: true, buch: true, stand: true }, nachweis: { buch: true, stand: true } };
 const PV_FIELDS = { intern: ['proj', 'pers', 'lp', 'buch', 'stand'], nachweis: ['buch', 'stand'] };
@@ -1176,24 +1237,24 @@ function buildIntern(sel, o){
   doc.setFont('Barlow', 'bold'); doc.setFontSize(13); doc.setTextColor(0); doc.text('Stundenauswertung', 15, 40);
   const sub = [periodLabel(m), p ? projName(p) : '', n || ''].filter(Boolean).join(' · ');
   doc.setFont('Barlow', 'normal'); doc.setFontSize(10); doc.setTextColor(90); doc.text(sub, 15, 46);
-  const total = list.reduce((s, e) => s + e.minutes, 0);
+  const total = list.reduce((s, e) => s + e.minutes, 0); const totalEur = list.reduce((s, e) => s + amtOf(e), 0);
   let y = 54, any = false;
   if (o.proj) {
     const sums = {};
-    list.forEach(e => { const s = sums[e.projectId] || (sums[e.projectId] = { min: 0, cnt: 0 }); s.min += e.minutes; s.cnt++; });
+    list.forEach(e => { const s = sums[e.projectId] || (sums[e.projectId] = { min: 0, cnt: 0, eur: 0 }); s.min += e.minutes; s.cnt++; s.eur += amtOf(e); });
     const rows = Object.keys(sums).map(id => ({ name: projName(id), ...sums[id] })).sort((a, b) => b.min - a.min);
     const head = rate ? ['Projekt', 'Einträge', 'Stunden', 'Betrag netto'] : ['Projekt', 'Einträge', 'Stunden'];
-    const body = rows.map(r => rate ? [r.name, String(r.cnt), hm(r.min) + ' h', eur(r.min / 60 * rate)] : [r.name, String(r.cnt), hm(r.min) + ' h']);
-    const foot = rate ? ['Gesamt', String(list.length), hm(total) + ' h', eur(total / 60 * rate)] : ['Gesamt', String(list.length), hm(total) + ' h'];
+    const body = rows.map(r => rate ? [r.name, String(r.cnt), hm(r.min) + ' h', eur(r.eur)] : [r.name, String(r.cnt), hm(r.min) + ' h']);
+    const foot = rate ? ['Gesamt', String(list.length), hm(total) + ' h', eur(totalEur)] : ['Gesamt', String(list.length), hm(total) + ' h'];
     y = pdfTable(doc, y, head, body, foot, 1) + 10; any = true;
   }
   if (o.pers) {
     const sums = {};
-    list.forEach(e => { const k = e.by || 'ohne Name'; const s = sums[k] || (sums[k] = { min: 0, cnt: 0 }); s.min += e.minutes; s.cnt++; });
+    list.forEach(e => { const k = e.by || 'ohne Name'; const s = sums[k] || (sums[k] = { min: 0, cnt: 0, eur: 0 }); s.min += e.minutes; s.cnt++; s.eur += amtOf(e); });
     const rows = Object.keys(sums).map(k => ({ name: k, ...sums[k] })).sort((a, b) => b.min - a.min);
     const head = rate ? ['Person', 'Einträge', 'Stunden', 'Betrag netto'] : ['Person', 'Einträge', 'Stunden'];
-    const body = rows.map(r => rate ? [r.name, String(r.cnt), hm(r.min) + ' h', eur(r.min / 60 * rate)] : [r.name, String(r.cnt), hm(r.min) + ' h']);
-    const foot = rate ? ['Gesamt', String(list.length), hm(total) + ' h', eur(total / 60 * rate)] : ['Gesamt', String(list.length), hm(total) + ' h'];
+    const body = rows.map(r => rate ? [r.name, String(r.cnt), hm(r.min) + ' h', eur(r.eur)] : [r.name, String(r.cnt), hm(r.min) + ' h']);
+    const foot = rate ? ['Gesamt', String(list.length), hm(total) + ' h', eur(totalEur)] : ['Gesamt', String(list.length), hm(total) + ' h'];
     y = pdfTable(doc, y, head, body, foot, 1) + 10; any = true;
   }
   if (o.lp) {
@@ -1306,12 +1367,12 @@ function exportXlsx(){
   const agg = {};
   list.forEach(e => {
     const k = [monthOf(e.date), e.by, e.projectId, e.billable].join('|');
-    if (!agg[k]) agg[k] = { Monat: monthOf(e.date), Mitarbeiter: e.by || '', Projekt: projName(e.projectId), Abrechenbar: e.billable ? 'ja' : 'nein', Einträge: 0, min: 0 };
-    agg[k].Einträge++; agg[k].min += e.minutes;
+    if (!agg[k]) agg[k] = { Monat: monthOf(e.date), Mitarbeiter: e.by || '', Projekt: projName(e.projectId), Abrechenbar: e.billable ? 'ja' : 'nein', Einträge: 0, min: 0, eur: 0 };
+    agg[k].Einträge++; agg[k].min += e.minutes; agg[k].eur += amtOf(e);
   });
   const summary = Object.values(agg)
     .sort((a, b) => a.Monat.localeCompare(b.Monat) || a.Mitarbeiter.localeCompare(b.Mitarbeiter) || a.Projekt.localeCompare(b.Projekt))
-    .map(r => ({ Monat: r.Monat, Mitarbeiter: r.Mitarbeiter, Projekt: r.Projekt, Abrechenbar: r.Abrechenbar, 'Einträge': r.Einträge, 'Stunden': +(r.min / 60).toFixed(2), 'Laufzeit (hh:mm)': hm(r.min), ...(rate ? { 'Betrag netto': +(r.min / 60 * rate).toFixed(2) } : {}) }));
+    .map(r => ({ Monat: r.Monat, Mitarbeiter: r.Mitarbeiter, Projekt: r.Projekt, Abrechenbar: r.Abrechenbar, 'Einträge': r.Einträge, 'Stunden': +(r.min / 60).toFixed(2), 'Laufzeit (hh:mm)': hm(r.min), ...(rate ? { 'Betrag netto': +r.eur.toFixed(2) } : {}) }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summary), 'Summen');
   const mx = lpMatrix(list);
   if (mx.rows.length) {
@@ -1472,9 +1533,12 @@ document.addEventListener('click', e => {
   const a = b.dataset.act, id = b.dataset.id, gid = b.dataset.gid;
   if (a === 'start') { if (run && run.pid !== id) armDelete(b, () => stopTimer(), 'Stoppuhr läuft noch. Beenden?'); else toggleTimer(id); }
   else if (a === 'fav') toggleFav(id);
+  else if (a === 'favup') moveFav(id, -1);
+  else if (a === 'favdown') moveFav(id, 1);
   else if (a === 'resume') resumeTimer();
   else if (a === 'endstop') endStop();
   else if (a === 'hdiscard') armDelete(b, discardStop);
+  else if (a === 'esort') { const k = b.dataset.k; if (entrySortKey === k) entrySortDir = -entrySortDir; else { entrySortKey = k; entrySortDir = k === 'datum' ? -1 : 1; } renderEntries(); }
   else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null; draftRow = null; renderProjects(); }
   else if (a === 'olderEntries') { showAllEntries = !showAllEntries; renderEntries(); }
   else if (a === 'ncolor') { newColor = b.dataset.c; renderNewSwatches(); }
@@ -1514,6 +1578,7 @@ document.addEventListener('click', e => {
 const renderNewSwatches = () => { $('newSwatches').innerHTML = swatchHtml(newColor, 'ncolor'); };
 $('toggleSearch').onclick = () => { const i = $('projSearch'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; if (open) i.focus(); else { i.value = ''; projQuery = ''; renderProjects(); } };
 $('projSearch').oninput = e => { projQuery = e.target.value; renderProjects(); };
+$('toggleEntryFilter').onclick = () => { const i = $('fText'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; if (open) i.focus(); else { i.value = ''; filterText = ''; renderEntries(); } };
 $('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; $('newChev').style.transform = open ? 'rotate(180deg)' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
 $('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); const sel = readSel('nlps-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.'); const br = budgetFromRow('nhon', 'nsatz', 'newBudget', sel); addProject(n, $('newCust').value.trim(), !INTERNAL_KATS.includes($('newKat').value) && $('newLP').checked, $('newKat').value, newColor, br.bud, br.hon, br.satz, sel.length === LPS.length ? null : sel.join(',')); newColor = null; $('newProj').value = ''; $('newBudget').value = ''; $('nhon').value = ''; $('nsatz').value = ''; LPS.forEach(k => { const c = $('nlps-' + k); if (c) c.checked = true; }); if ($('newLPSel')) $('newLPSel').style.display = 'none'; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; $('newRow').style.display = 'none'; };
 $('stopBtn').onclick = stopTimer;
@@ -1538,6 +1603,7 @@ $('mLP').onchange = updateLpFields;
 $('stopLP').onchange = updateStopFields;
 $('fPerson').onchange = () => { filterPerson = $('fPerson').value; renderEntries(); };
 $('fProject').onchange = () => { filterProject = $('fProject').value; renderEntries(); };
+$('fText').oninput = e => { filterText = e.target.value; renderEntries(); };
 
 showStopForm();
 start();
