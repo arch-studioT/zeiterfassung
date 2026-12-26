@@ -104,6 +104,10 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
 .kl span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .kq{font-size:15px;color:#222}
 .kq-sub{font-size:12px;color:#666}
+#awSum,#awLp{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#awSum .aw-table,#awLp .aw-table{width:100%}
+#awLp .aw-table{font-size:12px}
+#awLp .aw-table th,#awLp .aw-table td{padding:5px 3px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -138,11 +142,6 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
           <svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/></svg>
         </button>
       </div>
-    </section>
-
-    <section class="card" id="katCard">
-      <h2>Produktivität diesen Monat</h2>
-      <div id="katMain"></div>
     </section>
 
     <section class="card" id="stopForm" style="display:none">
@@ -197,14 +196,6 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       <div class="field"><button class="btn" id="saveManual" style="width:100%">Eintragen</button></div>
     </section>
 
-    <section class="card">
-      <h2><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Übersicht</h2>
-      <div class="stats">
-        <div class="stat"><div class="k">Heute</div><div class="v" id="today">0:00 h</div></div>
-        <div class="stat"><div class="k">Diese Woche</div><div class="v" id="week">0:00 h</div></div>
-      </div>
-      <div id="perProj" style="margin-top:14px"></div>
-    </section>
 
     <section class="card">
       <h2><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Einträge</h2>
@@ -225,8 +216,22 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
         </div>
         <div class="field" style="display:flex;align-items:center;gap:10px"><input id="awAll" type="checkbox"><label for="awAll" style="margin:0;color:var(--ink);font-size:15px">Auch nicht abrechenbare Einträge zeigen</label></div>
         <div class="field grid2"><button class="btn" id="awPrint">PDF intern</button><button class="btn ghost" id="awXlsx">Excel herunterladen</button></div>
-        <div class="field"><button class="btn ghost" id="awNachweis" style="width:100%">Tätigkeitsnachweis für Bauherrn (PDF)</button></div>
+        <div class="field"><button class="btn ghost" id="awNachweis" style="width:100%">Stundenabrechnung für Bauherrn (PDF)</button></div>
       </section>
+      <section class="card">
+      <h2><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Übersicht</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">Heute</div><div class="v" id="today">0:00 h</div></div>
+        <div class="stat"><div class="k">Diese Woche</div><div class="v" id="week">0:00 h</div></div>
+      </div>
+      <div id="perProj" style="margin-top:14px"></div>
+      </section>
+
+      <section class="card" id="katCard">
+        <h2>Produktivität</h2>
+        <div id="katMain"></div>
+      </section>
+
       <section class="card" id="awPrintArea">
         <div class="print-only" style="margin-bottom:12px"><img src="logo.svg" alt="studio T" style="height:34px"><div id="awHead" style="margin-top:8px;font-size:14px;color:#000"></div></div>
         <div id="awSum"></div>
@@ -454,7 +459,7 @@ function weekMinutes(){
 }
 
 // ===== Darstellung =====
-function render(){ if (pendingStop) updateStopFields(); renderHero(); renderKatMain(); renderProjects(); renderSelect(); renderEntries(); updateLive(); if ($('v-aw').style.display === 'block') renderAw(); }
+function render(){ if (pendingStop) updateStopFields(); renderHero(); renderProjects(); renderSelect(); renderEntries(); updateLive(); if ($('v-aw').style.display === 'block') renderAw(); }
 
 function renderHero(){
   const hero = $('hero');
@@ -555,7 +560,6 @@ function renderEntries(){
   $('fPerson').value = filterPerson;
   $('fProject').innerHTML = '<option value="">Alle Projekte</option>' + projects.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`).join('');
   $('fProject').value = filterProject;
-  renderPerProj();
   const shown = entries.filter(e => (!filterPerson || e.by === filterPerson) && (!filterProject || e.projectId === filterProject));
   if (!shown.length) { $('entries').innerHTML = '<p class="muted">Noch keine Einträge.</p>'; return; }
   const sorted = shown.slice().sort((a, b) => b.date.localeCompare(a.date));
@@ -568,12 +572,12 @@ function renderEntries(){
 }
 
 function renderPerProj(){
-  const list = entries.filter(e => (!filterPerson || e.by === filterPerson) && e.billable !== undefined);
+  const { m, n, list } = awSelection();
   const sums = {};
   list.forEach(e => { sums[e.projectId] = (sums[e.projectId] || 0) + e.minutes; });
   const rows = Object.keys(sums).map(id => ({ id, name: projName(id), m: sums[id] })).sort((a, b) => b.m - a.m);
   const max = rows.length ? rows[0].m : 1;
-  const head = `<p class="muted" style="margin:0 0 4px">Stunden pro Projekt ${filterPerson ? '– ' + esc(filterPerson) : '– alle Personen'}</p>`;
+  const head = `<p class="muted" style="margin:0 0 4px">Stunden pro Projekt ${'– ' + periodLabel(m) + (n ? ' · ' + esc(n) : '')}</p>`;
   $('perProj').innerHTML = head + (rows.length ? rows.map(r => `<div class="prow"><div class="ptop"><span class="dot2" style="background:${projColor(r.id)}"></span><span class="grow">${esc(r.name)}</span><b>${hm(r.m)} h</b></div><div class="bar"><i style="width:${Math.round(r.m / max * 100)}%;background:${projColor(r.id)}"></i></div></div>`).join('') : '<p class="muted">Noch keine Zeiten.</p>');
 }
 
@@ -636,7 +640,8 @@ function renderAw(){
   $('awSum').innerHTML = rows.length
     ? `<table class="aw-table"><thead><tr><th>Projekt</th><th class="n">Einträge</th><th class="n">Stunden</th>${hasRate ? '<th class="n">Betrag netto</th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.cnt}</td><td class="n">${hm(r.min)} h</td>${hasRate ? `<td class="n">${eur(r.min / 60 * rate)}</td>` : ''}</tr>`).join('')}<tr class="aw-total"><td>Gesamt</td><td class="n">${list.length}</td><td class="n">${hm(total)} h</td>${hasRate ? `<td class="n">${eur(total / 60 * rate)}</td>` : ''}</tr></tbody></table>`
     : '<p class="muted">Keine Einträge für diese Auswahl.</p>';
-  $('awLp').innerHTML = lpHtml(list);
+  renderPerProj();
+  renderKat(list, 'katMain');
   $('awList').innerHTML = list.length
     ? `<table class="aw-table"><thead><tr><th>Datum</th><th>Projekt</th><th>Person</th><th>Buchungstext</th><th class="n">Dauer</th></tr></thead><tbody>${list.map(e => `<tr><td>${germanDate(e.date)}</td><td>${esc(projName(e.projectId))}</td><td>${esc(e.by)}</td><td>${esc(e.text)}${e.billable ? '' : ' <em>(nicht abrechenbar)</em>'}</td><td class="n">${hm(e.minutes)}</td></tr>`).join('')}</tbody></table>`
     : '';
@@ -750,29 +755,21 @@ function exportNachweis(){
   const logoSrc = 'data:image/png;base64,' + LOGO_B64;
   const lp = doc.getImageProperties(logoSrc);
   doc.addImage(logoSrc, 'PNG', 15, 12, 40, 40 * lp.height / lp.width);
-  doc.setFont('Barlow', 'bold'); doc.setFontSize(13); doc.setTextColor(0); doc.text('Tätigkeitsnachweis', 15, 40);
+  doc.setFont('Barlow', 'bold'); doc.setFontSize(13); doc.setTextColor(0); doc.text('Stundenabrechnung', 15, 40);
   doc.setFont('Barlow', 'normal'); doc.setFontSize(9); doc.setTextColor(90);
   doc.text(`${custOf(p) ? custOf(p) + ' · ' : ''}${projName(p)}`, 15, 44);
   doc.text(`Zeitraum: ${periodLabel(m)} · Stand ${germanDate(todayStr())}`, 15, 49);
   const head = { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { bottom: 0.3 } };
   const foot = { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { top: 0.3 } };
-  const mx = lpMatrix(bill);
-  if (mx.rows.length) {
-    const cols = lpCols(mx);
-    doc.autoTable({ startY: 56, head: [['Projekt', ...cols, 'Summe']],
-      body: mx.rows.map(r => [r.name, ...cols.map((_, k) => r.cells[k] ? hm(r.cells[k]) : ''), hm(r.sum)]),
-      foot: [['Gesamt', ...cols.map((_, k) => mx.colTotals[k] ? hm(mx.colTotals[k]) : ''), hm(mx.total)]],
-      theme: 'plain', headStyles: head, footStyles: foot, styles: { font: 'Barlow', fontSize: 8, cellPadding: 2, textColor: 0 } });
-  }
   const total = bill.reduce((s, e) => s + e.minutes, 0);
-  doc.autoTable({ startY: doc.lastAutoTable.finalY + 10, head: [['Datum', 'Buchungstext', 'Leistungsphase', 'Zusatzleistung', 'Dauer']],
-    body: bill.map(e => [germanDate(e.date), e.text, e.lp || '–', e.zus || '', hm(e.minutes) + ' h']),
-    foot: [['Gesamt', '', '', '', hm(total) + ' h']],
+  doc.autoTable({ startY: 56, head: [['Datum', 'Buchungstext', 'Art der Leistung', 'Dauer']],
+    body: bill.map(e => [germanDate(e.date), e.text, e.zus || '', hm(e.minutes) + ' h']),
+    foot: [['Gesamt', '', '', hm(total) + ' h']],
     theme: 'plain', headStyles: head, footStyles: foot, styles: { font: 'Barlow', fontSize: 9, cellPadding: 2.5, textColor: 0 },
-    columnStyles: { 4: { halign: 'right' } } });
+    columnStyles: { 3: { halign: 'right' } } });
   const pages = doc.internal.getNumberOfPages();
   for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Seite ${i} von ${pages}`, 195, 290, { align: 'right' }); }
-  doc.save(`taetigkeitsnachweis-${projName(p).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`);
+  doc.save(`stundenabrechnung-${projName(p).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`);
 }
 function exportXlsx(){
   if (!window.XLSX) return flash('Excel-Bibliothek nicht geladen. Seite neu laden.');
