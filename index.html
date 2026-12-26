@@ -99,6 +99,11 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
 }
 #msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;box-shadow:var(--shadow)}
 #msg.show{opacity:1}
+.kat{display:flex;gap:16px;align-items:center;margin-bottom:14px}
+.kl{font-size:14px;margin-top:4px;color:#222}
+.kl span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.kq{font-size:15px;color:#222}
+.kq-sub{font-size:12px;color:#666}
 </style>
 </head>
 <body>
@@ -135,6 +140,30 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       </div>
     </section>
 
+    <section class="card" id="katCard">
+      <h2>Produktivität diesen Monat</h2>
+      <div id="katMain"></div>
+    </section>
+
+    <section class="card" id="stopForm" style="display:none">
+      <h2>Stoppuhr-Buchung eintragen</h2>
+      <div class="field"><label>Projekt</label><div id="stopProj" style="color:var(--ink);font-size:16px"></div></div>
+      <div class="grid2 field">
+        <div><label for="stopDate">Datum</label><input id="stopDate" type="date"></div>
+        <div><label for="stopDur">Dauer</label><input id="stopDur" placeholder="2:30 oder 2,5"></div>
+      </div>
+      <div class="field"><label for="stopText">Buchungstext</label><input id="stopText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
+      <div class="field" id="stopLpRow" style="display:none"><label for="stopLP">Leistungsphase</label><select id="stopLP"></select></div>
+      <div class="field"><label for="stopZus" id="stopZusLabel">Art der Leistung</label><input id="stopZus" maxlength="255"></div>
+      <div class="field" style="display:flex;align-items:center;gap:10px">
+        <input id="stopBill" type="checkbox" checked><label for="stopBill" style="margin:0;color:var(--ink);font-size:15px">Abrechenbar</label>
+      </div>
+      <div class="row">
+        <button class="btn" id="stopSave" style="flex:1">Eintragen</button>
+        <button class="btn ghost" id="stopDiscard">Verwerfen</button>
+      </div>
+    </section>
+
     <section class="card">
       <h2><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projekte</h2>
       <div class="plist" id="projects"></div>
@@ -146,6 +175,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
             <input id="newProj" placeholder="Projekt, z. B. Radiologische Praxis">
           </div>
           <label style="display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--ink)"><input id="newLP" type="checkbox"> Abrechnung nach Leistungsphasen</label>
+          <div class="field" style="margin-top:10px"><label for="newKat">Kategorie</label><select id="newKat"><option value="">– keine –</option><option>Honorar-Projekt</option><option>Akquise/Wettbewerb</option><option>Büro-Intern</option></select></div>
           <button class="btn" id="addProj" style="width:100%;margin-top:10px">Projekt anlegen</button>
         </div>
       </div>
@@ -194,12 +224,14 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
           <div><label for="awRate">Stundensatz netto in € (optional)</label><input id="awRate" inputmode="decimal" placeholder="z. B. 95"></div>
         </div>
         <div class="field" style="display:flex;align-items:center;gap:10px"><input id="awAll" type="checkbox"><label for="awAll" style="margin:0;color:var(--ink);font-size:15px">Auch nicht abrechenbare Einträge zeigen</label></div>
-        <div class="field grid2"><button class="btn" id="awPrint">PDF herunterladen</button><button class="btn ghost" id="awXlsx">Excel herunterladen</button></div>
+        <div class="field grid2"><button class="btn" id="awPrint">PDF intern</button><button class="btn ghost" id="awXlsx">Excel herunterladen</button></div>
+        <div class="field"><button class="btn ghost" id="awNachweis" style="width:100%">Tätigkeitsnachweis für Bauherrn (PDF)</button></div>
       </section>
       <section class="card" id="awPrintArea">
         <div class="print-only" style="margin-bottom:12px"><img src="logo.svg" alt="studio T" style="height:34px"><div id="awHead" style="margin-top:8px;font-size:14px;color:#000"></div></div>
         <div id="awSum"></div>
         <h2 style="margin-top:18px">Einzelbuchungen</h2>
+        <div id="awLp"></div>
         <div id="awList"></div>
       </section>
     </div>
@@ -221,7 +253,7 @@ const CONFIG = {
 // ===========================================================
 
 // Interne SharePoint-Feldnamen (bei Abweichung hier anpassen)
-const F = { projLP: 'HOAIAbrechnung', entLP: 'Leistungsphase', entZus: 'Zusatzleistung' };
+const F = { projLP: 'HOAIAbrechnung', projKat: 'Kategorie', entLP: 'Leistungsphase', entZus: 'Zusatzleistung' };
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const SCOPES = ['Sites.ReadWrite.All'];
 const COLORS = ['#0f766e','#b45309','#7c3aed','#be123c','#1d4ed8','#4d7c0f','#a16207','#0e7490'];
@@ -241,7 +273,7 @@ function colorOf(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|
 
 let msalApp = null, account = null;
 let projects = [], entries = [], run = null, flashTimer = null;
-let editing = null, editingProject = null, draftColor = null, draftName = null, draftCust = null, draftLP = null;
+let editing = null, editingProject = null, draftColor = null, draftName = null, draftCust = null, draftLP = null, draftKat = null;
 let filterPerson = '', filterProject = '';
 
 function flash(t){const el=$('msg');el.textContent=t;el.classList.add('show');clearTimeout(flashTimer);flashTimer=setTimeout(()=>el.classList.remove('show'),3000);}
@@ -267,7 +299,7 @@ async function start(){
   msalApp.setActiveAccount(account);
   $('who').textContent = person();
   $('app').style.display = 'block';
-  try { run = JSON.parse(localStorage.getItem(RUNK)); } catch (e) { run = null; }
+  run = null; // laufende Stoppuhr kommt aus SharePoint (Liste Personen)
   $('mDate').value = todayStr();
   render();
   await refresh();
@@ -304,8 +336,9 @@ async function fetchAll(listId){
 async function refresh(){
   if (!account) return;
   try {
-    const [p, e] = await Promise.all([fetchAll(CONFIG.listProjects), fetchAll(CONFIG.listEntries)]);
-    projects = p.map(x => ({ gid: x.gid, id: x.AppId, name: x.Title || '', customer: x.Kunde || '', color: x.Farbe || '', lp: x[F.projLP] === true }));
+    const [p, e, pe] = await Promise.all([fetchAll(CONFIG.listProjects), fetchAll(CONFIG.listEntries), fetchAll(CONFIG.listPersons)]);
+    applyRun(pe);
+    projects = p.map(x => ({ gid: x.gid, id: x.AppId, name: x.Title || '', customer: x.Kunde || '', color: x.Farbe || '', lp: x[F.projLP] === true, kat: x[F.projKat] || '' }));
     entries = e.map(x => ({ gid: x.gid, id: x.AppId, projectId: x.ProjektID, date: x.Datum, minutes: Number(x.Minuten) || 0,
       text: x.Title || '', by: x.Person || '', source: x.Quelle || '', billable: x.Abrechenbar !== false, lp: x[F.entLP] || '', zus: x[F.entZus] || '' }));
     render();
@@ -315,7 +348,7 @@ async function write(fn){
   try { await fn(); await refresh(); }
   catch (err) { flash('Fehler: ' + err.message); }
 }
-const addProject   = (name, cust, lp) => write(() => gfetch(listUrl(CONFIG.listProjects), { method: 'POST', body: JSON.stringify({ fields: { Title: name, Kunde: cust, AppId: uid(), [F.projLP]: !!lp } }) }));
+const addProject   = (name, cust, lp, kat) => write(() => gfetch(listUrl(CONFIG.listProjects), { method: 'POST', body: JSON.stringify({ fields: { Title: name, Kunde: cust, AppId: uid(), [F.projLP]: !!lp, [F.projKat]: kat || null } }) }));
 const updProject   = (p, fields) => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
 const delProject   = p => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}`, { method: 'DELETE' }));
 const addEntry     = d => write(() => gfetch(listUrl(CONFIG.listEntries), { method: 'POST', body: JSON.stringify({ fields: {
@@ -324,20 +357,63 @@ const updEntry     = (e, fields) => write(() => gfetch(`${listUrl(CONFIG.listEnt
 const delEntry     = e => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}`, { method: 'DELETE' }));
 
 // ===== Stoppuhr (pro Gerät) =====
-function startTimer(pid){
-  if (run) stopTimer();
+// Laufende Stoppuhr: liegt in SharePoint, Zeile der Person in der Liste Personen
+let personRow = null;
+function applyRun(pe){
+  const pr = pe.find(x => x.Title === person());
+  personRow = pr ? { gid: pr.gid } : null;
+  run = pr && pr.Laufprojekt && pr.Laufstart ? { pid: pr.Laufprojekt, start: Date.parse(pr.Laufstart) } : null;
+  renderHero();
+  updateLive();
+}
+async function startTimer(pid){
+  if (!personRow) return flash('Dein Name ist nicht in der Liste „Personen“.');
+  if (run) await stopTimer();
+  try {
+    await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Laufprojekt: pid, Laufstart: new Date().toISOString() }) });
+  } catch (err) { return flash('Start fehlgeschlagen: ' + err.message); }
   run = { pid, start: Date.now() };
-  try { localStorage.setItem(RUNK, JSON.stringify(run)); } catch (e) {}
   render();
 }
-function stopTimer(){
+const KATS = ['Honorar-Projekt', 'Akquise/Wettbewerb', 'Büro-Intern'];
+function katOptions(sel){ return '<option value="">– keine –</option>' + KATS.map(v => `<option${v === sel ? ' selected' : ''}>${v}</option>`).join(''); }
+const LPS = ['LP1','LP2','LP3','LP4','LP5','LP6','LP7','LP8','LP9'];
+function lpOptions(sel){ return '<option value="">– wählen –</option>' + LPS.map(v => `<option${v === sel ? ' selected' : ''}>${v}</option>`).join(''); }
+
+// Wartende Stoppuhr-Buchung (bleibt bis zum Eintragen oder Verwerfen erhalten)
+let pendingStop = null;
+try { pendingStop = JSON.parse(localStorage.getItem('zeit-sp-stop') || 'null'); } catch (e) { pendingStop = null; }
+function persistStop(){ try { if (pendingStop) localStorage.setItem('zeit-sp-stop', JSON.stringify(pendingStop)); else localStorage.removeItem('zeit-sp-stop'); } catch (e) {} }
+function showStopForm(){
+  const f = $('stopForm');
+  if (!pendingStop) { f.style.display = 'none'; return; }
+  f.style.display = 'block';
+  $('stopProj').textContent = projName(pendingStop.projectId);
+  $('stopDate').value = pendingStop.date;
+  $('stopDur').value = hm(pendingStop.minutes);
+  $('stopText').value = pendingStop.text || '';
+  $('stopZus').value = pendingStop.zus || '';
+  $('stopBill').checked = pendingStop.billable !== false;
+  $('stopLP').innerHTML = lpOptions(pendingStop.lp || '');
+  updateStopFields();
+}
+function updateStopFields(){
+  const lpOn = !!pendingStop && !!projects.find(x => x.id === pendingStop.projectId)?.lp;
+  $('stopLpRow').style.display = lpOn ? 'block' : 'none';
+  $('stopZusLabel').textContent = lpOn ? 'Zusatzleistung' : 'Art der Leistung';
+}
+async function stopTimer(){
   if (!run) return;
   const mins = Math.max(1, Math.round((Date.now() - run.start) / 60000));
-  const d = { projectId: run.pid, date: localD(run.start), minutes: mins, text: '', source: 'Stoppuhr', billable: true };
+  pendingStop = { projectId: run.pid, date: localD(run.start), minutes: mins, source: 'Stoppuhr', billable: true, text: '', lp: '', zus: '' };
   run = null;
-  try { localStorage.removeItem(RUNK); } catch (e) {}
-  if (!d.text) d.text = 'Stoppuhr-Buchung'; // Titel ist Pflicht
-  addEntry(d);
+  persistStop();
+  showStopForm();
+  render();
+  if (!personRow) return;
+  try {
+    await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Laufprojekt: '', Laufstart: null }) });
+  } catch (err) { flash('Stoppuhr konnte nicht im Netz gestoppt werden: ' + err.message); }
 }
 function toggleTimer(pid){ if (run && run.pid === pid) stopTimer(); else startTimer(pid); }
 
@@ -378,7 +454,7 @@ function weekMinutes(){
 }
 
 // ===== Darstellung =====
-function render(){ renderHero(); renderProjects(); renderSelect(); renderEntries(); updateLive(); if ($('v-aw').style.display === 'block') renderAw(); }
+function render(){ if (pendingStop) updateStopFields(); renderHero(); renderKatMain(); renderProjects(); renderSelect(); renderEntries(); updateLive(); if ($('v-aw').style.display === 'block') renderAw(); }
 
 function renderHero(){
   const hero = $('hero');
@@ -405,6 +481,8 @@ function renderProjects(){
         <label style="margin-top:12px">Kunde</label>
         <input id="pc-${esc(p.id)}" value="${esc(draftCust ?? p.customer)}">
         <label style="display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--ink)"><input id="plp-${esc(p.id)}" type="checkbox" ${(draftLP ?? p.lp) ? 'checked' : ''}> Abrechnung nach Leistungsphasen</label>
+        <label style="margin-top:12px">Kategorie</label>
+        <select id="pkat-${esc(p.id)}">${katOptions(draftKat ?? p.kat)}</select>
         <label style="margin-top:12px">Farbe</label>
         <div class="swatches">${sw}</div>
         <div class="row" style="margin-top:14px">
@@ -449,6 +527,8 @@ function entryRow(e){
         <div><label for="em-${esc(e.gid)}">Dauer</label><input id="em-${esc(e.gid)}" value="${hm(e.minutes)}"></div>
       </div>
       <div class="field"><label for="et-${esc(e.gid)}">Buchungstext</label><input id="et-${esc(e.gid)}" maxlength="255" value="${esc(e.text)}"></div>
+      <div class="field"><label for="elp-${esc(e.gid)}">Leistungsphase</label><select id="elp-${esc(e.gid)}">${lpOptions(e.lp)}</select></div>
+      <div class="field"><label for="ez-${esc(e.gid)}">Zusatzleistung / Art der Leistung</label><input id="ez-${esc(e.gid)}" maxlength="255" value="${esc(e.zus)}"></div>
       <div class="field"><label for="eb-${esc(e.gid)}">Mitarbeiter</label><select id="eb-${esc(e.gid)}">${pOpts}</select></div>
       <div class="field" style="display:flex;align-items:center;gap:10px"><input id="ebill-${esc(e.gid)}" type="checkbox" ${e.billable ? 'checked' : ''}><label for="ebill-${esc(e.gid)}" style="margin:0;color:var(--ink);font-size:15px">Abrechenbar</label></div>
       <div class="row field">
@@ -556,6 +636,7 @@ function renderAw(){
   $('awSum').innerHTML = rows.length
     ? `<table class="aw-table"><thead><tr><th>Projekt</th><th class="n">Einträge</th><th class="n">Stunden</th>${hasRate ? '<th class="n">Betrag netto</th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.cnt}</td><td class="n">${hm(r.min)} h</td>${hasRate ? `<td class="n">${eur(r.min / 60 * rate)}</td>` : ''}</tr>`).join('')}<tr class="aw-total"><td>Gesamt</td><td class="n">${list.length}</td><td class="n">${hm(total)} h</td>${hasRate ? `<td class="n">${eur(total / 60 * rate)}</td>` : ''}</tr></tbody></table>`
     : '<p class="muted">Keine Einträge für diese Auswahl.</p>';
+  $('awLp').innerHTML = lpHtml(list);
   $('awList').innerHTML = list.length
     ? `<table class="aw-table"><thead><tr><th>Datum</th><th>Projekt</th><th>Person</th><th>Buchungstext</th><th class="n">Dauer</th></tr></thead><tbody>${list.map(e => `<tr><td>${germanDate(e.date)}</td><td>${esc(projName(e.projectId))}</td><td>${esc(e.by)}</td><td>${esc(e.text)}${e.billable ? '' : ' <em>(nicht abrechenbar)</em>'}</td><td class="n">${hm(e.minutes)}</td></tr>`).join('')}</tbody></table>`
     : '';
@@ -564,6 +645,48 @@ $('tabMain').onclick = () => showTab('main');
 $('tabAw').onclick = () => showTab('aw');
 ['awMonth', 'awProj', 'awPerson', 'awAll'].forEach(id => $(id).addEventListener('change', renderAw));
 $('awRate').addEventListener('input', renderAw);
+function renderKatMain(){ const m = monthOf(todayStr()); renderKat(entries.filter(e => monthOf(e.date) === m), 'katMain'); }
+function renderKat(list, target = 'katMain'){
+  const cats = [['Honorar-Projekt', '#0f766e'], ['Akquise/Wettbewerb', '#b45309'], ['Büro-Intern', '#7c3aed'], ['ohne Kategorie', '#9ca3af']];
+  const sums = [0, 0, 0, 0];
+  list.forEach(e => { const k = projects.find(x => x.id === e.projectId)?.kat || ''; const i = cats.findIndex(c => c[0] === k); sums[i === -1 ? 3 : i] += e.minutes; });
+  const total = sums.reduce((a, b) => a + b, 0);
+  if (!total) { $(target).innerHTML = '<p class="muted">Keine Stunden für diese Auswahl.</p>'; return; }
+  const quote = Math.round(sums[0] / total * 100);
+  let a0 = -Math.PI / 2, paths = '';
+  cats.forEach(([k, c], i) => {
+    if (!sums[i]) return;
+    const f = sums[i] / total, a1 = a0 + f * 2 * Math.PI, r = 50;
+    if (f > 0.9999) paths += `<circle cx="60" cy="60" r="${r}" fill="${c}"/>`;
+    else {
+      const x0 = 60 + r * Math.cos(a0), y0 = 60 + r * Math.sin(a0), x1 = 60 + r * Math.cos(a1), y1 = 60 + r * Math.sin(a1);
+      paths += `<path d="M60 60 L${x0} ${y0} A${r} ${r} 0 ${f > 0.5 ? 1 : 0} 1 ${x1} ${y1} Z" fill="${c}"/>`;
+    }
+    a0 = a1;
+  });
+  const legend = cats.map(([k, c], i) => sums[i] ? `<div class="kl"><span style="background:${c}"></span>${k}: ${hm(sums[i])} h (${Math.round(sums[i] / total * 100)} %)</div>` : '').join('');
+  $(target).innerHTML = `<div class="kat"><svg viewBox="0 0 120 120" width="140" height="140">${paths}</svg><div><div class="kq">Produktivitätsquote: <strong>${quote} %</strong></div><div class="kq-sub">Honorar-Stunden an allen Stunden</div>${legend}</div></div>`;
+}
+function lpMatrix(list){
+  const rows = projects.filter(p => p.lp).map(p => {
+    const cells = Array(10).fill(0); // 0..8 = LP1..LP9, 9 = ohne LP
+    list.filter(e => e.projectId === p.id).forEach(e => { const i = LPS.indexOf(e.lp); cells[i === -1 ? 9 : i] += e.minutes; });
+    return { name: p.name, cells, sum: cells.reduce((a, b) => a + b, 0) };
+  }).filter(r => r.sum > 0).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const colTotals = Array(10).fill(0);
+  rows.forEach(r => r.cells.forEach((c, i) => { colTotals[i] += c; }));
+  return { rows, colTotals, total: colTotals.reduce((a, b) => a + b, 0) };
+}
+function lpCols(mx){ return mx.colTotals[9] ? LPS.concat(['ohne LP']) : LPS.slice(); }
+function lpHtml(list){
+  const mx = lpMatrix(list);
+  if (!mx.rows.length) return '';
+  const cols = lpCols(mx);
+  return `<p style="margin:16px 0 6px;font-weight:600;color:#222">Stunden je Leistungsphase</p>
+    <table class="aw-table"><thead><tr><th>Projekt</th>${cols.map(c => `<th class="n">${c}</th>`).join('')}<th class="n">Summe</th></tr></thead>
+    <tbody>${mx.rows.map(r => `<tr><td>${esc(r.name)}</td>${cols.map((_, k) => `<td class="n">${r.cells[k] ? hm(r.cells[k]) : ''}</td>`).join('')}<td class="n">${hm(r.sum)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td><strong>Gesamt</strong></td>${cols.map((_, k) => `<td class="n">${mx.colTotals[k] ? hm(mx.colTotals[k]) : ''}</td>`).join('')}<td class="n"><strong>${hm(mx.total)}</strong></td></tr></tfoot></table>`;
+}
 function periodLabel(m){ if (!m) return 'alle Zeiträume'; return m.startsWith('Y') ? 'Jahr ' + m.slice(1) : monthLabel(m); }
 function inPeriod(e, m){ if (!m) return true; return m.startsWith('Y') ? String(e.date || '').slice(0, 4) === m.slice(1) : monthOf(e.date) === m; }
 function awSelection(){
@@ -598,16 +721,64 @@ function exportPdf(){
   const foot = [rate ? ['Gesamt', String(list.length), hm(total) + ' h', eur(total / 60 * rate)] : ['Gesamt', String(list.length), hm(total) + ' h']];
   const num = rate ? { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } } : { 1: { halign: 'right' }, 2: { halign: 'right' } };
   doc.autoTable({ startY: 56, head: [head], body, foot, theme: 'plain', headStyles: { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { bottom: 0.3 } }, footStyles: { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { top: 0.3 } }, styles: { font: 'Barlow', fontSize: 9, cellPadding: 2.5, textColor: 0, lineColor: [200, 200, 200], lineWidth: { bottom: 0.1 } }, columnStyles: num });
+  const mx = lpMatrix(list);
+  if (mx.rows.length) {
+    const cols = lpCols(mx);
+    doc.autoTable({ startY: doc.lastAutoTable.finalY + 10, head: [['Projekt', ...cols, 'Summe']],
+      body: mx.rows.map(r => [r.name, ...cols.map((_, k) => r.cells[k] ? hm(r.cells[k]) : ''), hm(r.sum)]),
+      foot: [['Gesamt', ...cols.map((_, k) => mx.colTotals[k] ? hm(mx.colTotals[k]) : ''), hm(mx.total)]],
+      theme: 'plain',
+      headStyles: { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { bottom: 0.3 } },
+      footStyles: { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { top: 0.3 } },
+      styles: { font: 'Barlow', fontSize: 8, cellPadding: 2, textColor: 0 } });
+  }
   doc.autoTable({ startY: doc.lastAutoTable.finalY + 10, head: [['Datum', 'Projekt', 'Person', 'Buchungstext', 'Dauer']], body: list.map(e => [germanDate(e.date), projName(e.projectId), e.by || '', e.text + (e.billable ? '' : ' (nicht abrechenbar)'), hm(e.minutes) + ' h']), theme: 'plain', headStyles: { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { bottom: 0.3 } }, styles: { font: 'Barlow', fontSize: 9, cellPadding: 2.5, textColor: 0, lineColor: [200, 200, 200], lineWidth: { bottom: 0.1 } }, columnStyles: { 4: { halign: 'right' } } });
   const pages = doc.internal.getNumberOfPages();
   for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Seite ${i} von ${pages}`, 195, 290, { align: 'right' }); }
   doc.save(`stundenauswertung-${(m || 'alle').replace(/^Y/, '')}.pdf`);
 }
+function exportNachweis(){
+  if (!window.jspdf || !window.jspdf.jsPDF) return flash('PDF-Bibliothek nicht geladen. Seite neu laden.');
+  const { m, p, list } = awSelection();
+  if (!p) return flash('Bitte zuerst ein Projekt wählen.');
+  const bill = list.filter(e => e.billable);
+  if (!bill.length) return flash('Keine abrechenbaren Einträge in dieser Auswahl.');
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+  doc.addFileToVFS('Barlow-Regular.ttf', FONT_REG_B64); doc.addFont('Barlow-Regular.ttf', 'Barlow', 'normal');
+  doc.addFileToVFS('Barlow-Bold.ttf', FONT_BOLD_B64); doc.addFont('Barlow-Bold.ttf', 'Barlow', 'bold');
+  doc.setFont('Barlow', 'normal');
+  const logoSrc = 'data:image/png;base64,' + LOGO_B64;
+  const lp = doc.getImageProperties(logoSrc);
+  doc.addImage(logoSrc, 'PNG', 15, 12, 40, 40 * lp.height / lp.width);
+  doc.setFont('Barlow', 'bold'); doc.setFontSize(13); doc.setTextColor(0); doc.text('Tätigkeitsnachweis', 15, 40);
+  doc.setFont('Barlow', 'normal'); doc.setFontSize(9); doc.setTextColor(90);
+  doc.text(`${custOf(p) ? custOf(p) + ' · ' : ''}${projName(p)}`, 15, 44);
+  doc.text(`Zeitraum: ${periodLabel(m)} · Stand ${germanDate(todayStr())}`, 15, 49);
+  const head = { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { bottom: 0.3 } };
+  const foot = { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { top: 0.3 } };
+  const mx = lpMatrix(bill);
+  if (mx.rows.length) {
+    const cols = lpCols(mx);
+    doc.autoTable({ startY: 56, head: [['Projekt', ...cols, 'Summe']],
+      body: mx.rows.map(r => [r.name, ...cols.map((_, k) => r.cells[k] ? hm(r.cells[k]) : ''), hm(r.sum)]),
+      foot: [['Gesamt', ...cols.map((_, k) => mx.colTotals[k] ? hm(mx.colTotals[k]) : ''), hm(mx.total)]],
+      theme: 'plain', headStyles: head, footStyles: foot, styles: { font: 'Barlow', fontSize: 8, cellPadding: 2, textColor: 0 } });
+  }
+  const total = bill.reduce((s, e) => s + e.minutes, 0);
+  doc.autoTable({ startY: doc.lastAutoTable.finalY + 10, head: [['Datum', 'Buchungstext', 'Leistungsphase', 'Zusatzleistung', 'Dauer']],
+    body: bill.map(e => [germanDate(e.date), e.text, e.lp || '–', e.zus || '', hm(e.minutes) + ' h']),
+    foot: [['Gesamt', '', '', '', hm(total) + ' h']],
+    theme: 'plain', headStyles: head, footStyles: foot, styles: { font: 'Barlow', fontSize: 9, cellPadding: 2.5, textColor: 0 },
+    columnStyles: { 4: { halign: 'right' } } });
+  const pages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Seite ${i} von ${pages}`, 195, 290, { align: 'right' }); }
+  doc.save(`taetigkeitsnachweis-${projName(p).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`);
+}
 function exportXlsx(){
   if (!window.XLSX) return flash('Excel-Bibliothek nicht geladen. Seite neu laden.');
   const { m, list } = awSelection();
   const wb = XLSX.utils.book_new();
-  const detail = list.map(e => ({ Datum: germanDate(e.date), Kunde: custOf(e.projectId), Projekt: projOf(e.projectId), Mitarbeiter: e.by || '', Buchungstext: e.text, 'Stunden': +(e.minutes / 60).toFixed(2), 'Laufzeit (hh:mm)': hm(e.minutes), Abrechenbar: e.billable ? 'ja' : 'nein', Quelle: e.source }));
+  const detail = list.map(e => ({ Datum: germanDate(e.date), Kunde: custOf(e.projectId), Projekt: projOf(e.projectId), Mitarbeiter: e.by || '', Buchungstext: e.text, 'Stunden': +(e.minutes / 60).toFixed(2), 'Laufzeit (hh:mm)': hm(e.minutes), Abrechenbar: e.billable ? 'ja' : 'nein', Quelle: e.source, Leistungsphase: e.lp || '', Zusatzleistung: e.zus || '' }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detail), 'Einzelbuchungen');
   const agg = {};
   list.forEach(e => {
@@ -619,9 +790,15 @@ function exportXlsx(){
     .sort((a, b) => a.Monat.localeCompare(b.Monat) || a.Mitarbeiter.localeCompare(b.Mitarbeiter) || a.Projekt.localeCompare(b.Projekt))
     .map(r => ({ Monat: r.Monat, Mitarbeiter: r.Mitarbeiter, Projekt: r.Projekt, Abrechenbar: r.Abrechenbar, 'Einträge': r.Einträge, 'Stunden': +(r.min / 60).toFixed(2), 'Laufzeit (hh:mm)': hm(r.min) }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summary), 'Summen');
+  const mx = lpMatrix(list);
+  if (mx.rows.length) {
+    const lpRows = mx.rows.map(r => { const o = { Projekt: r.name }; lpCols(mx).forEach((c, k) => { o[c] = +(r.cells[k] / 60).toFixed(2); }); o['Summe'] = +(r.sum / 60).toFixed(2); return o; });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(lpRows), 'Leistungsphasen');
+  }
   XLSX.writeFile(wb, `zeiterfassung-${(m || 'alle').replace(/^Y/, '')}.xlsx`);
 }
 $('awPrint').onclick = exportPdf;
+$('awNachweis').onclick = exportNachweis;
 $('awXlsx').onclick = exportXlsx;
 
 // ===== Klicks =====
@@ -629,16 +806,16 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id, gid = b.dataset.gid;
   if (a === 'start') toggleTimer(id);
-  else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; renderProjects(); }
+  else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; renderProjects(); }
   else if (a === 'pcancel') { editingProject = null; renderProjects(); }
-  else if (a === 'pcolor') { draftName = $('pe-' + editingProject)?.value ?? draftName; draftCust = $('pc-' + editingProject)?.value ?? draftCust; draftLP = $('plp-' + editingProject)?.checked ?? draftLP; draftColor = b.dataset.c; renderProjects(); }
+  else if (a === 'pcolor') { draftName = $('pe-' + editingProject)?.value ?? draftName; draftCust = $('pc-' + editingProject)?.value ?? draftCust; draftLP = $('plp-' + editingProject)?.checked ?? draftLP; draftKat = $('pkat-' + editingProject)?.value ?? draftKat; draftColor = b.dataset.c; renderProjects(); }
   else if (a === 'psave') {
     const p = projects.find(x => x.id === id); if (!p) return;
     const nm = ($('pe-' + id)?.value || '').trim();
     if (!nm) return flash('Projektname eingeben.');
-    const fields = { Title: nm, Kunde: ($('pc-' + id)?.value || '').trim(), [F.projLP]: !!$('plp-' + id)?.checked };
+    const fields = { Title: nm, Kunde: ($('pc-' + id)?.value || '').trim(), [F.projLP]: !!$('plp-' + id)?.checked, [F.projKat]: $('pkat-' + id)?.value || null };
     if (draftColor) fields.Farbe = draftColor;
-    editingProject = null; draftColor = null; draftName = null; draftCust = null; draftLP = null;
+    editingProject = null; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null;
     updProject(p, fields);
   }
   else if (a === 'pdel') armDelete(b, () => { const p = projects.find(x => x.id === id); editingProject = null; if (p) delProject(p); });
@@ -649,19 +826,37 @@ document.addEventListener('click', e => {
     const en = entries.find(x => x.gid === gid); if (!en) return;
     const pid = $('ep-' + gid)?.value, date = $('ed-' + gid)?.value, mins = parseDur($('em-' + gid)?.value), text = ($('et-' + gid)?.value || '').trim();
     if (!pid || !date || !mins || !text) return flash('Bitte Projekt, Datum, Dauer und Buchungstext prüfen.');
+    const lpOn = !!projects.find(x => x.id === pid)?.lp, lpSel = $('elp-' + gid)?.value || '', zus = ($('ez-' + gid)?.value || '').trim();
+    if (lpOn && !lpSel) return flash('Bitte die Leistungsphase wählen.');
+    if (!zus) return flash(lpOn ? 'Bitte die Zusatzleistung eingeben.' : 'Bitte die Art der Leistung eingeben.');
     editing = null;
-    updEntry(en, { ProjektID: pid, Datum: date, Minuten: mins, Title: text, Person: $('eb-' + gid)?.value || en.by, Abrechenbar: $('ebill-' + gid)?.checked ?? true });
+    updEntry(en, { ProjektID: pid, Datum: date, Minuten: mins, Title: text, Person: $('eb-' + gid)?.value || en.by, Abrechenbar: $('ebill-' + gid)?.checked ?? true, Leistungsphase: lpOn ? lpSel : null, Zusatzleistung: zus });
   }
 });
 
 $('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; if (open) $('newProj').focus(); };
-$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); addProject(n, $('newCust').value.trim(), $('newLP').checked); $('newProj').value = ''; $('newCust').value = ''; $('newLP').checked = false; $('newRow').style.display = 'none'; };
+$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); addProject(n, $('newCust').value.trim(), $('newLP').checked, $('newKat').value); $('newProj').value = ''; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; $('newRow').style.display = 'none'; };
 $('stopBtn').onclick = stopTimer;
+$('stopSave').onclick = () => {
+  if (!pendingStop) return;
+  const pid = pendingStop.projectId, text = $('stopText').value.trim(), date = $('stopDate').value, mins = parseDur($('stopDur').value);
+  const lpOn = !!projects.find(x => x.id === pid)?.lp, lp = $('stopLP').value, zus = $('stopZus').value.trim();
+  if (!text) return flash('Bitte einen Buchungstext eingeben.');
+  if (!date) return flash('Bitte ein Datum wählen.');
+  if (!mins) return flash('Dauer prüfen, z. B. 2:30 oder 2,5.');
+  if (lpOn && !lp) return flash('Bitte die Leistungsphase wählen.');
+  if (!zus) return flash(lpOn ? 'Bitte die Zusatzleistung eingeben.' : 'Bitte die Art der Leistung eingeben.');
+  addEntry({ projectId: pid, date, minutes: mins, text, source: 'Stoppuhr', billable: $('stopBill').checked, lp: lpOn ? lp : '', zus });
+  pendingStop = null; persistStop(); showStopForm();
+  flash('Wird eingetragen …');
+};
+$('stopDiscard').onclick = () => armDelete($('stopDiscard'), () => { pendingStop = null; persistStop(); showStopForm(); });
 $('saveManual').onclick = saveManual;
 $('mProj').onchange = updateLpFields;
 $('fPerson').onchange = () => { filterPerson = $('fPerson').value; renderEntries(); };
 $('fProject').onchange = () => { filterProject = $('fProject').value; renderEntries(); };
 
+showStopForm();
 start();
 </script>
 </body>
