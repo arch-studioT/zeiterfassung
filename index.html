@@ -153,7 +153,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       </div>
       <div class="field"><label for="stopText">Buchungstext</label><input id="stopText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
       <div class="field" id="stopLpRow" style="display:none"><label for="stopLP">Leistungsphase</label><select id="stopLP"></select></div>
-      <div class="field"><label for="stopZus" id="stopZusLabel">Art der Leistung</label><input id="stopZus" maxlength="255"></div>
+      <div class="field" id="stopZusRow"><label for="stopZus" id="stopZusLabel">Zusatzleistung</label><input id="stopZus" maxlength="255"></div>
       <div class="field" style="display:flex;align-items:center;gap:10px">
         <input id="stopBill" type="checkbox" checked><label for="stopBill" style="margin:0;color:var(--ink);font-size:15px">Abrechenbar</label>
       </div>
@@ -185,7 +185,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       <h2><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Stunden manuell buchen</h2>
       <div class="field"><label for="mProj">Projekt</label><select id="mProj"></select></div>
       <div class="field" id="lpRow" style="display:none"><label for="mLP">Leistungsphase</label><select id="mLP"><option value="">– wählen –</option><option>LP1</option><option>LP2</option><option>LP3</option><option>LP4</option><option>LP5</option><option>LP6</option><option>LP7</option><option>LP8</option><option>LP9</option></select></div>
-      <div class="field"><label for="mZus" id="zusLabel">Art der Leistung</label><input id="mZus" maxlength="255" placeholder="z. B. Bauleitung"></div>
+      <div class="field" id="mZusRow"><label for="mZus" id="zusLabel">Zusatzleistung</label><input id="mZus" maxlength="255" placeholder="z. B. Bauleitung"></div>
       <div class="grid2 field">
         <div><label for="mDate">Datum</label><input id="mDate" type="date"></div>
         <div><label for="mDur">Dauer</label><input id="mDur" placeholder="2:30 oder 2,5"></div>
@@ -220,10 +220,13 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
           <div><label for="awRate">Stundensatz netto in € (optional)</label><input id="awRate" inputmode="decimal" placeholder="z. B. 95"></div>
         </div>
         <div class="field" style="display:flex;align-items:center;gap:10px"><input id="awAll" type="checkbox"><label for="awAll" style="margin:0;color:var(--ink);font-size:15px">Auch nicht abrechenbare Einträge zeigen</label></div>
-        <div class="field grid2"><button class="btn" id="awPrint">PDF intern</button><button class="btn ghost" id="awXlsx">Excel herunterladen</button></div>
+        <div class="field grid2"><button class="btn" id="awPrint">PDF intern (nur Büro)</button><button class="btn ghost" id="awNachweis">PDF Stundenabrechnung für Bauherrn</button></div>
+      </section>
+      <section class="card">
+        <h2>Excel</h2>
+        <div class="field"><button class="btn ghost" id="awXlsx" style="width:100%">Excel herunterladen</button></div>
         <div class="field"><label for="impFile">Excel-Import (Datei im Format „Excel herunterladen“)</label><input id="impFile" type="file" accept=".xlsx"></div>
         <div id="impPreview"></div>
-        <div class="field"><button class="btn ghost" id="awNachweis" style="width:100%">Stundenabrechnung für Bauherrn (PDF)</button></div>
       </section>
       <section class="card">
       <h2><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Übersicht</h2>
@@ -419,7 +422,7 @@ function showStopForm(){
 function updateStopFields(){
   const lpOn = !!pendingStop && !!projects.find(x => x.id === pendingStop.projectId)?.lp;
   $('stopLpRow').style.display = lpOn ? 'block' : 'none';
-  $('stopZusLabel').textContent = lpOn ? 'Zusatzleistung' : 'Art der Leistung';
+  $('stopZusRow').style.display = lpOn ? 'block' : 'none';
 }
 async function stopTimer(){
   if (!run) return;
@@ -445,8 +448,8 @@ function saveManual(){
   if (!text) return flash('Bitte einen Buchungstext eingeben.');
   const lpOn = !!projects.find(x => x.id === pid)?.lp, lp = $('mLP').value, zus = $('mZus').value.trim();
   if (lpOn && !lp) return flash('Bitte die Leistungsphase wählen.');
-  if (!zus) return flash(lpOn ? 'Bitte die Zusatzleistung eingeben.' : 'Bitte die Art der Leistung eingeben.');
-  addEntry({ projectId: pid, date, minutes: mins, text, source: 'manuell', billable: !isInternal(pid) && $('mBill').checked, lp: lpOn ? lp : '', zus });
+  if (lpOn && !zus) return flash('Bitte die Zusatzleistung eingeben.');
+  addEntry({ projectId: pid, date, minutes: mins, text, source: 'manuell', billable: !isInternal(pid) && $('mBill').checked, lp: lpOn ? lp : '', zus: lpOn ? zus : '' });
   $('mDur').value = ''; $('mText').value = ''; $('mZus').value = ''; $('mLP').value = '';
   flash('Wird eingetragen …');
 }
@@ -525,7 +528,7 @@ function renderProjects(){
 function updateLpFields(){
   const lpOn = !!projects.find(x => x.id === $('mProj').value)?.lp;
   $('lpRow').style.display = lpOn ? 'block' : 'none';
-  $('zusLabel').textContent = lpOn ? 'Zusatzleistung' : 'Art der Leistung';
+  $('mZusRow').style.display = lpOn ? 'block' : 'none';
   syncBill('mBill', $('mProj').value);
 }
 function renderSelect(){
@@ -548,7 +551,7 @@ function entryRow(e){
       </div>
       <div class="field"><label for="et-${esc(e.gid)}">Buchungstext</label><input id="et-${esc(e.gid)}" maxlength="255" value="${esc(e.text)}"></div>
       <div class="field"><label for="elp-${esc(e.gid)}">Leistungsphase</label><select id="elp-${esc(e.gid)}">${lpOptions(e.lp)}</select></div>
-      <div class="field"><label for="ez-${esc(e.gid)}">Zusatzleistung / Art der Leistung</label><input id="ez-${esc(e.gid)}" maxlength="255" value="${esc(e.zus)}"></div>
+      <div class="field" id="ezrow-${esc(e.gid)}" style="display:${projects.find(x => x.id === e.projectId)?.lp ? 'block' : 'none'}"><label for="ez-${esc(e.gid)}">Zusatzleistung</label><input id="ez-${esc(e.gid)}" maxlength="255" value="${esc(e.zus)}"></div>
       <div class="field"><label for="eb-${esc(e.gid)}">Mitarbeiter</label><select id="eb-${esc(e.gid)}">${pOpts}</select></div>
       <div class="field" style="display:flex;align-items:center;gap:10px"><input id="ebill-${esc(e.gid)}" type="checkbox" ${e.billable && !isInternal(e.projectId) ? 'checked' : ''} ${isInternal(e.projectId) ? 'disabled' : ''}><label for="ebill-${esc(e.gid)}" style="margin:0;color:var(--ink);font-size:15px">Abrechenbar</label></div>
       <div class="row field">
@@ -694,7 +697,8 @@ function renderKat(list, target = 'katMain'){
     }
     a0 = a1;
   });
-  const legend = cats.map(([k, c], i) => sums[i] ? `<div class="kl"><span style="background:${c}"></span>${k}: ${hm(sums[i])} h (${Math.round(sums[i] / total * 100)} %)</div>` : '').join('');
+  const katLabels = ['abrechenbare Stunden (Honorar)', 'Akquise/Wettbewerb, nicht abrechenbar', 'Büro intern, nicht abrechenbar', 'ohne Kategorie'];
+  const legend = cats.map(([k, c], i) => sums[i] ? `<div class="kl"><span style="background:${c}"></span>${katLabels[i]}: ${hm(sums[i])} h (${Math.round(sums[i] / total * 100)} %)</div>` : '').join('');
   $(target).innerHTML = `<div class="kat"><svg viewBox="0 0 120 120" width="140" height="140">${paths}</svg><div><div class="kq">Produktivitätsquote: <strong>${quote} %</strong></div><div class="kq-sub">Honorar-Stunden an allen Stunden</div>${legend}</div></div>`;
 }
 function lpMatrix(list){
@@ -801,11 +805,12 @@ function exportNachweis(){
   const head = { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { bottom: 0.3 } };
   const foot = { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { top: 0.3 } };
   const total = bill.reduce((s, e) => s + e.minutes, 0);
-  doc.autoTable({ startY: 56, head: [['Datum', 'Buchungstext', 'Art der Leistung', 'Dauer']],
-    body: bill.map(e => [germanDate(e.date), e.text, e.zus || '', hm(e.minutes) + ' h']),
-    foot: [['Gesamt', '', '', hm(total) + ' h']],
+  const hasZ = bill.some(e => e.zus);
+  doc.autoTable({ startY: 56, head: [hasZ ? ['Datum', 'Buchungstext', 'Zusatzleistung', 'Dauer'] : ['Datum', 'Buchungstext', 'Dauer']],
+    body: bill.map(e => hasZ ? [germanDate(e.date), e.text, e.zus || '', hm(e.minutes) + ' h'] : [germanDate(e.date), e.text, hm(e.minutes) + ' h']),
+    foot: [hasZ ? ['Gesamt', '', '', hm(total) + ' h'] : ['Gesamt', '', hm(total) + ' h']],
     theme: 'plain', headStyles: head, footStyles: foot, styles: { font: 'Barlow', fontSize: 9, cellPadding: 2.5, textColor: 0 },
-    columnStyles: { 3: { halign: 'right' } } });
+    columnStyles: { [hasZ ? 3 : 2]: { halign: 'right' } } });
   const pages = doc.internal.getNumberOfPages();
   for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Seite ${i} von ${pages}`, 195, 290, { align: 'right' }); }
   doc.save(`stundenabrechnung-${projName(p).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`);
@@ -868,7 +873,8 @@ function impValidate(rows){
     if (!o.minutes) errs.push('Stunden ungültig');
     if (proj) {
       if (proj.lp) { const lp = String(r['Leistungsphase'] || '').trim(); if (!LPS.includes(lp)) errs.push('Leistungsphase fehlt oder ungültig'); else o.lp = lp; }
-      if (!o.zus) errs.push(proj.lp ? 'Zusatzleistung fehlt' : 'Art der Leistung fehlt');
+      if (proj.lp && !o.zus) errs.push('Zusatzleistung fehlt');
+      if (!proj.lp) o.zus = '';
       o.billable = !isInternal(proj.id) && String(r['Abrechenbar'] || '').trim().toLowerCase() !== 'nein';
     }
     o.err = errs.join(', ');
@@ -920,6 +926,10 @@ $('impFile').onchange = async e => {
 };
 
 // ===== Klicks =====
+document.addEventListener('change', e => {
+  const id = e.target && e.target.id || '';
+  if (id.startsWith('ep-')) { const gid = id.slice(3); const row = $('ezrow-' + gid); if (row) row.style.display = projects.find(x => x.id === e.target.value)?.lp ? 'block' : 'none'; }
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id, gid = b.dataset.gid;
@@ -948,9 +958,9 @@ document.addEventListener('click', e => {
     if (!pid || !date || !mins || !text) return flash('Bitte Projekt, Datum, Dauer und Buchungstext prüfen.');
     const lpOn = !!projects.find(x => x.id === pid)?.lp, lpSel = $('elp-' + gid)?.value || '', zus = ($('ez-' + gid)?.value || '').trim();
     if (lpOn && !lpSel) return flash('Bitte die Leistungsphase wählen.');
-    if (!zus) return flash(lpOn ? 'Bitte die Zusatzleistung eingeben.' : 'Bitte die Art der Leistung eingeben.');
+    if (lpOn && !zus) return flash('Bitte die Zusatzleistung eingeben.');
     editing = null;
-    updEntry(en, { ProjektID: pid, Datum: date, Minuten: mins, Title: text, Person: $('eb-' + gid)?.value || en.by, Abrechenbar: !isInternal(pid) && ($('ebill-' + gid)?.checked ?? true), Leistungsphase: lpOn ? lpSel : null, Zusatzleistung: zus });
+    updEntry(en, { ProjektID: pid, Datum: date, Minuten: mins, Title: text, Person: $('eb-' + gid)?.value || en.by, Abrechenbar: !isInternal(pid) && ($('ebill-' + gid)?.checked ?? true), Leistungsphase: lpOn ? lpSel : null, Zusatzleistung: lpOn ? zus : '' });
   }
 });
 
@@ -966,8 +976,8 @@ $('stopSave').onclick = () => {
   if (!date) return flash('Bitte ein Datum wählen.');
   if (!mins) return flash('Dauer prüfen, z. B. 2:30 oder 2,5.');
   if (lpOn && !lp) return flash('Bitte die Leistungsphase wählen.');
-  if (!zus) return flash(lpOn ? 'Bitte die Zusatzleistung eingeben.' : 'Bitte die Art der Leistung eingeben.');
-  addEntry({ projectId: pid, date, minutes: mins, text, source: 'Stoppuhr', billable: !isInternal(pid) && $('stopBill').checked, lp: lpOn ? lp : '', zus });
+  if (lpOn && !zus) return flash('Bitte die Zusatzleistung eingeben.');
+  addEntry({ projectId: pid, date, minutes: mins, text, source: 'Stoppuhr', billable: !isInternal(pid) && $('stopBill').checked, lp: lpOn ? lp : '', zus: lpOn ? zus : '' });
   pendingStop = null; persistStop(); showStopForm();
   flash('Wird eingetragen …');
 };
