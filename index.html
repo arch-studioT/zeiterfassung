@@ -239,9 +239,10 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       </section>
       <section class="card">
       <h2><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Übersicht</h2>
+      <div id="whoName" style="font-size:14px;font-weight:600;color:var(--muted);margin:0 0 8px"></div>
       <div class="stats">
-        <div class="stat"><div class="k">Heute</div><div class="v" id="today">0:00 h</div></div>
-        <div class="stat"><div class="k">Diese Woche</div><div class="v" id="week">0:00 h</div></div>
+        <div class="stat"><div class="k">Diese Woche</div><div class="v" id="week">0:00 h</div><div style="font-size:12px;color:var(--muted);margin-top:4px" id="weekOffice"></div></div>
+        <div class="stat"><div class="k">Heute</div><div class="v" id="today">0:00 h</div><div style="font-size:12px;color:var(--muted);margin-top:4px" id="todayOffice"></div></div>
       </div>
       <div id="perProj" style="margin-top:14px"></div>
       </section>
@@ -532,15 +533,15 @@ function armDelete(btn, fn, question = 'Löschen?'){
 }
 
 // ===== Auswertung =====
-function todayMinutes(){
+function todayMinutes(who){
   const t = todayStr();
-  let m = entries.filter(e => e.date === t).reduce((s, e) => s + e.minutes, 0);
+  let m = entries.filter(e => e.date === t && (!who || e.by === who)).reduce((s, e) => s + e.minutes, 0);
   if (run && localD(run.start) === t) m += Math.floor((Date.now() - run.start) / 60000);
   return m;
 }
-function weekMinutes(){
+function weekMinutes(who){
   const w = isoWeek(todayStr());
-  let m = entries.filter(e => isoWeek(e.date) === w).reduce((s, e) => s + e.minutes, 0);
+  let m = entries.filter(e => isoWeek(e.date) === w && (!who || e.by === who)).reduce((s, e) => s + e.minutes, 0);
   if (run && isoWeek(localD(run.start)) === w) m += Math.floor((Date.now() - run.start) / 60000);
   return m;
 }
@@ -716,9 +717,13 @@ function updateLive(){
     $('heroTime').textContent = hms(Date.now() - run.start);
     const el = $('tm-' + run.pid); if (el) el.textContent = hms(Date.now() - run.start);
   } else if (pendingStop) $('heroTime').textContent = hms(pendingStop.elapsedMs ?? pendingStop.minutes * 60000);
-  else $('heroTime').textContent = hm(todayMinutes());
-  $('today').textContent = hm(todayMinutes()) + ' h';
-  $('week').textContent = hm(weekMinutes()) + ' h';
+  else $('heroTime').textContent = hm(todayMinutes(person()));
+  const me = person();
+  $('whoName').textContent = me;
+  $('today').textContent = hm(todayMinutes(me)) + ' h';
+  $('week').textContent = hm(weekMinutes(me)) + ' h';
+  $('todayOffice').textContent = 'Büro gesamt: ' + hm(todayMinutes()) + ' h';
+  $('weekOffice').textContent = 'Büro gesamt: ' + hm(weekMinutes()) + ' h';
 }
 
 function csvText(){
@@ -856,24 +861,13 @@ function awSelection(){
     .sort((a, b) => a.date.localeCompare(b.date));
   return { m, p, n, list, full, rate: (!isNaN(r) && r > 0) ? r : null };
 }
-function previewPdf(doc, filename){
-  let url;
-  try { url = doc.output('bloburl'); } catch (e) { return doc.save(filename); }
-  const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;flex-direction:column;padding:12px;gap:10px';
-  ov.innerHTML = '<div style="display:flex;gap:10px;justify-content:flex-end">' +
-    '<a id="pvDl" href="' + url + '" download="' + filename + '" style="display:inline-flex;align-items:center;padding:10px 16px;border-radius:12px;background:#14532d;color:#fff;font-weight:600;text-decoration:none">Herunterladen</a>' +
-    '<button id="pvClose" style="padding:10px 16px;border-radius:12px;border:0;background:#fff;color:#111;font-weight:600">Schließen</button></div>' +
-    '<a href="' + url + '" target="_blank" rel="noopener" style="color:#fff;text-align:center;font-size:14px">Falls nichts angezeigt wird: im neuen Tab öffnen</a>' +
-    '<iframe src="' + url + '" style="width:100%;height:calc(100% - 110px);min-height:300px;border:0;border-radius:8px;background:#fff"></iframe>';
-  document.body.appendChild(ov);
-  const close = () => { ov.remove(); URL.revokeObjectURL(url); };
-  ov.querySelector('#pvClose').onclick = close;
-  ov.querySelector('#pvDl').onclick = () => setTimeout(() => ov.remove(), 300);
-}
-function exportPdf(){
-  if (!window.jspdf || !window.jspdf.jsPDF) return flash('PDF-Bibliothek nicht geladen. Seite neu laden.');
-  const { m, p, n, list, rate } = awSelection();
+const PV_DEF = { intern: { proj: true, pers: true, lp: true, buch: true, stand: true }, nachweis: { buch: true, stand: true } };
+const PV_FIELDS = { intern: ['proj', 'pers', 'lp', 'buch', 'stand'], nachweis: ['buch', 'stand'] };
+const PV_LABELS = { proj: 'Projekte', pers: 'Personen', lp: 'Leistungsphasen', buch: 'Einzelbuchungen', stand: 'Stand' };
+let pvKind = 'intern', pvOpts = {}, pvSel = null, pvSeq = 0, pvUrl = null, pvFile = '';
+const PDF_HEAD = { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { bottom: 0.3 } };
+const PDF_FOOT = { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { top: 0.3 } };
+function newPdf(){
   const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
   doc.addFileToVFS('Barlow-Regular.ttf', FONT_REG_B64); doc.addFont('Barlow-Regular.ttf', 'Barlow', 'normal');
   doc.addFileToVFS('Barlow-Bold.ttf', FONT_BOLD_B64); doc.addFont('Barlow-Bold.ttf', 'Barlow', 'bold');
@@ -881,64 +875,151 @@ function exportPdf(){
   const logoSrc = 'data:image/png;base64,' + LOGO_B64;
   const lp = doc.getImageProperties(logoSrc);
   doc.addImage(logoSrc, 'PNG', 15, 12, 40, 40 * lp.height / lp.width);
-  doc.setFont('Barlow', 'bold'); doc.setFontSize(13); doc.setTextColor(0); doc.text('Stundenauswertung', 15, 40);
-  doc.setFont('Barlow', 'normal');
-  doc.setFontSize(9); doc.setTextColor(90);
-  doc.text(`${periodLabel(m)} · ${p ? projName(p) : 'alle Projekte'} · ${n || 'alle Personen'}`, 15, 44);
-  doc.text(`Stand ${germanDate(todayStr())}`, 15, 49);
-  const sums = {};
-  list.forEach(e => { sums[e.projectId] = sums[e.projectId] || { min: 0, cnt: 0 }; sums[e.projectId].min += e.minutes; sums[e.projectId].cnt++; });
-  const total = list.reduce((s, e) => s + e.minutes, 0);
-  const rows = Object.keys(sums).map(id => ({ name: projName(id), ...sums[id] })).sort((a, b) => b.min - a.min);
-  const head = rate ? ['Projekt', 'Einträge', 'Stunden', 'Betrag netto'] : ['Projekt', 'Einträge', 'Stunden'];
-  const body = rows.map(r => rate ? [r.name, String(r.cnt), hm(r.min) + ' h', eur(r.min / 60 * rate)] : [r.name, String(r.cnt), hm(r.min) + ' h']);
-  const foot = [rate ? ['Gesamt', String(list.length), hm(total) + ' h', eur(total / 60 * rate)] : ['Gesamt', String(list.length), hm(total) + ' h']];
-  const num = rate ? { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } } : { 1: { halign: 'right' }, 2: { halign: 'right' } };
-  doc.autoTable({ startY: 56, head: [head], body, foot, theme: 'plain', headStyles: { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { bottom: 0.3 } }, footStyles: { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { top: 0.3 } }, styles: { font: 'Barlow', fontSize: 9, cellPadding: 2.5, textColor: 0, lineColor: [200, 200, 200], lineWidth: { bottom: 0.1 } }, columnStyles: num });
-  const mx = lpMatrix(list);
-  if (mx.rows.length) {
-    const cols = lpColIdx(mx);
-    doc.autoTable({ startY: doc.lastAutoTable.finalY + 10, head: [['Projekt', ...cols.map(LP_LABEL), 'Summe']],
-      body: mx.rows.map(r => [r.name, ...cols.map(k => r.cells[k] ? hm(r.cells[k]) : ''), hm(r.sum)]),
-      foot: [['Gesamt', ...cols.map(k => mx.colTotals[k] ? hm(mx.colTotals[k]) : ''), hm(mx.total)]],
-      theme: 'plain',
-      headStyles: { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { bottom: 0.3 } },
-      footStyles: { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { top: 0.3 } },
-      styles: { font: 'Barlow', fontSize: 8, cellPadding: 2, textColor: 0 } });
-  }
-  doc.autoTable({ startY: doc.lastAutoTable.finalY + 10, head: [['Datum', 'Projekt', 'Person', 'Buchungstext', 'Dauer']], body: list.map(e => [germanDate(e.date), projName(e.projectId), e.by || '', e.text + (e.billable ? '' : ' (nicht abrechenbar)'), hm(e.minutes) + ' h']), theme: 'plain', headStyles: { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { bottom: 0.3 } }, styles: { font: 'Barlow', fontSize: 9, cellPadding: 2.5, textColor: 0, lineColor: [200, 200, 200], lineWidth: { bottom: 0.1 } }, columnStyles: { 4: { halign: 'right' } } });
-  const pages = doc.internal.getNumberOfPages();
-  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Seite ${i} von ${pages}`, 195, 290, { align: 'right' }); }
-  previewPdf(doc, `stundenauswertung-${(m || 'alle').replace(/^Y/, '')}.pdf`);
+  return doc;
 }
-function exportNachweis(){
-  if (!window.jspdf || !window.jspdf.jsPDF) return flash('PDF-Bibliothek nicht geladen. Seite neu laden.');
-  const { m, p, list } = awSelection();
-  if (!p) return flash('Bitte zuerst ein Projekt wählen.');
-  const bill = list.filter(e => e.billable);
-  if (!bill.length) return flash('Keine abrechenbaren Einträge in dieser Auswahl.');
-  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
-  doc.addFileToVFS('Barlow-Regular.ttf', FONT_REG_B64); doc.addFont('Barlow-Regular.ttf', 'Barlow', 'normal');
-  doc.addFileToVFS('Barlow-Bold.ttf', FONT_BOLD_B64); doc.addFont('Barlow-Bold.ttf', 'Barlow', 'bold');
-  doc.setFont('Barlow', 'normal');
-  const logoSrc = 'data:image/png;base64,' + LOGO_B64;
-  const lp = doc.getImageProperties(logoSrc);
-  doc.addImage(logoSrc, 'PNG', 15, 12, 40, 40 * lp.height / lp.width);
-  doc.setFont('Barlow', 'bold'); doc.setFontSize(13); doc.setTextColor(0); doc.text('Stundenabrechnung', 15, 40);
+// every table: same width, numeric columns right-aligned, so the sums line up at the right margin
+function pdfTable(doc, startY, head, body, foot, numFrom, size){
+  // numeric columns right-aligned in head, body and foot (columnStyles would not move the header)
+  const alignRight = d => { if (d.column.index >= numFrom) d.cell.styles.halign = 'right'; };
+  doc.autoTable({ startY, head: [head], body, foot: foot ? [foot] : undefined, theme: 'plain', tableWidth: 180, margin: { left: 15, right: 15 },
+    headStyles: PDF_HEAD, footStyles: PDF_FOOT, styles: { font: 'Barlow', fontSize: size || 9, cellPadding: 2.2, textColor: 0 }, didParseCell: alignRight });
+  return doc.lastAutoTable.finalY;
+}
+function pdfStand(doc, y){
   doc.setFont('Barlow', 'normal'); doc.setFontSize(9); doc.setTextColor(90);
-  doc.text(`${custOf(p) ? custOf(p) + ' · ' : ''}${projName(p)}`, 15, 44);
-  doc.text(`Zeitraum: ${periodLabel(m)} · Stand ${germanDate(todayStr())}`, 15, 49);
-  const head = { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { bottom: 0.3 } };
-  const foot = { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { top: 0.3 } };
-  const total = bill.reduce((s, e) => s + e.minutes, 0);
-  doc.autoTable({ startY: 56, head: [['Datum', 'Buchungstext', 'Dauer']],
-    body: bill.map(e => [germanDate(e.date), e.text, hm(e.minutes) + ' h']),
-    foot: [['Gesamt', '', hm(total) + ' h']],
-    theme: 'plain', headStyles: head, footStyles: foot, styles: { font: 'Barlow', fontSize: 9, cellPadding: 2.5, textColor: 0 },
-    columnStyles: { 2: { halign: 'right' } } });
+  doc.text('Stand ' + germanDate(todayStr()), 15, y);
+  return y;
+}
+function pdfPageNumbers(doc){
   const pages = doc.internal.getNumberOfPages();
   for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Seite ${i} von ${pages}`, 195, 290, { align: 'right' }); }
-  previewPdf(doc, `stundenabrechnung-${projName(p).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`);
+}
+function buildIntern(sel, o){
+  const { m, p, n, list, rate } = sel;
+  const doc = newPdf();
+  doc.setFont('Barlow', 'bold'); doc.setFontSize(13); doc.setTextColor(0); doc.text('Stundenauswertung', 15, 40);
+  const sub = [periodLabel(m), p ? projName(p) : '', n || ''].filter(Boolean).join(' · ');
+  doc.setFont('Barlow', 'normal'); doc.setFontSize(10); doc.setTextColor(90); doc.text(sub, 15, 46);
+  const total = list.reduce((s, e) => s + e.minutes, 0);
+  let y = 54, any = false;
+  if (o.proj) {
+    const sums = {};
+    list.forEach(e => { const s = sums[e.projectId] || (sums[e.projectId] = { min: 0, cnt: 0 }); s.min += e.minutes; s.cnt++; });
+    const rows = Object.keys(sums).map(id => ({ name: projName(id), ...sums[id] })).sort((a, b) => b.min - a.min);
+    const head = rate ? ['Projekt', 'Einträge', 'Stunden', 'Betrag netto'] : ['Projekt', 'Einträge', 'Stunden'];
+    const body = rows.map(r => rate ? [r.name, String(r.cnt), hm(r.min) + ' h', eur(r.min / 60 * rate)] : [r.name, String(r.cnt), hm(r.min) + ' h']);
+    const foot = rate ? ['Gesamt', String(list.length), hm(total) + ' h', eur(total / 60 * rate)] : ['Gesamt', String(list.length), hm(total) + ' h'];
+    y = pdfTable(doc, y, head, body, foot, 1) + 10; any = true;
+  }
+  if (o.pers) {
+    const sums = {};
+    list.forEach(e => { const k = e.by || 'ohne Name'; const s = sums[k] || (sums[k] = { min: 0, cnt: 0 }); s.min += e.minutes; s.cnt++; });
+    const rows = Object.keys(sums).map(k => ({ name: k, ...sums[k] })).sort((a, b) => b.min - a.min);
+    const head = rate ? ['Person', 'Einträge', 'Stunden', 'Betrag netto'] : ['Person', 'Einträge', 'Stunden'];
+    const body = rows.map(r => rate ? [r.name, String(r.cnt), hm(r.min) + ' h', eur(r.min / 60 * rate)] : [r.name, String(r.cnt), hm(r.min) + ' h']);
+    const foot = rate ? ['Gesamt', String(list.length), hm(total) + ' h', eur(total / 60 * rate)] : ['Gesamt', String(list.length), hm(total) + ' h'];
+    y = pdfTable(doc, y, head, body, foot, 1) + 10; any = true;
+  }
+  if (o.lp) {
+    const mx = lpMatrix(list);
+    if (mx.rows.length) {
+      const cols = lpColIdx(mx);
+      y = pdfTable(doc, y, ['Projekt', ...cols.map(LP_LABEL), 'Summe'],
+        mx.rows.map(r => [r.name, ...cols.map(k => r.cells[k] ? hm(r.cells[k]) : ''), hm(r.sum)]),
+        ['Gesamt', ...cols.map(k => mx.colTotals[k] ? hm(mx.colTotals[k]) : ''), hm(mx.total)], 1, 8) + 10;
+      any = true;
+    }
+  }
+  if (o.stand) { pdfStand(doc, any ? y - 4 : y); y += 10; }
+  if (o.buch) {
+    pdfTable(doc, y, ['Datum', 'Projekt', 'Person', 'Buchungstext', 'Dauer'],
+      list.map(e => [germanDate(e.date), projName(e.projectId), e.by || '', e.text + (e.billable ? '' : ' (nicht abrechenbar)'), hm(e.minutes) + ' h']),
+      ['Gesamt', '', '', '', hm(total) + ' h'], 4, 8.5);
+  }
+  pdfPageNumbers(doc);
+  return doc;
+}
+function buildNachweis(sel, o){
+  const { m, p, list } = sel;
+  const bill = list.filter(e => e.billable);
+  const total = bill.reduce((s, e) => s + e.minutes, 0);
+  const doc = newPdf();
+  doc.setFont('Barlow', 'bold'); doc.setFontSize(13); doc.setTextColor(0); doc.text('Stundenabrechnung', 15, 40);
+  doc.setFont('Barlow', 'normal'); doc.setFontSize(10); doc.setTextColor(90);
+  doc.text(projName(p), 15, 46);
+  doc.text(`Zeitraum: ${periodLabel(m)}`, 15, 52);
+  let y = 60;
+  if (o.buch) {
+    pdfTable(doc, y, ['Datum', 'Buchungstext', 'Dauer'],
+      bill.map(e => [germanDate(e.date), e.text, hm(e.minutes) + ' h']),
+      ['Gesamt', '', hm(total) + ' h'], 2, 9);
+  } else {
+    pdfTable(doc, y, ['Zeitraum', 'Dauer'], [[periodLabel(m), hm(total) + ' h']], null, 1, 9);
+  }
+  if (o.stand) pdfStand(doc, doc.lastAutoTable.finalY + 8);
+  pdfPageNumbers(doc);
+  return doc;
+}
+async function pvLoadPdfJs(){
+  if (!window.pdfjsLib) {
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'; s.onload = res; s.onerror = () => rej(new Error('pdf.js')); document.head.appendChild(s); });
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  }
+  return window.pdfjsLib;
+}
+async function pvShowPages(bytes, box, my){
+  const lib = await pvLoadPdfJs();
+  const pdf = await lib.getDocument({ data: new Uint8Array(bytes) }).promise;
+  box.innerHTML = '';
+  const w = Math.max(280, box.clientWidth - 4);
+  for (let i = 1; i <= pdf.numPages; i++) {
+    if (my !== pvSeq) return;
+    const page = await pdf.getPage(i);
+    const base = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: (w / base.width) * Math.min(2, window.devicePixelRatio || 1) });
+    const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+    c.style.cssText = 'width:100%;display:block;background:#fff;border-radius:6px;margin-bottom:10px';
+    box.appendChild(c);
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  }
+}
+async function pvRender(){
+  const ov = document.getElementById('pvOv'); if (!ov) return;
+  const my = ++pvSeq;
+  const doc = pvKind === 'intern' ? buildIntern(pvSel, pvOpts) : buildNachweis(pvSel, pvOpts);
+  const bytes = doc.output('arraybuffer');
+  if (pvUrl) URL.revokeObjectURL(pvUrl);
+  pvUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const dl = ov.querySelector('#pvDl'); dl.href = pvUrl; dl.download = pvFile;
+  const box = ov.querySelector('#pvPages');
+  try { await pvShowPages(bytes, box, my); }
+  catch (e) { if (my === pvSeq) box.innerHTML = `<p style="color:#fff">Vorschau hier nicht möglich. <a href="${pvUrl}" target="_blank" rel="noopener" style="color:#9ee6c4">PDF im neuen Tab öffnen</a></p>`; }
+}
+function openPdf(kind){
+  if (!window.jspdf || !window.jspdf.jsPDF) return flash('PDF-Bibliothek nicht geladen. Seite neu laden.');
+  pvSel = awSelection(); pvKind = kind;
+  if (kind === 'nachweis') {
+    if (!pvSel.p) return flash('Bitte zuerst ein Projekt wählen.');
+    if (!pvSel.list.some(e => e.billable)) return flash('Keine abrechenbaren Einträge in dieser Auswahl.');
+    pvFile = `stundenabrechnung-${projName(pvSel.p).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`;
+  } else {
+    pvFile = `stundenauswertung-${(pvSel.m || 'alle').replace(/^Y/, '')}.pdf`;
+  }
+  pvOpts = Object.assign({}, PV_DEF[kind]);
+  document.getElementById('pvOv')?.remove();
+  const ov = document.createElement('div');
+  ov.id = 'pvOv';
+  ov.style.cssText = 'position:fixed;inset:0;background:#18181b;z-index:200;display:flex;flex-direction:column;color:#fff';
+  ov.innerHTML = '<div style="padding:10px 12px;display:flex;gap:8px;justify-content:space-between;align-items:center;border-bottom:1px solid #333">' +
+    '<button id="pvClose" class="btn ghost" style="padding:10px 14px">Schließen</button>' +
+    '<a id="pvDl" class="btn" style="padding:10px 14px;text-decoration:none;background:#14532d;color:#fff">Herunterladen</a></div>' +
+    '<div id="pvOpts" style="padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 16px;border-bottom:1px solid #333">' +
+    PV_FIELDS[kind].map(k => `<label style="display:flex;align-items:center;gap:6px;margin:0;color:#fff;font-size:14px;font-weight:500"><input type="checkbox" data-pv="${k}" ${pvOpts[k] ? 'checked' : ''} style="width:18px;height:18px;margin:0">${PV_LABELS[k]}</label>`).join('') +
+    '</div><div id="pvPages" style="flex:1;min-height:0;overflow:auto;padding:10px 12px;-webkit-overflow-scrolling:touch"></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#pvClose').onclick = () => { pvSeq++; ov.remove(); if (pvUrl) { URL.revokeObjectURL(pvUrl); pvUrl = null; } };
+  ov.querySelectorAll('[data-pv]').forEach(c => c.onchange = () => { pvOpts[c.dataset.pv] = c.checked; pvRender(); });
+  pvRender();
 }
 function exportXlsx(){
   if (!window.XLSX) return flash('Excel-Bibliothek nicht geladen. Seite neu laden.');
@@ -963,8 +1044,8 @@ function exportXlsx(){
   }
   XLSX.writeFile(wb, `zeiterfassung-${(m || 'alle').replace(/^Y/, '')}.xlsx`);
 }
-$('awPrint').onclick = exportPdf;
-$('awNachweis').onclick = exportNachweis;
+$('awPrint').onclick = () => openPdf('intern');
+$('awNachweis').onclick = () => openPdf('nachweis');
 $('awXlsx').onclick = exportXlsx;
 
 const flatCell = v => v === null || v === undefined ? '' : (typeof v === 'object' ? JSON.stringify(v) : v);
