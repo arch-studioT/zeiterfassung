@@ -209,6 +209,27 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
     </section>
     </div>
     <div id="v-aw" style="display:none">
+      <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn" id="areaMine" style="flex:1">Meine</button><button class="btn ghost" id="areaOffice" style="flex:1">Büro</button></div>
+      <div id="awMine">
+      <section class="card">
+      <h2><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Übersicht</h2>
+      <div id="whoName" style="font-size:14px;font-weight:600;color:var(--muted);margin:0 0 8px"></div>
+      <div class="stats">
+        <div class="stat"><div class="k">Diese Woche</div><div class="v" id="week">0:00 h</div><div style="font-size:12px;color:var(--muted);margin-top:4px" id="weekOffice"></div></div>
+        <div class="stat"><div class="k">Heute</div><div class="v" id="today">0:00 h</div><div style="font-size:12px;color:var(--muted);margin-top:4px" id="todayOffice"></div></div>
+      </div>
+      <div id="perProj" style="margin-top:14px"></div>
+      </section>
+      <section class="card">
+        <h2>Monat und Jahr</h2>
+        <div id="mySums"></div>
+      </section>
+      <section class="card">
+        <h2>Diagramme</h2>
+        <div id="myCharts"></div>
+      </section>
+      </div>
+      <div id="awOffice" style="display:none">
       <section class="card noprint">
         <h2>Auswertung</h2>
         <div class="grid2">
@@ -237,15 +258,6 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
           <p class="muted" style="margin:6px 0 0;font-size:13px">Eine Excel-Datei mit den Blättern Zeiten, Projekte und Personen, mit allen gespeicherten Feldern, auch archivierten Projekten.</p>
         </details>
       </section>
-      <section class="card">
-      <h2><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Übersicht</h2>
-      <div id="whoName" style="font-size:14px;font-weight:600;color:var(--muted);margin:0 0 8px"></div>
-      <div class="stats">
-        <div class="stat"><div class="k">Diese Woche</div><div class="v" id="week">0:00 h</div><div style="font-size:12px;color:var(--muted);margin-top:4px" id="weekOffice"></div></div>
-        <div class="stat"><div class="k">Heute</div><div class="v" id="today">0:00 h</div><div style="font-size:12px;color:var(--muted);margin-top:4px" id="todayOffice"></div></div>
-      </div>
-      <div id="perProj" style="margin-top:14px"></div>
-      </section>
 
       <section class="card" id="katCard">
         <h2>Produktivität</h2>
@@ -259,6 +271,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
         <div id="awLp"></div>
         <div id="awList"></div>
       </section>
+      </div>
     </div>
   </div>
 </main>
@@ -533,6 +546,70 @@ function armDelete(btn, fn, question = 'Löschen?'){
 }
 
 // ===== Auswertung =====
+function setArea(a){
+  $('awMine').style.display = a === 'mine' ? '' : 'none';
+  $('awOffice').style.display = a === 'office' ? '' : 'none';
+  $('areaMine').className = a === 'mine' ? 'btn' : 'btn ghost';
+  $('areaOffice').className = a === 'office' ? 'btn' : 'btn ghost';
+  try { localStorage.setItem('zeit-sp-area', a); } catch (e) {}
+}
+$('areaMine').onclick = () => setArea('mine');
+$('areaOffice').onclick = () => setArea('office');
+try { setArea(localStorage.getItem('zeit-sp-area') || 'mine'); } catch (e) { setArea('mine'); }
+function renderMine(){
+  const me = person(), t = todayStr(), ym = t.slice(0, 7), yy = t.slice(0, 4);
+  const mine = entries.filter(e => e.by === me);
+  const stat = list => {
+    const min = list.reduce((s, e) => s + e.minutes, 0);
+    const days = new Set(list.map(e => e.date)).size, weeks = new Set(list.map(e => isoWeek(e.date))).size;
+    return { min, days, weeks, perDay: days ? min / days : 0, perWeek: weeks ? min / weeks : 0 };
+  };
+  const row = (label, s) => '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:0.5px solid var(--border)"><span>' + label + '</span><b>' + hm(s.min) + ' h</b></div>' +
+    '<div style="font-size:12px;color:var(--muted);margin:4px 0 6px">Ø pro Arbeitstag ' + hm(Math.round(s.perDay)) + ' h · Ø pro Woche ' + hm(Math.round(s.perWeek)) + ' h</div>';
+  const m = stat(mine.filter(e => e.date.startsWith(ym)));
+  const y = stat(mine.filter(e => e.date.startsWith(yy)));
+  $('mySums').innerHTML = row('Dieser Monat', m) + row('Dieses Jahr (bis heute)', y);
+  renderMineCharts(mine, ym, yy);
+}
+function barRow(label, min, max, color){
+  const pct = max ? Math.round(min / max * 100) : 0;
+  return '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><span>' + esc(label) + '</span><b>' + hm(min) + ' h</b></div>' +
+    '<div class="bar" style="height:8px"><i style="width:' + pct + '%;background:' + color + '"></i></div></div>';
+}
+function renderMineCharts(mine, ym, yy){
+  const sub = t => '<div style="font-size:13px;font-weight:600;margin:14px 0 2px">' + t + '</div>';
+  // 1. last 28 days as columns
+  const days = [];
+  for (let i = 27; i >= 0; i--) { const d = localD(Date.now() - i * 864e5); days.push({ d, min: mine.filter(e => e.date === d).reduce((s, e) => s + e.minutes, 0) }); }
+  const dmax = Math.max(1, ...days.map(x => x.min));
+  const cols = days.map(x => '<div title="' + germanDate(x.d) + ': ' + hm(x.min) + ' h" style="flex:1;height:' + Math.max(2, Math.round(x.min / dmax * 100)) + '%;background:' + (x.d === todayStr() ? 'var(--accent)' : 'var(--muted)') + ';border-radius:2px 2px 0 0;opacity:' + (x.min ? 1 : 0.25) + '"></div>').join('');
+  let html = sub('Stunden pro Tag, letzte 4 Wochen') + '<div style="display:flex;align-items:flex-end;gap:3px;height:96px">' + cols + '</div>' +
+    '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px"><span>' + germanDate(days[0].d) + '</span><span>heute</span></div>';
+  // 2. projects in this month
+  const mm = mine.filter(e => e.date.startsWith(ym));
+  const byProj = {};
+  mm.forEach(e => { byProj[e.projectId] = (byProj[e.projectId] || 0) + e.minutes; });
+  const pRows = Object.keys(byProj).map(id => ({ id, min: byProj[id] })).sort((a, b) => b.min - a.min);
+  const pmax = pRows.length ? pRows[0].min : 0;
+  html += sub('Verteilung auf Projekte, dieser Monat') + (pRows.length ? pRows.map(r => barRow(projName(r.id), r.min, pmax, projColor(r.id))).join('') : '<p class="muted" style="margin:0">Keine Buchungen in diesem Monat.</p>');
+  // 3. billable share this month
+  const bill = mm.filter(e => e.billable).reduce((s, e) => s + e.minutes, 0);
+  const nonb = mm.filter(e => !e.billable).reduce((s, e) => s + e.minutes, 0);
+  const tot = bill + nonb;
+  html += sub('Abrechenbar gegen nicht abrechenbar, dieser Monat') + (tot
+    ? '<div style="display:flex;height:14px;border-radius:6px;overflow:hidden;margin:6px 0"><i style="width:' + Math.round(bill / tot * 100) + '%;background:var(--accent)"></i><i style="flex:1;background:var(--muted)"></i></div>' +
+      '<div style="font-size:13px;color:var(--text-secondary)">abrechenbar ' + hm(bill) + ' h (' + Math.round(bill / tot * 100) + ' %) · nicht abrechenbar ' + hm(nonb) + ' h</div>'
+    : '<p class="muted" style="margin:0">Keine Buchungen in diesem Monat.</p>');
+  // 4. Leistungsphasen this year
+  const yl = mine.filter(e => e.date.startsWith(yy) && e.lp);
+  const lpMin = {};
+  yl.forEach(e => { lpMin[e.lp] = (lpMin[e.lp] || 0) + e.minutes; });
+  const order = [...LPS, 'Zusatzleistung'];
+  const lRows = order.filter(k => lpMin[k]).map(k => ({ k, min: lpMin[k] }));
+  const lmax = lRows.reduce((m, r) => Math.max(m, r.min), 0);
+  html += sub('Leistungsphasen, dieses Jahr') + (lRows.length ? lRows.map(r => barRow(r.k, r.min, lmax, 'var(--accent)')).join('') : '<p class="muted" style="margin:0">Noch keine Buchungen mit Leistungsphase.</p>');
+  $('myCharts').innerHTML = html;
+}
 function todayMinutes(who){
   const t = todayStr();
   let m = entries.filter(e => e.date === t && (!who || e.by === who)).reduce((s, e) => s + e.minutes, 0);
@@ -547,7 +624,7 @@ function weekMinutes(who){
 }
 
 // ===== Darstellung =====
-function render(){ if (pendingStop) { updateStopProject(); updateStopFields(); } renderHero(); renderProjects(); renderSelect(); renderEntries(); updateLive(); if ($('v-aw').style.display === 'block') renderAw(); }
+function render(){ if (pendingStop) { updateStopProject(); updateStopFields(); } renderHero(); renderMine(); renderProjects(); renderSelect(); renderEntries(); updateLive(); if ($('v-aw').style.display === 'block') renderAw(); }
 
 function renderHero(){
   const hero = $('hero');
@@ -568,7 +645,7 @@ function renderHero(){
     $('heroHint').textContent = 'Läuft seit ' + new Date(run.start).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
   } else {
     hero.classList.remove('is-running');
-    $('heroLabel').textContent = 'Heute gebucht';
+    $('heroLabel').textContent = 'Heute gebucht · ' + person();
     $('heroHint').textContent = 'Projekt starten, um die Zeit zu messen.';
   }
 }
