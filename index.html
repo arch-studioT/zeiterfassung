@@ -39,8 +39,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 .ibtn{width:38px;height:38px;border-radius:12px;border:0;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
 .ibtn.del{background:transparent;color:var(--muted)}
 .ibtn.stop{background:var(--danger-soft);color:var(--danger)}
-.hero.is-stopped .label{font-size:20px;font-weight:700;color:var(--accent)}
-.hero.is-stopped .time{color:var(--accent)}
+.hero.is-stopped .label{font-size:20px;font-weight:700;opacity:1}
+.hero.is-stopped .ibtn:not([style]){background:transparent;color:#fff;border:2px solid #fff}
 .ibtn.armed{width:auto;padding:0 12px;background:var(--danger);color:#fff;font-size:13px;font-weight:600}
 .plist{display:flex;flex-direction:column;gap:6px}
 .pcard{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
@@ -156,7 +156,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       </div>
       <div class="field"><label for="stopText">Buchungstext</label><input id="stopText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
       <div class="field" id="stopLpRow" style="display:none"><label for="stopLP">Leistungsphase</label><select id="stopLP"></select></div>
-      <div class="field" style="display:flex;align-items:center;gap:10px">
+      <div class="field">
         <label for="stopBill">Abrechenbar *</label><select id="stopBill"><option value="">– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select>
       </div>
       <div class="row">
@@ -194,7 +194,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
         <div><label for="mDur">Dauer</label><input id="mDur" placeholder="2:30 oder 2,5"></div>
       </div>
       <div class="field"><label for="mText">Buchungstext</label><input id="mText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
-      <div class="field" style="display:flex;align-items:center;gap:10px">
+      <div class="field">
         <label for="mBill">Abrechenbar *</label><select id="mBill"><option value="">– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select>
       </div>
       <div class="field"><button class="btn" id="saveManual" style="width:100%">Eintragen</button></div>
@@ -223,7 +223,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
           <div><label for="awRate">Stundensatz netto in € (optional)</label><input id="awRate" inputmode="decimal" placeholder="z. B. 95"></div>
         </div>
         <div class="field" style="display:flex;align-items:center;gap:10px"><input id="awAll" type="checkbox"><label for="awAll" style="margin:0;color:var(--ink);font-size:15px">Auch nicht abrechenbare Einträge zeigen</label></div>
-        <div class="field grid2"><button class="btn" id="awPrint">PDF intern (nur Büro)</button><button class="btn ghost" id="awNachweis">PDF Stundenabrechnung für Bauherrn</button></div>
+        <div class="field grid2"><button class="btn" id="awPrint" style="background:#bbf7d0;color:#14532d">PDF intern (nur Büro)</button><button class="btn" id="awNachweis" style="background:#14532d;color:#fff;line-height:1.25;text-align:center">PDF Stundenabrechnung<br><span style="font-weight:400;font-size:13px">für Bauherrn</span></button></div>
       </section>
       <section class="card">
         <h2>Excel</h2>
@@ -298,7 +298,18 @@ function parseDur(s){s=String(s||'').trim().replace(',','.');if(!s)return null;i
 function colorOf(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length];}
 
 let msalApp = null, account = null;
-let projects = [], entries = [], run = null, flashTimer = null;
+let projects = [], entries = [], personNames = [], creatingPerson = false, run = null, flashTimer = null;
+async function createPersonRow(){
+  creatingPerson = true;
+  try {
+    const live = await fetchAll(CONFIG.listPersons);
+    const n = s => String(s || '').trim().toLowerCase();
+    if (!live.some(x => n(x.Title) === n(person()))) await gfetch(listUrl(CONFIG.listPersons), { method: 'POST', body: JSON.stringify({ fields: { Title: person().trim() } }) });
+  }
+  catch (err) { flash('Person konnte nicht angelegt werden: ' + err.message); }
+  finally { creatingPerson = false; }
+  await refresh();
+}
 const activeList = () => projects.filter(p => !p.arch);
 let editing = null, editingProject = null, draftColor = null, draftName = null, draftCust = null, draftLP = null, draftKat = null, draftArch = null;
 let filterPerson = '', filterProject = '';
@@ -365,6 +376,7 @@ async function refresh(){
   try {
     const [p, e, pe] = await Promise.all([fetchAll(CONFIG.listProjects), fetchAll(CONFIG.listEntries), fetchAll(CONFIG.listPersons)]);
     applyRun(pe);
+    personNames = pe.map(x => x.Title).filter(Boolean);
     projects = p.map(x => ({ gid: x.gid, id: x.AppId, name: x.Title || '', customer: x.Kunde || '', color: x.Farbe || '', lp: x[F.projLP] === true, kat: x[F.projKat] || '', arch: x[F.projArch] === true }));
     entries = e.map(x => ({ gid: x.gid, id: x.AppId, projectId: x.ProjektID, date: x.Datum, minutes: Number(x.Minuten) || 0,
       text: x.Title || '', by: x.Person || '', source: x.Quelle || '', billable: x.Abrechenbar !== false, lp: x[F.entLP] || '', zus: x[F.entZus] || '' }));
@@ -389,8 +401,10 @@ let personRow = null, favs = [];
 let showAllOpen = false, archOpen = false;
 const isFav = id => favs.includes(id);
 function applyRun(pe){
-  const pr = pe.find(x => x.Title === person());
+  const norm = s => String(s || '').trim().toLowerCase();
+  const pr = pe.find(x => norm(x.Title) === norm(person()));
   personRow = pr ? { gid: pr.gid } : null;
+  if (!pr && person() && !creatingPerson) createPersonRow();
   favs = pr && pr.Favoriten ? String(pr.Favoriten).split(',').map(s => s.trim()).filter(Boolean) : [];
   run = pr && pr.Laufprojekt && pr.Laufstart ? { pid: pr.Laufprojekt, start: Date.parse(pr.Laufstart) } : null;
   renderHero();
@@ -405,7 +419,7 @@ async function toggleFav(pid){
 }
 async function resumeTimer(){
   if (!pendingStop || run || !personRow) return;
-  const pid = pendingStop.projectId, startMs = Date.now() - pendingStop.minutes * 60000;
+  const pid = pendingStop.projectId, startMs = Date.now() - (pendingStop.elapsedMs ?? pendingStop.minutes * 60000);
   try { await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Laufprojekt: pid, Laufstart: new Date(startMs).toISOString() }) }); }
   catch (err) { return flash('Weiterlaufen fehlgeschlagen: ' + err.message); }
   run = { pid, start: startMs }; pendingStop = null; persistStop(); showStopForm(); render();
@@ -478,7 +492,7 @@ $('stopProjSel').onchange = () => {
 async function stopTimer(){
   if (!run) return;
   const mins = Math.max(1, Math.round((Date.now() - run.start) / 60000));
-  const ps = { projectId: run.pid, date: localD(run.start), minutes: mins, source: 'Stoppuhr', billable: false, text: '', lp: '', zus: '', open: false };
+  const ps = { projectId: run.pid, date: localD(run.start), minutes: mins, elapsedMs: Date.now() - run.start, source: 'Stoppuhr', billable: false, text: '', lp: '', zus: '', open: false };
   // Erst im Netz stoppen, dann lokal umschalten, sonst könnte ein Aktualisieren die alte Uhr wieder einblenden
   if (personRow) {
     try { await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Laufprojekt: '', Laufstart: null }) }); }
@@ -543,7 +557,7 @@ function renderHero(){
     $('heroHint').innerHTML = '<div style="display:flex;gap:8px">' +
       '<button class="ibtn" data-act="resume" aria-label="Weiterlaufen lassen" title="Weiterlaufen lassen"><svg class="i" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg></button>' +
       '<button class="ibtn" data-act="endstop" aria-label="Beenden und eintragen" title="Beenden und eintragen"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>' +
-      '<button class="ibtn del" data-act="hdiscard" aria-label="Verwerfen" title="Verwerfen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>';
+      '<button data-act="hdiscard" aria-label="Verwerfen" title="Verwerfen" style="margin-left:auto;width:42px;height:42px;padding:0;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;display:inline-flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>';
     return;
   }
   if (run) {
@@ -632,7 +646,7 @@ function renderSelect(){
 function entryRow(e){
   if (editing === e.id) {
     const opts = projects.map(p => `<option value="${esc(p.id)}"${p.id === e.projectId ? ' selected' : ''}>${esc(projName(p.id))}</option>`).join('');
-    const persons = [...new Set([...entries.map(x => x.by), e.by, person()].filter(Boolean))];
+    const persons = [...new Set([...personNames, ...entries.map(x => x.by), e.by, person()].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
     const pOpts = persons.map(n => `<option value="${esc(n)}"${n === e.by ? ' selected' : ''}>${esc(n)}</option>`).join('');
     return `<div class="entry" style="--c:${projColor(e.projectId)}"><span class="dot"></span><div class="main">
       <div class="field"><label for="ep-${esc(e.gid)}">Projekt</label><select id="ep-${esc(e.gid)}">${opts}</select></div>
@@ -700,7 +714,7 @@ function updateLive(){
   if (run) {
     $('heroTime').textContent = hms(Date.now() - run.start);
     const el = $('tm-' + run.pid); if (el) el.textContent = hms(Date.now() - run.start);
-  } else if (pendingStop) $('heroTime').textContent = hm(pendingStop.minutes);
+  } else if (pendingStop) $('heroTime').textContent = hms(pendingStop.elapsedMs ?? pendingStop.minutes * 60000);
   else $('heroTime').textContent = hm(todayMinutes());
   $('today').textContent = hm(todayMinutes()) + ' h';
   $('week').textContent = hm(weekMinutes()) + ' h';
@@ -841,6 +855,20 @@ function awSelection(){
     .sort((a, b) => a.date.localeCompare(b.date));
   return { m, p, n, list, full, rate: (!isNaN(r) && r > 0) ? r : null };
 }
+function previewPdf(doc, filename){
+  let url;
+  try { url = doc.output('bloburl'); } catch (e) { return doc.save(filename); }
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;flex-direction:column;padding:12px;gap:10px';
+  ov.innerHTML = '<div style="display:flex;gap:10px;justify-content:flex-end">' +
+    '<a id="pvDl" href="' + url + '" download="' + filename + '" style="display:inline-flex;align-items:center;padding:10px 16px;border-radius:12px;background:#14532d;color:#fff;font-weight:600;text-decoration:none">Herunterladen</a>' +
+    '<button id="pvClose" style="padding:10px 16px;border-radius:12px;border:0;background:#fff;color:#111;font-weight:600">Schließen</button></div>' +
+    '<iframe src="' + url + '" style="flex:1;width:100%;border:0;border-radius:8px;background:#fff"></iframe>';
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); URL.revokeObjectURL(url); };
+  ov.querySelector('#pvClose').onclick = close;
+  ov.querySelector('#pvDl').onclick = () => setTimeout(() => ov.remove(), 300);
+}
 function exportPdf(){
   if (!window.jspdf || !window.jspdf.jsPDF) return flash('PDF-Bibliothek nicht geladen. Seite neu laden.');
   const { m, p, n, list, rate } = awSelection();
@@ -879,7 +907,7 @@ function exportPdf(){
   doc.autoTable({ startY: doc.lastAutoTable.finalY + 10, head: [['Datum', 'Projekt', 'Person', 'Buchungstext', 'Dauer']], body: list.map(e => [germanDate(e.date), projName(e.projectId), e.by || '', e.text + (e.billable ? '' : ' (nicht abrechenbar)'), hm(e.minutes) + ' h']), theme: 'plain', headStyles: { font: 'Barlow', fontStyle: 'bold', fillColor: false, textColor: 0, lineColor: [0, 0, 0], lineWidth: { bottom: 0.3 } }, styles: { font: 'Barlow', fontSize: 9, cellPadding: 2.5, textColor: 0, lineColor: [200, 200, 200], lineWidth: { bottom: 0.1 } }, columnStyles: { 4: { halign: 'right' } } });
   const pages = doc.internal.getNumberOfPages();
   for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Seite ${i} von ${pages}`, 195, 290, { align: 'right' }); }
-  doc.save(`stundenauswertung-${(m || 'alle').replace(/^Y/, '')}.pdf`);
+  previewPdf(doc, `stundenauswertung-${(m || 'alle').replace(/^Y/, '')}.pdf`);
 }
 function exportNachweis(){
   if (!window.jspdf || !window.jspdf.jsPDF) return flash('PDF-Bibliothek nicht geladen. Seite neu laden.');
@@ -908,7 +936,7 @@ function exportNachweis(){
     columnStyles: { 2: { halign: 'right' } } });
   const pages = doc.internal.getNumberOfPages();
   for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Seite ${i} von ${pages}`, 195, 290, { align: 'right' }); }
-  doc.save(`stundenabrechnung-${projName(p).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`);
+  previewPdf(doc, `stundenabrechnung-${projName(p).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`);
 }
 function exportXlsx(){
   if (!window.XLSX) return flash('Excel-Bibliothek nicht geladen. Seite neu laden.');
