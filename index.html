@@ -75,6 +75,24 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
 .bar i{display:block;height:100%;border-radius:4px}
 .muted{color:var(--muted);font-size:14px;margin:4px 0 0}
 .setup{display:none;background:var(--danger-soft);color:var(--danger);border-radius:14px;padding:14px;margin-bottom:14px;font-size:14px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
+.tabs button{flex:1;border:0;background:transparent;padding:10px;border-radius:10px;font-weight:600;color:var(--muted)}
+.tabs button.on{background:var(--accent);color:#fff}
+.aw-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.aw-table th,.aw-table td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.aw-table th.n,.aw-table td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.aw-total td{font-weight:700;border-top:2px solid var(--ink)}
+.print-only{display:none}
+@media print{
+  body{background:#fff;color:#000;padding:0;font-size:12px}
+  header,.noprint,#msg,#v-main{display:none!important}
+  #v-aw{display:block!important}
+  main{max-width:none;padding:0}
+  .card{box-shadow:none;border:0;padding:0;margin:0;background:#fff}
+  .print-only{display:block}
+  .aw-table th,.aw-table td{color:#000;border-bottom:1px solid #999;padding:5px 4px}
+  .aw-total td{border-top:2px solid #000}
+}
 #msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;box-shadow:var(--shadow)}
 #msg.show{opacity:1}
 </style>
@@ -100,6 +118,8 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
   </section>
 
   <div id="app" style="display:none">
+    <nav class="tabs noprint"><button id="tabMain" class="on">Zeiten</button><button id="tabAw">Auswertung</button></nav>
+    <div id="v-main">
     <section class="card hero" id="hero">
       <div class="label" id="heroLabel">Heute gebucht</div>
       <div class="time" id="heroTime">0:00</div>
@@ -155,6 +175,28 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       <div id="entries" style="margin-top:8px"></div>
       <button class="btn ghost" id="csvBtn" style="width:100%;margin-top:14px">CSV kopieren</button>
     </section>
+    </div>
+    <div id="v-aw" style="display:none">
+      <section class="card noprint">
+        <h2>Auswertung</h2>
+        <div class="grid2">
+          <div><label for="awMonth">Zeitraum</label><select id="awMonth"></select></div>
+          <div><label for="awProj">Projekt</label><select id="awProj"></select></div>
+        </div>
+        <div class="grid2 field">
+          <div><label for="awPerson">Person</label><select id="awPerson"></select></div>
+          <div><label for="awRate">Stundensatz netto in € (optional)</label><input id="awRate" inputmode="decimal" placeholder="z. B. 95"></div>
+        </div>
+        <div class="field" style="display:flex;align-items:center;gap:10px"><input id="awAll" type="checkbox"><label for="awAll" style="margin:0;color:var(--ink);font-size:15px">Auch nicht abrechenbare Einträge zeigen</label></div>
+        <div class="field"><button class="btn" id="awPrint" style="width:100%">Als PDF speichern (Drucken)</button></div>
+      </section>
+      <section class="card" id="awPrintArea">
+        <div class="print-only" style="margin-bottom:12px"><img src="logo.svg" alt="studio T" style="height:34px"><div id="awHead" style="margin-top:8px;font-size:14px;color:#000"></div></div>
+        <div id="awSum"></div>
+        <h2 style="margin-top:18px">Einzelbuchungen</h2>
+        <div id="awList"></div>
+      </section>
+    </div>
   </div>
 </main>
 
@@ -324,7 +366,7 @@ function weekMinutes(){
 }
 
 // ===== Darstellung =====
-function render(){ renderHero(); renderProjects(); renderSelect(); renderEntries(); updateLive(); }
+function render(){ renderHero(); renderProjects(); renderSelect(); renderEntries(); updateLive(); if ($('v-aw').style.display === 'block') renderAw(); }
 
 function renderHero(){
   const hero = $('hero');
@@ -452,6 +494,54 @@ function csvText(){
   ].map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';'));
   return [head, ...rows].join('\n');
 }
+
+// ===== Auswertung =====
+const eur = v => v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const monthOf = ds => String(ds || '').slice(0, 7);
+function monthLabel(ym){ const [y, m] = ym.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }); }
+function showTab(t){
+  $('v-main').style.display = t === 'main' ? 'block' : 'none';
+  $('v-aw').style.display = t === 'aw' ? 'block' : 'none';
+  $('tabMain').classList.toggle('on', t === 'main');
+  $('tabAw').classList.toggle('on', t === 'aw');
+  if (t === 'aw') renderAw();
+}
+function renderAwSelects(){
+  const curM = $('awMonth').value, curP = $('awProj').value, curN = $('awPerson').value;
+  const months = [...new Set(entries.map(e => monthOf(e.date)).filter(Boolean))].sort().reverse();
+  $('awMonth').innerHTML = months.length ? months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('') : '<option value="">Keine Einträge</option>';
+  if (months.includes(curM)) $('awMonth').value = curM;
+  $('awProj').innerHTML = '<option value="">Alle Projekte</option>' + projects.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`).join('');
+  if (projects.some(p => p.id === curP)) $('awProj').value = curP;
+  const names = [...new Set(entries.map(e => e.by).filter(Boolean))].sort();
+  $('awPerson').innerHTML = '<option value="">Alle Personen</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  if (names.includes(curN)) $('awPerson').value = curN;
+}
+function renderAw(){
+  renderAwSelects();
+  const m = $('awMonth').value, p = $('awProj').value, n = $('awPerson').value, all = $('awAll').checked;
+  const rate = parseFloat(String($('awRate').value).replace(',', '.'));
+  const hasRate = !isNaN(rate) && rate > 0;
+  const list = entries
+    .filter(e => (!m || monthOf(e.date) === m) && (!p || e.projectId === p) && (!n || e.by === n) && (all || e.billable))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  $('awHead').textContent = `${m ? monthLabel(m) : 'alle Zeiträume'} · ${p ? projName(p) : 'alle Projekte'} · ${n || 'alle Personen'} · Stand ${germanDate(todayStr())}`;
+  const sums = {};
+  list.forEach(e => { sums[e.projectId] = sums[e.projectId] || { min: 0, cnt: 0 }; sums[e.projectId].min += e.minutes; sums[e.projectId].cnt++; });
+  const total = list.reduce((s, e) => s + e.minutes, 0);
+  const rows = Object.keys(sums).map(id => ({ id, name: projName(id), ...sums[id] })).sort((a, b) => b.min - a.min);
+  $('awSum').innerHTML = rows.length
+    ? `<table class="aw-table"><thead><tr><th>Projekt</th><th class="n">Einträge</th><th class="n">Stunden</th>${hasRate ? '<th class="n">Betrag netto</th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.cnt}</td><td class="n">${hm(r.min)} h</td>${hasRate ? `<td class="n">${eur(r.min / 60 * rate)}</td>` : ''}</tr>`).join('')}<tr class="aw-total"><td>Gesamt</td><td class="n">${list.length}</td><td class="n">${hm(total)} h</td>${hasRate ? `<td class="n">${eur(total / 60 * rate)}</td>` : ''}</tr></tbody></table>`
+    : '<p class="muted">Keine Einträge für diese Auswahl.</p>';
+  $('awList').innerHTML = list.length
+    ? `<table class="aw-table"><thead><tr><th>Datum</th><th>Projekt</th><th>Person</th><th>Buchungstext</th><th class="n">Dauer</th></tr></thead><tbody>${list.map(e => `<tr><td>${germanDate(e.date)}</td><td>${esc(projName(e.projectId))}</td><td>${esc(e.by)}</td><td>${esc(e.text)}${e.billable ? '' : ' <em>(nicht abrechenbar)</em>'}</td><td class="n">${hm(e.minutes)}</td></tr>`).join('')}</tbody></table>`
+    : '';
+}
+$('tabMain').onclick = () => showTab('main');
+$('tabAw').onclick = () => showTab('aw');
+['awMonth', 'awProj', 'awPerson', 'awAll'].forEach(id => $(id).addEventListener('change', renderAw));
+$('awRate').addEventListener('input', renderAw);
+$('awPrint').onclick = () => { renderAw(); window.print(); };
 
 // ===== Klicks =====
 document.addEventListener('click', e => {
