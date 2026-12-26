@@ -166,14 +166,14 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       <h2><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projekte</h2>
       <div class="plist" id="projects"></div>
       <div class="field">
-        <button class="btn ghost" id="toggleNew" style="width:100%"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Neues Projekt</button>
+        <button class="btn ghost" id="toggleNew" style="width:100%">Neues Projekt <svg id="newChev" class="i" viewBox="0 0 24 24" style="transition:transform .2s;margin-left:6px"><path d="M6 9l6 6 6-6"/></svg></button>
         <div id="newRow" style="display:none;margin-top:10px">
           <div class="grid2">
-            <input id="newCust" placeholder="Kunde, z. B. TTR">
-            <input id="newProj" placeholder="Projekt, z. B. Radiologische Praxis">
+            <input id="newCust" placeholder="Kunde *, z. B. TTR">
+            <input id="newProj" placeholder="Projekt *, z. B. Radiologische Praxis">
           </div>
           <label id="newLPRow" style="display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--ink)"><input id="newLP" type="checkbox"> Abrechnung nach Leistungsphasen</label>
-          <div class="field" style="margin-top:10px"><label for="newKat">Kategorie</label><select id="newKat"><option value="">– keine –</option><option>Honorar-Projekt</option><option>Akquise/Wettbewerb</option><option>Büro-Intern</option></select></div>
+          <div class="field" style="margin-top:10px"><label for="newKat">Kategorie *</label><select id="newKat"><option value="">– keine –</option><option>Honorar-Projekt</option><option>Akquise/Wettbewerb</option><option>Büro-Intern</option></select></div>
           <label style="display:block;margin-top:10px">Farbe</label><div class="swatches" id="newSwatches" style="margin-top:6px"></div>
           <button class="btn" id="addProj" style="width:100%;margin-top:10px">Projekt anlegen</button>
         </div>
@@ -380,13 +380,23 @@ const delEntry     = e => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e
 
 // ===== Stoppuhr (pro Gerät) =====
 // Laufende Stoppuhr: liegt in SharePoint, Zeile der Person in der Liste Personen
-let personRow = null;
+let personRow = null, favs = [];
+let showAllOpen = false, archOpen = false;
+const isFav = id => favs.includes(id);
 function applyRun(pe){
   const pr = pe.find(x => x.Title === person());
   personRow = pr ? { gid: pr.gid } : null;
+  favs = pr && pr.Favoriten ? String(pr.Favoriten).split(',').map(s => s.trim()).filter(Boolean) : [];
   run = pr && pr.Laufprojekt && pr.Laufstart ? { pid: pr.Laufprojekt, start: Date.parse(pr.Laufstart) } : null;
   renderHero();
   updateLive();
+}
+async function toggleFav(pid){
+  if (!personRow) return flash('Dein Name ist nicht in der Liste „Personen“.');
+  const next = isFav(pid) ? favs.filter(x => x !== pid) : [...favs, pid];
+  favs = next; renderProjects(); renderSelect();
+  try { await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Favoriten: next.join(',') }) }); }
+  catch (err) { flash('Favorit nicht gespeichert: ' + err.message); }
 }
 async function startTimer(pid){
   if (!personRow) return flash('Dein Name ist nicht in der Liste „Personen“.');
@@ -435,7 +445,7 @@ function updateStopProject(){
   if (known || !projects.length) { $('stopProj').textContent = projName(pendingStop.projectId); sel.style.display = 'none'; return; }
   $('stopProj').textContent = 'Projekt nicht gefunden, bitte wählen:';
   const opts = activeList().slice().sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  sel.innerHTML = '<option value="">– Projekt wählen –</option>' + opts.map(p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`).join('');
+  sel.innerHTML = '<option value="">– Projekt wählen –</option>' + projOptionsHtml();
   sel.style.display = 'block';
 }
 $('stopProjSel').onchange = () => {
@@ -514,6 +524,14 @@ function renderHero(){
   }
 }
 
+// Kurze Zeile des Projekts, die beim Bearbeiten sichtbar bleibt; ein Tippen klappt die Auswahl wieder zu
+function editSummary(p){
+  return `<div class="pcard" style="--c:${projColor(p.id)}">
+    <span class="dot"></span>
+    <div class="pname" data-act="pcancel" title="Bearbeiten schließen">${p.customer ? `<small>${esc(p.customer)}</small>` : ''}${esc(p.name)}${p.kat ? ` <small>· ${esc(p.kat)}</small>` : ''}</div>
+  </div>`;
+}
+
 function renderProjects(){
   if (!projects.length) { $('projects').innerHTML = '<p class="muted">Noch keine Projekte. Lege unten eines an.</p>'; return; }
   const archived = projects.filter(p => p.arch).sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -521,7 +539,7 @@ function renderProjects(){
     if (editingProject === p.id) {
       const cur = draftColor || projColor(p.id);
       const sw = swatchHtml(cur, 'pcolor');
-      return `<div class="pedit">
+      return `${editSummary(p)}<div class="pedit">
         <label>Projektname</label>
         <input id="pe-${esc(p.id)}" value="${esc(draftName ?? p.name)}">
         <label style="margin-top:12px">Kunde</label>
@@ -535,7 +553,7 @@ function renderProjects(){
           <button class="btn" data-act="psave" data-id="${esc(p.id)}">Speichern</button>
           <button class="btn ghost" data-act="pcancel">Abbrechen</button>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="ibtn" data-act="parch" data-id="${esc(p.id)}" title="${p.arch ? 'Wieder herstellen' : 'Archivieren'}" aria-label="${p.arch ? 'Wieder herstellen' : 'Archivieren'}"><svg class="i" viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8M9 12h6"/></svg></button><button class="ibtn del" data-act="pdel" data-id="${esc(p.id)}" aria-label="Projekt löschen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="ibtn del" data-act="parch" data-id="${esc(p.id)}" title="${p.arch ? 'Wieder herstellen' : 'Archivieren'}" aria-label="${p.arch ? 'Wieder herstellen' : 'Archivieren'}"><svg class="i" viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8M9 12h6"/></svg></button><button class="ibtn del" data-act="pdel" data-id="${esc(p.id)}" aria-label="Projekt löschen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
       </div>`;
     }
     const on = run && run.pid === p.id;
@@ -543,11 +561,16 @@ function renderProjects(){
       <span class="dot"></span>
       <div class="pname" data-act="openp" data-id="${esc(p.id)}">${p.customer ? `<small>${esc(p.customer)}</small>` : ''}${esc(p.name)}</div>
       <span class="ptime" id="tm-${esc(p.id)}"></span>
+      <button class="ibtn ${isFav(p.id) ? '' : 'del'}" data-act="fav" data-id="${esc(p.id)}" aria-label="${isFav(p.id) ? 'Favorit entfernen' : 'Als Favorit markieren'}"><svg class="i" viewBox="0 0 24 24" style="fill:${isFav(p.id) ? 'currentColor' : 'none'}"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5-4.7-4.6 6.5-.9z"/></svg></button>
       <button class="ibtn ${on ? 'stop' : ''}" data-act="start" data-id="${esc(p.id)}" aria-label="${on ? 'Stoppen' : 'Starten'}">${on ? '■' : '▶'}</button>
     </div>`;
   };
-  $('projects').innerHTML = activeList().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(cardHtml).join('')
-    + (archived.length ? `<details class="archive" style="margin-top:12px"><summary class="muted" style="cursor:pointer">Archiv (${archived.length})</summary><div style="margin-top:8px">${archived.map(cardHtml).join('')}</div></details>` : '');
+  const act = activeList().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const favL = act.filter(p => isFav(p.id)), restL = act.filter(p => !isFav(p.id));
+  const main = favs.length ? favL : act;
+  const rest = favs.length && restL.length ? `<details class="archive" style="margin-top:12px"${showAllOpen ? ' open' : ''} ontoggle="showAllOpen=this.open"><summary class="muted" style="cursor:pointer">Alle Projekte (${restL.length})</summary><div style="margin-top:8px">${restL.map(cardHtml).join('')}</div></details>` : '';
+  $('projects').innerHTML = main.map(cardHtml).join('') + rest
+    + (archived.length ? `<details class="archive" style="margin-top:12px"${archOpen ? ' open' : ''} ontoggle="archOpen=this.open"><summary class="muted" style="cursor:pointer">Archiv (${archived.length})</summary><div style="margin-top:8px">${archived.map(cardHtml).join('')}</div></details>` : '');
   updateLive();
 }
 
@@ -556,9 +579,15 @@ function updateLpFields(){
   $('lpRow').style.display = lpOn ? 'block' : 'none';
   syncBill('mBill', $('mProj').value);
 }
+function projOptionsHtml(){
+  const act = activeList().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const o = p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`;
+  const f = act.filter(p => isFav(p.id)), r = act.filter(p => !isFav(p.id));
+  return f.length && r.length ? `<optgroup label="Favoriten">${f.map(o).join('')}</optgroup><optgroup label="Weitere">${r.map(o).join('')}</optgroup>` : act.map(o).join('');
+}
 function renderSelect(){
   const cur = $('mProj').value;
-  $('mProj').innerHTML = activeList().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`).join('');
+  $('mProj').innerHTML = projOptionsHtml();
   if (activeList().some(p => p.id === cur)) $('mProj').value = cur;
   updateLpFields();
 }
@@ -1015,6 +1044,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id, gid = b.dataset.gid;
   if (a === 'start') toggleTimer(id);
+  else if (a === 'fav') toggleFav(id);
   else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null; renderProjects(); }
   else if (a === 'olderEntries') { showAllEntries = !showAllEntries; renderEntries(); }
   else if (a === 'ncolor') { newColor = b.dataset.c; renderNewSwatches(); }
@@ -1046,8 +1076,8 @@ document.addEventListener('click', e => {
 });
 
 const renderNewSwatches = () => { $('newSwatches').innerHTML = swatchHtml(newColor, 'ncolor'); };
-$('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
-$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); addProject(n, $('newCust').value.trim(), !INTERNAL_KATS.includes($('newKat').value) && $('newLP').checked, $('newKat').value, newColor); newColor = null; $('newProj').value = ''; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; $('newRow').style.display = 'none'; };
+$('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; $('newChev').style.transform = open ? 'rotate(180deg)' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
+$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); addProject(n, $('newCust').value.trim(), !INTERNAL_KATS.includes($('newKat').value) && $('newLP').checked, $('newKat').value, newColor); newColor = null; $('newProj').value = ''; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; $('newRow').style.display = 'none'; };
 $('stopBtn').onclick = stopTimer;
 $('stopSave').onclick = () => {
   if (!pendingStop) return;
