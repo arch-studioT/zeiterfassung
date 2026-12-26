@@ -230,6 +230,11 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       </section>
       </div>
       <div id="awOffice" style="display:none">
+      <section class="card">
+        <h2>Projektübersicht</h2>
+        <select id="bpProj" style="width:100%"></select>
+        <div id="bpOut" style="margin-top:12px"></div>
+      </section>
       <section class="card noprint">
         <h2>Auswertung</h2>
         <div class="grid2">
@@ -405,8 +410,10 @@ async function write(fn){
 const addProject   = (name, cust, lp, kat, color) => write(() => gfetch(listUrl(CONFIG.listProjects), { method: 'POST', body: JSON.stringify({ fields: { Title: name, Kunde: cust, AppId: uid(), Farbe: color || null, [F.projLP]: !!lp, [F.projKat]: kat || null } }) }));
 const updProject   = (p, fields) => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
 const delProject   = p => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}`, { method: 'DELETE' }));
-const addEntry     = d => write(() => gfetch(listUrl(CONFIG.listEntries), { method: 'POST', body: JSON.stringify({ fields: {
-  Title: d.text, AppId: uid(), ProjektID: d.projectId, Datum: d.date, Minuten: d.minutes, Person: person(), Quelle: d.source, Abrechenbar: d.billable, ...(d.lp ? { [F.entLP]: d.lp } : {}), ...(d.zus ? { [F.entZus]: d.zus } : {}) } }) }));
+const addEntry     = d => { const sum = entries.filter(e => e.date === d.date && e.by === person()).reduce((s, e) => s + e.minutes, 0) + d.minutes;
+  if (sum > 1440 && !confirm('An diesem Tag wären es ' + hm(sum) + ' h. Trotzdem eintragen?')) return;
+  return write(() => gfetch(listUrl(CONFIG.listEntries), { method: 'POST', body: JSON.stringify({ fields: {
+  Title: d.text, AppId: uid(), ProjektID: d.projectId, Datum: d.date, Minuten: d.minutes, Person: person(), Quelle: d.source, Abrechenbar: d.billable, ...(d.lp ? { [F.entLP]: d.lp } : {}), ...(d.zus ? { [F.entZus]: d.zus } : {}) } }) })); };
 const updEntry     = (e, fields) => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
 const delEntry     = e => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}`, { method: 'DELETE' }));
 
@@ -556,6 +563,30 @@ function setArea(a){
 $('areaMine').onclick = () => setArea('mine');
 $('areaOffice').onclick = () => setArea('office');
 try { setArea(localStorage.getItem('zeit-sp-area') || 'mine'); } catch (e) { setArea('mine'); }
+function renderBP(){
+  const sel = $('bpProj'); if (!sel) return;
+  const keep = sel.value;
+  sel.innerHTML = projects.filter(p => !p.arch).sort((a, b) => projName(a.id).localeCompare(projName(b.id), 'de')).map(p => '<option value="' + esc(p.id) + '">' + esc(projName(p.id)) + '</option>').join('');
+  if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
+  const pid = sel.value;
+  if (!pid) { $('bpOut').innerHTML = ''; return; }
+  const list = entries.filter(e => e.projectId === pid);
+  const total = list.reduce((s, e) => s + e.minutes, 0);
+  const byP = {};
+  list.forEach(e => { const k = e.by || 'ohne Name'; byP[k] = (byP[k] || 0) + e.minutes; });
+  const rows = Object.keys(byP).map(k => ({ name: k, min: byP[k] })).sort((a, b) => b.min - a.min);
+  const max = rows.length ? rows[0].min : 0;
+  $('bpOut').innerHTML = '<div style="display:flex;justify-content:space-between;font-size:14px;padding-bottom:8px;border-bottom:0.5px solid var(--border)"><span>Gebucht insgesamt</span><b>' + hm(total) + ' h</b></div>' +
+    (rows.length ? rows.map(r => barRow(r.name, r.min, max, projColor(pid))).join('') : '<p class="muted" style="margin:8px 0 0">Noch keine Buchungen auf diesem Projekt.</p>');
+  // Leistungsphasen-Verteilung des Projekts
+  const lpMin = {};
+  list.forEach(e => { const k = e.lp || 'ohne LP'; lpMin[k] = (lpMin[k] || 0) + e.minutes; });
+  const lpOrder = [...LPS, 'Zusatzleistung', 'ohne LP'].filter(k => lpMin[k]);
+  const lpMax = lpOrder.reduce((m, k) => Math.max(m, lpMin[k]), 0);
+  $('bpOut').innerHTML += '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Leistungsphasen</div>' +
+    (lpOrder.length ? lpOrder.map(k => barRow(k, lpMin[k], lpMax, 'var(--accent)')).join('') : '<p class="muted" style="margin:8px 0 0">Noch keine Buchungen.</p>');
+}
+$('bpProj')?.addEventListener('change', renderBP);
 function renderMine(){
   const me = person(), t = todayStr(), ym = t.slice(0, 7), yy = t.slice(0, 4);
   const mine = entries.filter(e => e.by === me);
@@ -592,22 +623,22 @@ function renderMineCharts(mine, ym, yy){
   const pRows = Object.keys(byProj).map(id => ({ id, min: byProj[id] })).sort((a, b) => b.min - a.min);
   const pmax = pRows.length ? pRows[0].min : 0;
   html += sub('Verteilung auf Projekte, dieser Monat') + (pRows.length ? pRows.map(r => barRow(projName(r.id), r.min, pmax, projColor(r.id))).join('') : '<p class="muted" style="margin:0">Keine Buchungen in diesem Monat.</p>');
-  // 3. billable share this month
-  const bill = mm.filter(e => e.billable).reduce((s, e) => s + e.minutes, 0);
+  // 3. billable share as pie, billable slices in project colours
+  const bill = {};
+  mm.filter(e => e.billable).forEach(e => { bill[e.projectId] = (bill[e.projectId] || 0) + e.minutes; });
   const nonb = mm.filter(e => !e.billable).reduce((s, e) => s + e.minutes, 0);
-  const tot = bill + nonb;
-  html += sub('Abrechenbar gegen nicht abrechenbar, dieser Monat') + (tot
-    ? '<div style="display:flex;height:14px;border-radius:6px;overflow:hidden;margin:6px 0"><i style="width:' + Math.round(bill / tot * 100) + '%;background:var(--accent)"></i><i style="flex:1;background:var(--muted)"></i></div>' +
-      '<div style="font-size:13px;color:var(--text-secondary)">abrechenbar ' + hm(bill) + ' h (' + Math.round(bill / tot * 100) + ' %) · nicht abrechenbar ' + hm(nonb) + ' h</div>'
-    : '<p class="muted" style="margin:0">Keine Buchungen in diesem Monat.</p>');
-  // 4. Leistungsphasen this year
-  const yl = mine.filter(e => e.date.startsWith(yy) && e.lp);
-  const lpMin = {};
-  yl.forEach(e => { lpMin[e.lp] = (lpMin[e.lp] || 0) + e.minutes; });
-  const order = [...LPS, 'Zusatzleistung'];
-  const lRows = order.filter(k => lpMin[k]).map(k => ({ k, min: lpMin[k] }));
-  const lmax = lRows.reduce((m, r) => Math.max(m, r.min), 0);
-  html += sub('Leistungsphasen, dieses Jahr') + (lRows.length ? lRows.map(r => barRow(r.k, r.min, lmax, 'var(--accent)')).join('') : '<p class="muted" style="margin:0">Noch keine Buchungen mit Leistungsphase.</p>');
+  const slices = Object.keys(bill).map(id => ({ label: projName(id), min: bill[id], color: projColor(id) }));
+  if (nonb) slices.push({ label: 'nicht abrechenbar', min: nonb, color: 'var(--border-strong)' });
+  const tot3 = slices.reduce((s, x) => s + x.min, 0);
+  if (tot3) {
+    let acc = 0;
+    const stops = slices.map(x => { const a = acc / tot3 * 100; acc += x.min; return x.color + ' ' + a.toFixed(2) + '% ' + (acc / tot3 * 100).toFixed(2) + '%'; }).join(', ');
+    html += sub('Abrechenbar gegen nicht abrechenbar, dieser Monat') +
+      '<div style="display:flex;gap:14px;align-items:center;margin:8px 0"><div style="width:110px;height:110px;flex:none;border-radius:50%;background:conic-gradient(' + stops + ')"></div>' +
+      '<div style="font-size:13px;flex:1">' + slices.map(x => '<div style="display:flex;align-items:center;gap:6px;margin:4px 0"><i style="width:10px;height:10px;border-radius:2px;background:' + x.color + ';flex:none"></i><span style="flex:1">' + esc(x.label) + '</span><b>' + hm(x.min) + ' h</b></div>').join('') + '</div></div>';
+  } else {
+    html += sub('Abrechenbar gegen nicht abrechenbar, dieser Monat') + '<p class="muted" style="margin:0">Keine Buchungen in diesem Monat.</p>';
+  }
   $('myCharts').innerHTML = html;
 }
 function todayMinutes(who){
@@ -624,7 +655,7 @@ function weekMinutes(who){
 }
 
 // ===== Darstellung =====
-function render(){ if (pendingStop) { updateStopProject(); updateStopFields(); } renderHero(); renderMine(); renderProjects(); renderSelect(); renderEntries(); updateLive(); if ($('v-aw').style.display === 'block') renderAw(); }
+function render(){ if (pendingStop) { updateStopProject(); updateStopFields(); } renderHero(); renderMine(); renderBP(); renderProjects(); renderSelect(); renderEntries(); updateLive(); if ($('v-aw').style.display === 'block') renderAw(); }
 
 function renderHero(){
   const hero = $('hero');
