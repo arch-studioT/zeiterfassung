@@ -48,8 +48,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 .pcard .ptime{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:58px;text-align:right}
 .pcard.running{background:var(--accent-soft);border-color:transparent}
 .pedit{border:1px solid var(--accent);border-radius:14px;padding:14px}
-.swatches{display:flex;gap:10px;flex-wrap:wrap}
-.swatch{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
+.swatches{display:grid;grid-template-columns:repeat(8,30px);gap:10px 8px;justify-content:start}
+.swatch{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
 .swatch.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--card) inset}
 label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px;font-weight:600}
 input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);appearance:none;-webkit-appearance:none}
@@ -223,7 +223,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
       <section class="card">
         <h2>Excel</h2>
         <div class="field"><button class="btn ghost" id="awXlsx" style="width:100%">Excel herunterladen</button></div>
-        <p class="muted" style="margin:6px 0 0;font-size:13px">Die Datei hat drei Blätter: Einzelbuchungen (eine Zeile pro Buchung, mit ID für den Import), Summen je Monat, Person und Projekt sowie Leistungsphasen, falls welche gebucht sind. Es gelten die Filter der Auswertung: Zeitraum, Projekt und Person. Nicht abrechenbare Buchungen sind nur drin, wenn der Haken „Auch nicht abrechenbare Einträge zeigen“ gesetzt ist. Mit eingetragenem Stundensatz kommt die Spalte Betrag netto dazu.</p>
+        <p class="muted" style="margin:6px 0 0;font-size:13px">Drei Blätter: Einzelbuchungen, Summen und Leistungsphasen. Es gelten die Filter der Auswertung.</p>
         <div class="field"><label for="impFile">Excel-Import (Datei im Format „Excel herunterladen“)</label><input id="impFile" type="file" accept=".xlsx"></div>
         <div id="impPreview"></div>
         <details style="margin-top:14px"><summary class="muted" style="cursor:pointer;font-size:13px">Backup</summary>
@@ -275,7 +275,7 @@ const F = { projLP: 'HOAIAbrechnung', projKat: 'Kategorie', projArch: 'Archivier
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const SCOPES = ['Sites.ReadWrite.All'];
 const COLORS = ['#0f766e','#b45309','#7c3aed','#be123c','#1d4ed8','#4d7c0f','#a16207','#0e7490'];
-const PALETTE = ['#0f766e','#b45309','#7c3aed','#be123c','#1d4ed8','#4d7c0f','#a16207','#0e7490','#dc2626','#ea580c','#ca8a04','#16a34a','#db2777','#9333ea','#0284c7','#475569'];
+const PALETTE = ['#dc2626','#ea580c','#ca8a04','#4d7c0f','#16a34a','#0f766e','#0284c7','#1d4ed8','#7c3aed','#db2777','#be123c','#b45309','#65a30d','#0891b2','#9333ea','#475569'];
 let newColor = null;
 const swatchHtml = (cur, act) => PALETTE.map(c => `<button class="swatch${cur === c ? ' on' : ''}" style="background:${c}" data-act="${act}" data-c="${c}" aria-label="Farbe wählen"></button>`).join('');
 const RUNK = 'zeit-sp-lauf';
@@ -473,11 +473,15 @@ function saveManual(){
   flash('Wird eingetragen …');
 }
 
-function armDelete(btn, fn){
-  if (btn.dataset.armed) { fn(); return; }
-  const orig = btn.innerHTML;
-  btn.dataset.armed = '1'; btn.classList.add('armed'); btn.textContent = 'Sicher?';
-  setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.classList.remove('armed'); btn.innerHTML = orig; } }, 3000);
+// Bestätigung mit Ja/Nein an derselben Stelle, statt zweimal klicken
+function armDelete(btn, fn, question = 'Löschen?'){
+  const wrap = document.createElement('span');
+  wrap.style.cssText = 'display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap';
+  wrap.innerHTML = `<span style="color:var(--ink);font-size:14px">${question}</span><button class="btn" style="padding:6px 14px">Ja</button><button class="btn ghost" style="padding:6px 14px">Nein</button>`;
+  const [yes, no] = wrap.querySelectorAll('button');
+  yes.onclick = e => { e.stopPropagation(); fn(); };
+  no.onclick = e => { e.stopPropagation(); wrap.replaceWith(btn); };
+  btn.replaceWith(wrap);
 }
 
 // ===== Auswertung =====
@@ -525,14 +529,13 @@ function renderProjects(){
         <label id="plprow-${esc(p.id)}" style="display:${INTERNAL_KATS.includes(draftKat ?? p.kat) ? 'none' : 'flex'};align-items:center;gap:10px;margin-top:12px;color:var(--ink)"><input id="plp-${esc(p.id)}" type="checkbox" ${(draftLP ?? p.lp) ? 'checked' : ''}> Abrechnung nach Leistungsphasen</label>
         <label style="margin-top:12px">Kategorie</label>
         <select id="pkat-${esc(p.id)}">${katOptions(draftKat ?? p.kat)}</select>
-        <label style="display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--ink)"><input id="parch-${esc(p.id)}" type="checkbox" ${(draftArch ?? p.arch) ? 'checked' : ''}> Archiviert (nicht mehr für Buchungen und Timer wählbar)</label>
         <label style="margin-top:12px">Farbe</label>
         <div class="swatches">${sw}</div>
         <div class="row" style="margin-top:14px">
           <button class="btn" data-act="psave" data-id="${esc(p.id)}">Speichern</button>
           <button class="btn ghost" data-act="pcancel">Abbrechen</button>
         </div>
-        <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="ibtn del" data-act="pdel" data-id="${esc(p.id)}" aria-label="Projekt löschen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="ibtn" data-act="parch" data-id="${esc(p.id)}" title="${p.arch ? 'Wieder herstellen' : 'Archivieren'}" aria-label="${p.arch ? 'Wieder herstellen' : 'Archivieren'}"><svg class="i" viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8M9 12h6"/></svg></button><button class="ibtn del" data-act="pdel" data-id="${esc(p.id)}" aria-label="Projekt löschen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
       </div>`;
     }
     const on = run && run.pid === p.id;
@@ -1016,17 +1019,17 @@ document.addEventListener('click', e => {
   else if (a === 'olderEntries') { showAllEntries = !showAllEntries; renderEntries(); }
   else if (a === 'ncolor') { newColor = b.dataset.c; renderNewSwatches(); }
   else if (a === 'pcancel') { editingProject = null; renderProjects(); }
-  else if (a === 'pcolor') { draftName = $('pe-' + editingProject)?.value ?? draftName; draftCust = $('pc-' + editingProject)?.value ?? draftCust; draftLP = $('plp-' + editingProject)?.checked ?? draftLP; draftKat = $('pkat-' + editingProject)?.value ?? draftKat; draftArch = $('parch-' + editingProject)?.checked ?? draftArch; draftColor = b.dataset.c; renderProjects(); }
+  else if (a === 'pcolor') { draftName = $('pe-' + editingProject)?.value ?? draftName; draftCust = $('pc-' + editingProject)?.value ?? draftCust; draftLP = $('plp-' + editingProject)?.checked ?? draftLP; draftKat = $('pkat-' + editingProject)?.value ?? draftKat; draftColor = b.dataset.c; renderProjects(); }
   else if (a === 'psave') {
     const p = projects.find(x => x.id === id); if (!p) return;
     const nm = ($('pe-' + id)?.value || '').trim();
     if (!nm) return flash('Projektname eingeben.');
     const fields = { Title: nm, Kunde: ($('pc-' + id)?.value || '').trim(), [F.projLP]: !INTERNAL_KATS.includes($('pkat-' + id)?.value) && !!$('plp-' + id)?.checked, [F.projKat]: $('pkat-' + id)?.value || null };
     if (draftColor) fields.Farbe = draftColor;
-    fields[F.projArch] = !!$('parch-' + id)?.checked;
     editingProject = null; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null;
     updProject(p, fields);
   }
+  else if (a === 'parch') { const p = projects.find(x => x.id === id); if (p) armDelete(b, () => { editingProject = null; updProject(p, { [F.projArch]: !p.arch }); }, p.arch ? 'Wieder herstellen?' : 'Archivieren?'); }
   else if (a === 'pdel') armDelete(b, () => { const p = projects.find(x => x.id === id); editingProject = null; if (p) delProject(p); });
   else if (a === 'dele') { const en = entries.find(x => x.gid === gid); if (en) armDelete(b, () => delEntry(en)); }
   else if (a === 'edit') { editing = entries.find(x => x.gid === gid)?.id || null; renderEntries(); }
