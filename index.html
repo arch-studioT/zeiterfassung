@@ -60,6 +60,12 @@ input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);b
 input[type=checkbox]{width:auto;padding:0;appearance:auto}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
 .field{margin-top:12px}
+.bud-row .field{margin-top:0}
+.bud-row label{color:var(--ink)}
+.fold{margin-top:12px}
+.fold summary{cursor:pointer;list-style:none;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600}
+.fold summary::-webkit-details-marker{display:none}
+.fold[open] summary{margin-bottom:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row{display:flex;gap:8px;align-items:center}
 .grow{flex:1;min-width:0}
@@ -184,10 +190,11 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
             <input id="newProj" placeholder="Projekt *, z. B. Radiologische Praxis">
           </div>
           <div class="field" style="margin-top:10px"><label for="newKat">Kategorie *</label><select id="newKat"><option value="">– keine –</option><option>Honorar-Projekt</option><option>Akquise/Wettbewerb</option><option>Büro-Intern</option></select></div>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px"><div class="field"><label for="nhon">Honorar netto (€)</label><input id="nhon" type="number" inputmode="decimal" min="0" step="100" placeholder="optional"></div><div class="field"><label for="nsatz">Stundensatz netto</label><select id="nsatz"><option value="">– keiner –</option><option value="60">60 €/h</option><option value="65">65 €/h</option><option value="70">70 €/h</option><option value="75">75 €/h</option><option value="80">80 €/h</option><option value="85">85 €/h</option><option value="90">90 €/h</option><option value="95">95 €/h</option><option value="100">100 €/h</option><option value="105">105 €/h</option><option value="110">110 €/h</option><option value="115">115 €/h</option><option value="120">120 €/h</option></select></div><div class="field"><label for="newBudget">Stundenbudget (h)</label><input id="newBudget" type="number" inputmode="decimal" min="0" step="0.5" placeholder="optional"></div></div>
-          <p class="muted" style="margin:4px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus.</p>
-          <div id="newLPSel" style="margin-top:10px"><div style="margin-top:0"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:flex;flex-wrap:wrap;gap:6px 12px"><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP1" checked> LP1</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP2" checked> LP2</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP3" checked> LP3</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP4" checked> LP4</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP5" checked> LP5</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP6" checked> LP6</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP7" checked> LP7</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP8" checked> LP8</label><label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="nlps-LP9" checked> LP9</label></div></div></div>
-          <label id="newLPRow" style="display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--ink)"><input id="newLP" type="checkbox"> Abrechnung nach Leistungsphasen</label>
+          <details class="fold"><summary>Honorar, Stundensatz, Stundenbudget</summary><div class="bud-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px"><div class="field"><label for="nhon">Honorar (€)</label><input id="nhon" type="number" inputmode="decimal" min="0" step="100"></div><div class="field"><label for="nsatz">Stundensatz (€/h)</label><input id="nsatz" type="number" inputmode="decimal" min="0" step="1"></div><div class="field"><label for="newBudget">Stundenbudget (h)</label><input id="newBudget" type="number" inputmode="decimal" min="0" step="0.5"></div></div>
+          <p class="muted" style="margin:6px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus.</p>
+          <label id="newLPRow" style="display:flex;align-items:center;gap:10px;margin-top:8px;color:var(--ink)"><input id="newLP" type="checkbox"> Abrechnung nach Leistungsphasen</label>
+          <div id="newLPSel" style="display:none;margin-top:8px"><div style="margin-top:0"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px 2px"><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP1" checked> 1</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP2" checked> 2</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP3" checked> 3</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP4" checked> 4</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP5" checked> 5</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP6" checked> 6</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP7" checked> 7</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP8" checked> 8</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP9" checked> 9</label></div></div></div>
+          </details>
           <label style="display:block;margin-top:10px">Farbe</label><div class="swatches" id="newSwatches" style="margin-top:6px"></div>
           <button class="btn" id="addProj" style="width:100%;margin-top:10px">Projekt anlegen</button>
         </div>
@@ -577,30 +584,38 @@ function parseSel(v){ return v ? String(v).split(',').map(s => s.trim()).filter(
 function readSel(prefix){ return LPS.filter(k => $(prefix + k)?.checked); }
 function selRowHtml(prefix, sel){
   const S = sel && sel.length ? sel : LPS;
-  return '<div style="margin-top:12px"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:flex;flex-wrap:wrap;gap:6px 12px">' +
-    LPS.map(k => '<label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="' + prefix + k + '"' + (S.includes(k) ? ' checked' : '') + '> ' + k + '</label>').join('') + '</div></div>';
+  return '<div style="margin-top:12px"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px 2px">' +
+    LPS.map(k => '<label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="' + prefix + k + '"' + (S.includes(k) ? ' checked' : '') + '> ' + k.slice(2) + '</label>').join('') + '</div></div>';
 }
 function lpBudgetHtml(budgetH, lpMin, sel){
   const S = sel && sel.length ? sel : LPS;
   const sumSel = S.reduce((s, k) => s + HOAI_LP_SHARE[LPS.indexOf(k)], 0) || 100;
+  budgetH = budgetH || 0;
   const rows = S.map(k => {
     const share = HOAI_LP_SHARE[LPS.indexOf(k)], bm = budgetH * 60 * share / sumSel, used = lpMin[k] || 0;
     const pct = bm ? used / bm * 100 : 0;
-    const col = pct > 100 ? '#ec4647' : pct >= 80 ? '#f2a600' : '#008a17';
-    return '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><span>' + k + ' · ' + share + ' %</span><b>' + hm(used) + ' von ' + hm(bm) + ' h</b></div>' +
+    const col = !budgetH ? '#c4cac7' : pct > 100 ? '#ec4647' : pct >= 80 ? '#f2a600' : '#008a17';
+    return '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><span>' + k + ' · ' + share + ' %</span><b>' + (budgetH ? hm(used) + ' von ' + hm(bm) + ' h' : hm(used) + ' h gebucht') + '</b></div>' +
       '<div class="bar" style="height:8px"><i style="width:' + Math.min(pct, 100).toFixed(0) + '%;background:' + col + '"></i></div></div>';
   }).join('');
-  return '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Budget je Leistungsphase</div>' + rows;
+  return '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Budget je Leistungsphase' + (budgetH ? '' : ' (noch kein Budget eingetragen)') + '</div>' + rows;
 }
 function numOrNull(v){ return (v != null && v !== '') ? Number(v) : null; }
 const SATZ_OPTIONS = [60,65,70,75,80,85,90,95,100,105,110,115,120];
 function satzOptions(sel){ return '<option value="">– keiner –</option>' + SATZ_OPTIONS.map(v => '<option value="' + v + '"' + (String(sel) === String(v) ? ' selected' : '') + '>' + v + ' €/h</option>').join(''); }
-function budgetRowHtml(hId, sId, bId, v){
-  return '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px">' +
-    '<div class="field"><label for="' + hId + '">Honorar netto (€)</label><input id="' + hId + '" type="number" inputmode="decimal" min="0" step="100" placeholder="optional" value="' + esc(String(v.hon ?? '')) + '"></div>' +
-    '<div class="field"><label for="' + sId + '">Stundensatz netto</label><select id="' + sId + '">' + satzOptions(v.satz ?? '') + '</select></div>' +
-    '<div class="field"><label for="' + bId + '">Stundenbudget (h)</label><input id="' + bId + '" type="number" inputmode="decimal" min="0" step="0.5" placeholder="optional" value="' + esc(String(v.bud ?? '')) + '"></div></div>' +
-    '<p class="muted" style="margin:4px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus.</p>';
+function budgetRowHtml(hId, sId, bId, v, lpHtml){
+  return '<details class="fold"><summary>Honorar, Stundensatz, Stundenbudget</summary>' +
+    '<div class="bud-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px">' +
+    '<div class="field"><label for="' + hId + '">Honorar (€)</label><input id="' + hId + '" type="number" inputmode="decimal" min="0" step="100" value="' + esc(String(v.hon ?? '')) + '"></div>' +
+    '<div class="field"><label for="' + sId + '">Stundensatz (€/h)</label><input id="' + sId + '" type="number" inputmode="decimal" min="0" step="1" value="' + esc(String(v.satz ?? '')) + '"></div>' +
+    '<div class="field"><label for="' + bId + '">Stundenbudget (h)</label><input id="' + bId + '" type="number" inputmode="decimal" min="0" step="0.5" value="' + esc(String(v.bud ?? '')) + '"></div></div>' +
+    (lpHtml || '') +
+    '<p class="muted" style="margin:6px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus.</p></details>';
+}
+function lpBlockHtml(p, kat, on, dr){
+  const id = esc(p.id), internal = INTERNAL_KATS.includes(kat ?? p.kat), lpOn = !!(on ?? p.lp);
+  return '<label id="plprow-' + id + '" style="display:' + (internal ? 'none' : 'flex') + ';align-items:center;gap:10px;margin-top:8px;color:var(--ink)"><input id="plp-' + id + '" type="checkbox"' + (lpOn ? ' checked' : '') + '> Abrechnung nach Leistungsphasen</label>' +
+    '<div id="plsel-' + id + '" style="display:' + (!internal && lpOn ? 'block' : 'none') + ';margin-top:8px">' + selRowHtml('pl-' + id + '-', (dr && dr.sel) || p.lpSel) + '</div>';
 }
 function budgetFromRow(hId, sId, bId, sel){
   const hon = budgetOf($(hId)?.value), satz = Number($(sId)?.value) || null;
@@ -612,7 +627,8 @@ function budgetFromRow(hId, sId, bId, sel){
 function budgetOf(v){ const b = parseFloat(String(v ?? '').replace(',', '.')); return b > 0 ? b : null; }
 function budgetHtml(pid, total){
   const p = projects.find(x => x.id === pid);
-  if (!p || !p.budget) return '';
+  if (!p) return '';
+  if (!p.budget) return '<div style="margin:0 0 12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:13px;color:var(--muted)">Noch kein Budget eingetragen. Im Projekt Honorar und Stundensatz ergänzen.</div>';
   const bm = p.budget * 60, pct = bm ? total / bm * 100 : 0, rest = bm - total;
   const col = pct > 100 ? '#ec4647' : pct >= 80 ? '#f2a600' : '#008a17';
   return '<div style="margin:0 0 12px"><div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><span>Budget ' + hm(bm) + ' h</span><b>' + (rest >= 0 ? 'noch ' + hm(rest) + ' h' : hm(-rest) + ' h drüber') + '</b></div>' +
@@ -641,7 +657,7 @@ function renderBP(){
   const lpMax = lpOrder.reduce((m, k) => Math.max(m, lpMin[k]), 0);
   $('bpOut').innerHTML += '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Leistungsphasen</div>' +
     (lpOrder.length ? lpOrder.map(k => barRow(k, lpMin[k], lpMax, 'var(--accent)')).join('') : '<p class="muted" style="margin:8px 0 0">Noch keine Buchungen.</p>');
-  { const pjB = projects.find(x => x.id === pid); if (pjB && pjB.budget) $('bpOut').innerHTML += lpBudgetHtml(pjB.budget, lpMin, pjB.lpSel); }
+  { const pjB = projects.find(x => x.id === pid); $('bpOut').innerHTML += lpBudgetHtml(pjB ? pjB.budget : null, lpMin, pjB ? pjB.lpSel : null); }
 }
 $('bpProj')?.addEventListener('change', renderBP);
 function renderMine(){
@@ -697,8 +713,10 @@ function pieSvg(slices, tot){
     paths += '<path d="' + d + '" style="fill:' + s.color + '"><title>' + esc(s.label) + ': ' + hm(s.min) + ' h</title></path>';
     a0 = a1;
   });
-  return '<svg viewBox="0 0 110 110" width="110" height="110" role="img" aria-label="Kreisdiagramm produktiv und nicht produktiv" style="flex:none">' + paths + '</svg>';
+  return '<svg viewBox="0 0 110 110" width="110" height="110" role="img" aria-label="Kreisdiagramm abrechenbar und nicht abrechenbar" style="flex:none">' + paths + '</svg>';
 }
+let mineYearAll = false;
+function setMineYear(all){ mineYearAll = !!all; renderMine(); }
 function renderMineCharts(mine, ym, yy){
   const sub = t => '<div style="font-size:13px;font-weight:600;margin:14px 0 2px">' + t + '</div>';
   const mm = mine.filter(e => e.date.startsWith(ym));
@@ -722,17 +740,17 @@ function renderMineCharts(mine, ym, yy){
   let svg = '';
   for (let mins = 120; mins <= cmax; mins += 120) {
     const y = yOf(mins).toFixed(1);
-    svg += '<line x1="' + X0 + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="var(--border-strong)" stroke-width="0.5" opacity="0.3"/>' +
-      '<text x="0" y="' + (+y + 4) + '" font-size="11" fill="var(--muted)">' + (mins / 60) + ' h</text>';
+    svg += '<line x1="' + X0 + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="#c4cac7" stroke-width="0.6" opacity="0.9"/>' +
+      '<text x="0" y="' + (+y + 4) + '" font-size="11" fill="#6b7370">' + (mins / 60) + ' h</text>';
   }
-  svg += '<line x1="' + X0 + '" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="var(--border-strong)" stroke-width="1"/>';
+  svg += '<line x1="' + X0 + '" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="#c4cac7" stroke-width="1"/>';
   for (let d = 1; d <= days; d++) {
     const i = d - 1, x0 = X0 + i * slot, cx = x0 + slot / 2;
     const ds = ym + '-' + String(d).padStart(2, '0');
     const fut = ds > today;
     const op = fut ? 0.35 : 1;
     const idx = (new Date(Y, M - 1, d).getDay() + 6) % 7;
-    if (idx === 0 && d > 1) svg += '<line x1="' + x0.toFixed(1) + '" x2="' + x0.toFixed(1) + '" y1="14" y2="' + (base + 17) + '" stroke="var(--border)" stroke-width="1"/>';
+    if (idx === 0 && d > 1) svg += '<line x1="' + x0.toFixed(1) + '" x2="' + x0.toFixed(1) + '" y1="14" y2="' + (base + 17) + '" stroke="#dfe3e0" stroke-width="1"/>';
     let acc = 0;
     const parts = byDay[d] || {};
     Object.keys(parts).forEach(k => {
@@ -741,16 +759,16 @@ function renderMineCharts(mine, ym, yy){
       svg += '<rect x="' + (x0 + 1).toFixed(1) + '" y="' + yTop.toFixed(1) + '" width="' + (slot - 2).toFixed(1) + '" height="' + (yBot - yTop).toFixed(1) + '" rx="2" fill="' + colorFor(k) + '" opacity="' + op + '"><title>' + d + '.: ' + hm(min) + ' h</title></rect>';
       acc += min;
     });
-    if (!hol.has(ds)) svg += '<text x="' + cx.toFixed(1) + '" y="' + (base + 14) + '" text-anchor="middle" font-size="11" fill="var(--muted)" opacity="' + op + '">' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][idx].slice(0, 1) + '</text>';
-    if (idx === 0 || d === 1) svg += '<text x="' + (x0 + 1).toFixed(1) + '" y="11" font-size="11" fill="var(--muted)" opacity="' + op + '">' + isoWeek(ds).split('KW ')[1] + '</text>';
+    if (!hol.has(ds)) svg += '<text x="' + cx.toFixed(1) + '" y="' + (base + 14) + '" text-anchor="middle" font-size="11" fill="#6b7370" opacity="' + op + '">' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][idx].slice(0, 1) + '</text>';
+    if (idx === 0 || d === 1) svg += '<text x="' + (x0 + 1).toFixed(1) + '" y="11" font-size="11" fill="#6b7370" opacity="' + op + '">' + isoWeek(ds).split('KW ')[1] + '</text>';
     const holName = hol.get(ds);
     if (holName) {
       svg += '<rect x="' + (x0 + 1).toFixed(1) + '" y="' + (base + 3) + '" width="' + (slot - 2).toFixed(1) + '" height="34" rx="3" fill="var(--accent)" opacity="0.14"/>' +
         '<text x="' + cx.toFixed(1) + '" y="' + (base + 14) + '" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][idx].slice(0, 1) + '</text>' +
                 '<rect x="' + (x0 + 1).toFixed(1) + '" y="' + (base + 3) + '" width="' + (slot - 2).toFixed(1) + '" height="34" fill="transparent" style="cursor:pointer" onclick="document.getElementById(\'holInfo\').textContent=\'' + holName + ' (' + d + '. ' + MONATE[M - 1] + ')\'"><title>' + holName + '</title></rect>';
-    } else if (idx === 0 || d === 1) svg += '<text x="' + cx.toFixed(1) + '" y="' + (base + 30) + '" text-anchor="middle" font-size="11" fill="var(--muted)" opacity="' + op + '">' + d + '.' + M + '.</text>';
+    } else if (idx === 0 || d === 1) svg += '<text x="' + cx.toFixed(1) + '" y="' + (base + 30) + '" text-anchor="middle" font-size="11" fill="#6b7370" opacity="' + op + '">' + d + '.' + M + '.</text>';
   }
-  const legend = used.map(k => '<span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:' + colorFor(k) + '"></i>' + esc(k === 'np' ? 'nicht produktiv' : projName(k)) + '</span>').join('');
+  const legend = used.map(k => '<span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:' + colorFor(k) + '"></i>' + esc(k === 'np' ? 'nicht abrechenbare Leistung' : projName(k)) + '</span>').join('');
   let html = sub('Stunden pro Tag, ' + MONATE[M - 1] + ' ' + Y) +
     (mm.length ? '<svg viewBox="0 0 ' + W + ' 188" width="100%" role="img" aria-label="Stunden pro Tag im Monat, nach Projekt gestapelt">' + svg + '</svg>' +
       '<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--text-secondary);margin-top:6px">' + legend + '</div><div id="holInfo" style="font-size:12px;color:var(--text-secondary);min-height:16px;margin-top:4px">Feiertage antippen für den Namen</div>' : '<p class="muted" style="margin:0">Keine Buchungen in diesem Monat.</p>');
@@ -759,16 +777,36 @@ function renderMineCharts(mine, ym, yy){
   mm.filter(e => e.billable).forEach(e => { bill[e.projectId] = (bill[e.projectId] || 0) + e.minutes; });
   const nonb = mm.filter(e => !e.billable).reduce((s, e) => s + e.minutes, 0);
   const slices = Object.keys(bill).map(id => ({ label: projName(id), min: bill[id], color: projColor(id) }));
-  if (nonb) slices.push({ label: 'nicht produktiv', min: nonb, color: '#b3b3b3' });
+  if (nonb) slices.push({ label: 'nicht abrechenbare Leistung', min: nonb, color: '#b3b3b3' });
   const tot3 = slices.reduce((s, x) => s + x.min, 0);
   if (tot3) {
     let acc = 0;
-    html += sub('Produktiv und nicht produktiv, dieser Monat') +
+    html += sub('Abrechenbare und nicht abrechenbare Leistung, ' + MONATE[M - 1] + ' ' + Y) +
       '<div style="display:flex;gap:14px;align-items:center;margin:8px 0">' + pieSvg(slices, tot3) +
       '<div style="font-size:13px;flex:1">' + slices.map(x => '<div style="display:flex;align-items:center;gap:6px;margin:4px 0"><i style="width:10px;height:10px;border-radius:2px;background:' + x.color + ';flex:none"></i><span style="flex:1">' + esc(x.label) + '</span><b>' + hm(x.min) + ' h</b></div>').join('') + '</div></div>';
   } else {
-    html += sub('Produktiv und nicht produktiv, dieser Monat') + '<p class="muted" style="margin:0">Keine Buchungen in diesem Monat.</p>';
+    html += sub('Abrechenbare und nicht abrechenbare Leistung, ' + MONATE[M - 1] + ' ' + Y) + '<p class="muted" style="margin:0">Keine Buchungen in diesem Monat.</p>';
   }
+  // 3. Jahres-Kreisdiagramm mit Umschalter Jahr / Gesamt
+  const yrMm = mineYearAll ? mine : mine.filter(e => e.date.startsWith(yy));
+  const yb = {};
+  yrMm.filter(e => e.billable).forEach(e => { yb[e.projectId] = (yb[e.projectId] || 0) + e.minutes; });
+  const yn = yrMm.filter(e => !e.billable).reduce((s, e) => s + e.minutes, 0);
+  const yslices = Object.keys(yb).map(id => ({ label: projName(id), min: yb[id], color: projColor(id) }));
+  if (yn) yslices.push({ label: 'nicht abrechenbare Leistung', min: yn, color: '#b3b3b3' });
+  const ytot = yslices.reduce((s, x) => s + x.min, 0);
+  const pill = (on, lab, val) => '<button onclick="setMineYear(' + val + ')" style="font-size:12px;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px solid ' + (on ? '#1b1f1e' : '#c4cac7') + ';background:' + (on ? '#1b1f1e' : 'transparent') + ';color:' + (on ? '#fff' : '#6b7370') + '">' + lab + '</button>';
+  html += '<div style="margin-top:22px;padding-top:12px;border-top:0.5px solid var(--border)">' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
+    '<div style="font-size:22px;font-weight:700">' + (mineYearAll ? 'Gesamtabrechnung' : esc(yy)) + '</div>' +
+    '<div style="display:flex;gap:4px">' + pill(!mineYearAll, esc(yy), 'false') + pill(mineYearAll, 'Gesamt', 'true') + '</div></div>';
+  if (ytot) {
+    html += '<div style="display:flex;gap:14px;align-items:center;margin:8px 0">' + pieSvg(yslices, ytot) +
+      '<div style="font-size:13px;flex:1">' + yslices.map(x => '<div style="display:flex;align-items:center;gap:6px;margin:4px 0"><i style="width:10px;height:10px;border-radius:2px;background:' + x.color + ';flex:none"></i><span style="flex:1">' + esc(x.label) + '</span><b>' + hm(x.min) + ' h</b></div>').join('') + '</div></div>';
+  } else {
+    html += '<p class="muted" style="margin:8px 0 0">Keine Buchungen in diesem Zeitraum.</p>';
+  }
+  html += '</div>';
   $('myCharts').innerHTML = html;
 }
 function todayMinutes(who){
@@ -836,9 +874,7 @@ function renderProjects(){
         <input id="pc-${esc(p.id)}" value="${esc(draftCust ?? p.customer)}">
         <label style="margin-top:12px">Kategorie</label>
         <select id="pkat-${esc(p.id)}">${katOptions(draftKat ?? p.kat)}</select>
-        ${budgetRowHtml('ph-' + esc(p.id), 'ps-' + esc(p.id), 'pb-' + esc(p.id), draftRow || { hon: p.hon, satz: p.satz, bud: p.budget, sel: p.lpSel })}
-        <div id="plsel-${esc(p.id)}" style="display:${INTERNAL_KATS.includes(draftKat ?? p.kat) ? 'none' : 'block'}">${selRowHtml('pl-' + esc(p.id) + '-', (draftRow && draftRow.sel) || p.lpSel)}</div>
-        <label id="plprow-${esc(p.id)}" style="display:${INTERNAL_KATS.includes(draftKat ?? p.kat) ? 'none' : 'flex'};align-items:center;gap:10px;margin-top:12px;color:var(--ink)"><input id="plp-${esc(p.id)}" type="checkbox" ${(draftLP ?? p.lp) ? 'checked' : ''}> Abrechnung nach Leistungsphasen</label>
+        ${budgetRowHtml('ph-' + esc(p.id), 'ps-' + esc(p.id), 'pb-' + esc(p.id), draftRow || { hon: p.hon, satz: p.satz, bud: p.budget, sel: p.lpSel }, lpBlockHtml(p, draftKat, draftLP, draftRow))}
         <label style="margin-top:12px">Farbe</label>
         <div class="swatches">${sw}</div>
         <div class="row" style="margin-top:14px">
@@ -1421,8 +1457,10 @@ $('impFile').onchange = async e => {
 // ===== Klicks =====
 document.addEventListener('change', e => {
   const id = e.target && e.target.id || '';
-  if (id === 'newKat') { const r = $('newLPRow'); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'flex'; const s = $('newLPSel'); if (s) s.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'block'; }
-  if (id.startsWith('pkat-')) { const pid = id.slice(5); const r = $('plprow-' + pid); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'flex'; }
+  if (id === 'newKat') { const r = $('newLPRow'); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'flex'; const s = $('newLPSel'); if (s) s.style.display = (!INTERNAL_KATS.includes(e.target.value) && $('newLP')?.checked) ? 'block' : 'none'; }
+  if (id.startsWith('pkat-')) { const pid = id.slice(5); const r = $('plprow-' + pid); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'flex'; const s = $('plsel-' + pid); if (s) s.style.display = (!INTERNAL_KATS.includes(e.target.value) && $('plp-' + pid)?.checked) ? 'block' : 'none'; }
+  if (id.startsWith('plp-')) { const pid = id.slice(4); const s = $('plsel-' + pid); if (s) s.style.display = e.target.checked ? 'block' : 'none'; }
+  if (id === 'newLP') { const s = $('newLPSel'); if (s) s.style.display = e.target.checked ? 'block' : 'none'; }
   if (id.startsWith('ep-') || id.startsWith('elp-')) {
     const gid = id.replace(/^(ep|elp)-/, '');
     const pid = $('ep-' + gid)?.value, lpv = $('elp-' + gid)?.value || '';
@@ -1477,7 +1515,7 @@ const renderNewSwatches = () => { $('newSwatches').innerHTML = swatchHtml(newCol
 $('toggleSearch').onclick = () => { const i = $('projSearch'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; if (open) i.focus(); else { i.value = ''; projQuery = ''; renderProjects(); } };
 $('projSearch').oninput = e => { projQuery = e.target.value; renderProjects(); };
 $('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; $('newChev').style.transform = open ? 'rotate(180deg)' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
-$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); const sel = readSel('nlps-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.'); const br = budgetFromRow('nhon', 'nsatz', 'newBudget', sel); addProject(n, $('newCust').value.trim(), !INTERNAL_KATS.includes($('newKat').value) && $('newLP').checked, $('newKat').value, newColor, br.bud, br.hon, br.satz, sel.length === LPS.length ? null : sel.join(',')); newColor = null; $('newProj').value = ''; $('newBudget').value = ''; $('nhon').value = ''; $('nsatz').value = ''; LPS.forEach(k => { const c = $('nlps-' + k); if (c) c.checked = true; }); $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; $('newRow').style.display = 'none'; };
+$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); const sel = readSel('nlps-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.'); const br = budgetFromRow('nhon', 'nsatz', 'newBudget', sel); addProject(n, $('newCust').value.trim(), !INTERNAL_KATS.includes($('newKat').value) && $('newLP').checked, $('newKat').value, newColor, br.bud, br.hon, br.satz, sel.length === LPS.length ? null : sel.join(',')); newColor = null; $('newProj').value = ''; $('newBudget').value = ''; $('nhon').value = ''; $('nsatz').value = ''; LPS.forEach(k => { const c = $('nlps-' + k); if (c) c.checked = true; }); if ($('newLPSel')) $('newLPSel').style.display = 'none'; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; $('newRow').style.display = 'none'; };
 $('stopBtn').onclick = stopTimer;
 $('stopSave').onclick = () => {
   if (!pendingStop) return;
