@@ -623,11 +623,31 @@ function ymdOf(dt){ return dt.getFullYear() + '-' + String(dt.getMonth() + 1).pa
 function holidaysBW(y){
   const E = easterSunday(y);
   const off = n => ymdOf(new Date(E.getFullYear(), E.getMonth(), E.getDate() + n));
-  return new Set([y + '-01-01', y + '-01-06', off(-2), off(1), y + '-05-01', off(39), off(50), off(60), y + '-10-03', y + '-11-01', y + '-12-25', y + '-12-26']);
+  return new Map([
+    [y + '-01-01', 'Neujahr'], [y + '-01-06', 'Heilige Drei Könige'], [off(-2), 'Karfreitag'], [off(1), 'Ostermontag'],
+    [y + '-05-01', 'Tag der Arbeit'], [off(39), 'Christi Himmelfahrt'], [off(50), 'Pfingstmontag'], [off(60), 'Fronleichnam'],
+    [y + '-10-03', 'Tag der Deutschen Einheit'], [y + '-11-01', 'Allerheiligen'], [y + '-12-25', '1. Weihnachtsfeiertag'], [y + '-12-26', '2. Weihnachtsfeiertag']
+  ]);
+}
+function pieSvg(slices, tot){
+  const cx = 55, cy = 55, r = 52;
+  let a0 = -Math.PI / 2, paths = '';
+  slices.forEach(s => {
+    if (!s.min) return;
+    const full = s.min >= tot;
+    const a1 = a0 + s.min / tot * 2 * Math.PI;
+    const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+    const d = full ? 'M' + cx + ',' + (cy - r) + ' A' + r + ',' + r + ' 0 1 1 ' + cx + ',' + (cy + r) + ' A' + r + ',' + r + ' 0 1 1 ' + cx + ',' + (cy - r) + ' Z'
+      : 'M' + cx + ',' + cy + ' L' + x0.toFixed(2) + ',' + y0.toFixed(2) + ' A' + r + ',' + r + ' 0 ' + ((a1 - a0) > Math.PI ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ',' + y1.toFixed(2) + ' Z';
+    paths += '<path d="' + d + '" style="fill:' + s.color + '"><title>' + esc(s.label) + ': ' + hm(s.min) + ' h</title></path>';
+    a0 = a1;
+  });
+  return '<svg viewBox="0 0 110 110" width="110" height="110" role="img" aria-label="Kreisdiagramm produktiv und nicht produktiv" style="flex:none">' + paths + '</svg>';
 }
 function renderMineCharts(mine, ym, yy){
   const sub = t => '<div style="font-size:13px;font-weight:600;margin:14px 0 2px">' + t + '</div>';
   const mm = mine.filter(e => e.date.startsWith(ym));
+  const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   const [Y, M] = ym.split('-').map(Number);
   const days = new Date(Y, M, 0).getDate();
   const today = todayStr();
@@ -638,7 +658,7 @@ function renderMineCharts(mine, ym, yy){
   mm.forEach(e => { const d = +e.date.slice(8, 10); const k = e.billable ? e.projectId : 'np'; byDay[d] = byDay[d] || {}; byDay[d][k] = (byDay[d][k] || 0) + e.minutes; });
   const totals = Object.values(byDay).map(o => Object.values(o).reduce((a, b) => a + b, 0));
   const cmax = Math.max(120, ...totals);
-  const W = 360, X0 = 30, base = 130, top = 10;
+  const W = 360, X0 = 30, base = 146, top = 26;
   const slot = (W - X0) / days;
   const yOf = min => base - min / cmax * (base - top);
   const used = [];
@@ -647,7 +667,7 @@ function renderMineCharts(mine, ym, yy){
   let svg = '';
   for (let mins = 120; mins <= cmax; mins += 120) {
     const y = yOf(mins).toFixed(1);
-    svg += '<line x1="' + X0 + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="var(--border)" stroke-width="1"/>' +
+    svg += '<line x1="' + X0 + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="var(--border-strong)" stroke-width="0.5" opacity="0.3"/>' +
       '<text x="0" y="' + (+y + 4) + '" font-size="11" fill="var(--muted)">' + (mins / 60) + ' h</text>';
   }
   svg += '<line x1="' + X0 + '" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="var(--border-strong)" stroke-width="1"/>';
@@ -657,8 +677,7 @@ function renderMineCharts(mine, ym, yy){
     const fut = ds > today;
     const op = fut ? 0.35 : 1;
     const idx = (new Date(Y, M - 1, d).getDay() + 6) % 7;
-    if (hol.has(ds)) svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + (base + 42) + '" r="3" fill="var(--accent)" opacity="' + op + '"/>';
-    if (idx === 0 && d > 1) svg += '<line x1="' + x0.toFixed(1) + '" x2="' + x0.toFixed(1) + '" y1="' + top + '" y2="' + (base + 17) + '" stroke="var(--border-strong)" stroke-width="1"/>';
+    if (idx === 0 && d > 1) svg += '<line x1="' + x0.toFixed(1) + '" x2="' + x0.toFixed(1) + '" y1="14" y2="' + (base + 17) + '" stroke="var(--border)" stroke-width="1"/>';
     let acc = 0;
     const parts = byDay[d] || {};
     Object.keys(parts).forEach(k => {
@@ -667,13 +686,20 @@ function renderMineCharts(mine, ym, yy){
       svg += '<rect x="' + (x0 + 1).toFixed(1) + '" y="' + yTop.toFixed(1) + '" width="' + (slot - 2).toFixed(1) + '" height="' + (yBot - yTop).toFixed(1) + '" rx="2" fill="' + colorFor(k) + '" opacity="' + op + '"><title>' + d + '.: ' + hm(min) + ' h</title></rect>';
       acc += min;
     });
-    svg += '<text x="' + cx.toFixed(1) + '" y="' + (base + 14) + '" text-anchor="middle" font-size="11" fill="var(--muted)" opacity="' + op + '">' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][idx].slice(0, 1) + '</text>';
-    if (idx === 0 || d === 1) svg += '<text x="' + cx.toFixed(1) + '" y="' + (base + 30) + '" text-anchor="middle" font-size="11" fill="var(--muted)" opacity="' + op + '">' + d + '</text>';
+    if (!hol.has(ds)) svg += '<text x="' + cx.toFixed(1) + '" y="' + (base + 14) + '" text-anchor="middle" font-size="11" fill="var(--muted)" opacity="' + op + '">' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][idx].slice(0, 1) + '</text>';
+    if (idx === 0 || d === 1) svg += '<text x="' + (x0 + 1).toFixed(1) + '" y="11" font-size="11" fill="var(--muted)" opacity="' + op + '">' + isoWeek(ds).split('KW ')[1] + '</text>';
+    const holName = hol.get(ds);
+    if (holName) {
+      svg += '<rect x="' + (x0 + 1).toFixed(1) + '" y="' + (base + 3) + '" width="' + (slot - 2).toFixed(1) + '" height="34" rx="3" fill="var(--accent)" opacity="0.14"/>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (base + 14) + '" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][idx].slice(0, 1) + '</text>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (base + 30) + '" text-anchor="middle" font-size="11" font-weight="600" fill="var(--accent)">' + d + '</text>' +
+        '<rect x="' + (x0 + 1).toFixed(1) + '" y="' + (base + 3) + '" width="' + (slot - 2).toFixed(1) + '" height="34" fill="transparent" style="cursor:pointer" onclick="document.getElementById(\'holInfo\').textContent=\'' + holName + ' (' + d + '. ' + MONATE[M - 1] + ')\'"><title>' + holName + '</title></rect>';
+    } else if (idx === 0 || d === 1) svg += '<text x="' + cx.toFixed(1) + '" y="' + (base + 30) + '" text-anchor="middle" font-size="11" fill="var(--muted)" opacity="' + op + '">' + d + '.' + M + '.</text>';
   }
   const legend = used.map(k => '<span style="display:flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:' + colorFor(k) + '"></i>' + esc(k === 'np' ? 'nicht produktiv' : projName(k)) + '</span>').join('');
-  let html = sub('Stunden pro Tag, ' + ym.slice(5) + '.' + ym.slice(0, 4)) +
-    (mm.length ? '<svg viewBox="0 0 ' + W + ' 180" width="100%" role="img" aria-label="Stunden pro Tag im Monat, nach Projekt gestapelt">' + svg + '</svg>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--text-secondary);margin-top:6px">' + legend + '<span>Punkt unter der Zahl: Feiertag</span></div>' : '<p class="muted" style="margin:0">Keine Buchungen in diesem Monat.</p>');
+  let html = sub('Stunden pro Tag, ' + MONATE[M - 1] + ' ' + Y) +
+    (mm.length ? '<svg viewBox="0 0 ' + W + ' 188" width="100%" role="img" aria-label="Stunden pro Tag im Monat, nach Projekt gestapelt">' + svg + '</svg>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--text-secondary);margin-top:6px">' + legend + '</div><div id="holInfo" style="font-size:12px;color:var(--text-secondary);min-height:16px;margin-top:4px">Feiertage antippen für den Namen</div>' : '<p class="muted" style="margin:0">Keine Buchungen in diesem Monat.</p>');
   // 2. billable share as pie, billable slices in project colours
   const bill = {};
   mm.filter(e => e.billable).forEach(e => { bill[e.projectId] = (bill[e.projectId] || 0) + e.minutes; });
@@ -683,9 +709,8 @@ function renderMineCharts(mine, ym, yy){
   const tot3 = slices.reduce((s, x) => s + x.min, 0);
   if (tot3) {
     let acc = 0;
-    const stops = slices.map(x => { const a = acc / tot3 * 100; acc += x.min; return x.color + ' ' + a.toFixed(2) + '% ' + (acc / tot3 * 100).toFixed(2) + '%'; }).join(', ');
     html += sub('Produktiv und nicht produktiv, dieser Monat') +
-      '<div style="display:flex;gap:14px;align-items:center;margin:8px 0"><div style="width:110px;height:110px;flex:none;border-radius:50%;background:conic-gradient(' + stops + ')"></div>' +
+      '<div style="display:flex;gap:14px;align-items:center;margin:8px 0">' + pieSvg(slices, tot3) +
       '<div style="font-size:13px;flex:1">' + slices.map(x => '<div style="display:flex;align-items:center;gap:6px;margin:4px 0"><i style="width:10px;height:10px;border-radius:2px;background:' + x.color + ';flex:none"></i><span style="flex:1">' + esc(x.label) + '</span><b>' + hm(x.min) + ' h</b></div>').join('') + '</div></div>';
   } else {
     html += sub('Produktiv und nicht produktiv, dieser Monat') + '<p class="muted" style="margin:0">Keine Buchungen in diesem Monat.</p>';
