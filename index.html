@@ -211,12 +211,18 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
           <div><label for="awMonth">Zeitraum</label><select id="awMonth"></select></div>
           <div><label for="awProj">Projekt</label><select id="awProj"></select></div>
         </div>
+        <div class="grid2 field" id="awRangeRow" style="display:none">
+          <div><label for="awFrom">Von</label><input id="awFrom" type="date"></div>
+          <div><label for="awTo">Bis</label><input id="awTo" type="date"></div>
+        </div>
         <div class="grid2 field">
           <div><label for="awPerson">Person</label><select id="awPerson"></select></div>
           <div><label for="awRate">Stundensatz netto in € (optional)</label><input id="awRate" inputmode="decimal" placeholder="z. B. 95"></div>
         </div>
         <div class="field" style="display:flex;align-items:center;gap:10px"><input id="awAll" type="checkbox"><label for="awAll" style="margin:0;color:var(--ink);font-size:15px">Auch nicht abrechenbare Einträge zeigen</label></div>
         <div class="field grid2"><button class="btn" id="awPrint">PDF intern</button><button class="btn ghost" id="awXlsx">Excel herunterladen</button></div>
+        <div class="field"><label for="impFile">Excel-Import (Datei im Format „Excel herunterladen“)</label><input id="impFile" type="file" accept=".xlsx"></div>
+        <div id="impPreview"></div>
         <div class="field"><button class="btn ghost" id="awNachweis" style="width:100%">Stundenabrechnung für Bauherrn (PDF)</button></div>
       </section>
       <section class="card">
@@ -563,6 +569,7 @@ function entryRow(e){
     </div></div>`;
 }
 
+let showAllEntries = false;
 function renderEntries(){
   const names = [...new Set(entries.map(e => e.by).filter(Boolean))].sort();
   $('fPerson').innerHTML = '<option value="">Alle Personen</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
@@ -572,12 +579,18 @@ function renderEntries(){
   const shown = entries.filter(e => (!filterPerson || e.by === filterPerson) && (!filterProject || e.projectId === filterProject));
   if (!shown.length) { $('entries').innerHTML = '<p class="muted">Noch keine Einträge.</p>'; return; }
   const sorted = shown.slice().sort((a, b) => b.date.localeCompare(a.date));
+  // Standard: nur die letzten 4 Wochen. Mit Filter oder Knopf werden alle gezeigt.
+  const cutoff = localD(new Date(Date.now() - 28 * 864e5));
+  const recent = (showAllEntries || filterPerson || filterProject) ? sorted : sorted.filter(e => e.date >= cutoff);
+  const older = sorted.length - recent.length;
   const groups = {}, order = [];
-  for (const e of sorted) { const k = isoWeek(e.date); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(e); }
-  $('entries').innerHTML = order.map(k => {
+  for (const e of recent) { const k = isoWeek(e.date); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(e); }
+  let html = order.map(k => {
     const list = groups[k]; const sum = list.reduce((s, e) => s + e.minutes, 0);
     return `<div class="week"><span>${esc(k)}</span><span>${hm(sum)} h</span></div>` + list.map(entryRow).join('');
   }).join('');
+  if (older > 0 && !filterPerson && !filterProject) html += `<button class="btn ghost" data-act="olderEntries" style="width:100%;margin-top:12px">${showAllEntries ? 'Nur letzte 4 Wochen zeigen' : 'Ältere Einträge anzeigen (' + older + ')'}</button>`;
+  $('entries').innerHTML = html;
 }
 
 function renderPerProj(){
@@ -624,8 +637,10 @@ function renderAwSelects(){
   const years = [...new Set(entries.map(e => String(e.date || '').slice(0, 4)).filter(Boolean))].sort().reverse();
   const optsY = years.map(y => `<option value="Y${y}">Jahr ${y}</option>`).join('');
   const optsM = months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('');
-  $('awMonth').innerHTML = (optsY + optsM) || '<option value="">Keine Einträge</option>';
-  const periods = [...years.map(y => 'Y' + y), ...months];
+  const quarters = [...new Set(months.map(m => m.slice(0, 4) + '-Q' + Math.ceil(+m.slice(5, 7) / 3)))].sort().reverse();
+  const optsQ = quarters.map(q => `<option value="${q}">${qLabel(q)}</option>`).join('');
+  $('awMonth').innerHTML = (optsY + optsQ + optsM + (entries.length ? '<option value="R">Eigener Zeitraum</option>' : '')) || '<option value="">Keine Einträge</option>';
+  const periods = [...years.map(y => 'Y' + y), ...quarters, ...months, 'R'];
   if (periods.includes(curM)) $('awMonth').value = curM;
   $('awProj').innerHTML = '<option value="">Alle Projekte</option>' + projects.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`).join('');
   if (projects.some(p => p.id === curP)) $('awProj').value = curP;
@@ -657,7 +672,8 @@ function renderAw(){
 }
 $('tabMain').onclick = () => showTab('main');
 $('tabAw').onclick = () => showTab('aw');
-['awMonth', 'awProj', 'awPerson', 'awAll'].forEach(id => $(id).addEventListener('change', renderAw));
+['awMonth', 'awProj', 'awPerson', 'awAll', 'awFrom', 'awTo'].forEach(id => $(id).addEventListener('change', renderAw));
+$('awMonth').addEventListener('change', () => { $('awRangeRow').style.display = $('awMonth').value === 'R' ? 'grid' : 'none'; });
 $('awRate').addEventListener('input', renderAw);
 function renderKatMain(){ const m = monthOf(todayStr()); renderKat(entries.filter(e => monthOf(e.date) === m), 'katMain'); }
 function renderKat(list, target = 'katMain'){
@@ -701,8 +717,22 @@ function lpHtml(list){
     <tbody>${mx.rows.map(r => `<tr><td>${esc(r.name)}</td>${cols.map((_, k) => `<td class="n">${r.cells[k] ? hm(r.cells[k]) : ''}</td>`).join('')}<td class="n">${hm(r.sum)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td><strong>Gesamt</strong></td>${cols.map((_, k) => `<td class="n">${mx.colTotals[k] ? hm(mx.colTotals[k]) : ''}</td>`).join('')}<td class="n"><strong>${hm(mx.total)}</strong></td></tr></tfoot></table>`;
 }
-function periodLabel(m){ if (!m) return 'alle Zeiträume'; return m.startsWith('Y') ? 'Jahr ' + m.slice(1) : monthLabel(m); }
-function inPeriod(e, m){ if (!m) return true; return m.startsWith('Y') ? String(e.date || '').slice(0, 4) === m.slice(1) : monthOf(e.date) === m; }
+function qLabel(q){ const [y, qq] = q.split('-Q'); return qq + '. Quartal ' + y; }
+function periodLabel(m){
+  if (!m) return 'alle Zeiträume';
+  if (m === 'R') { const f = $('awFrom').value, t = $('awTo').value; return (f || t) ? germanDate(f || '…') + ' – ' + germanDate(t || '…') : 'eigener Zeitraum'; }
+  if (m.startsWith('Y')) return 'Jahr ' + m.slice(1);
+  if (m.includes('-Q')) return qLabel(m);
+  return monthLabel(m);
+}
+function inPeriod(e, m){
+  if (!m) return true;
+  const d = String(e.date || '');
+  if (m === 'R') { const f = $('awFrom').value, t = $('awTo').value; return (!f || d >= f) && (!t || d <= t); }
+  if (m.startsWith('Y')) return d.slice(0, 4) === m.slice(1);
+  if (m.includes('-Q')) { const [y, qq] = m.split('-Q'); return d.slice(0, 4) === y && Math.ceil(+d.slice(5, 7) / 3) === +qq; }
+  return monthOf(d) === m;
+}
 function awSelection(){
   const m = $('awMonth').value, p = $('awProj').value, n = $('awPerson').value, all = $('awAll').checked;
   const r = parseFloat(String($('awRate').value).replace(',', '.'));
@@ -782,9 +812,9 @@ function exportNachweis(){
 }
 function exportXlsx(){
   if (!window.XLSX) return flash('Excel-Bibliothek nicht geladen. Seite neu laden.');
-  const { m, list } = awSelection();
+  const { m, list, rate } = awSelection();
   const wb = XLSX.utils.book_new();
-  const detail = list.map(e => ({ Datum: germanDate(e.date), Kunde: custOf(e.projectId), Projekt: projOf(e.projectId), Mitarbeiter: e.by || '', Buchungstext: e.text, 'Stunden': +(e.minutes / 60).toFixed(2), 'Laufzeit (hh:mm)': hm(e.minutes), Abrechenbar: e.billable ? 'ja' : 'nein', Quelle: e.source, Leistungsphase: e.lp || '', Zusatzleistung: e.zus || '' }));
+  const detail = list.map(e => ({ Datum: germanDate(e.date), Kunde: custOf(e.projectId), Projekt: projOf(e.projectId), Mitarbeiter: e.by || '', Buchungstext: e.text, 'Stunden': +(e.minutes / 60).toFixed(2), 'Laufzeit (hh:mm)': hm(e.minutes), Abrechenbar: e.billable ? 'ja' : 'nein', Quelle: e.source, Leistungsphase: e.lp || '', Zusatzleistung: e.zus || '', ...(rate ? { 'Betrag netto': +(e.minutes / 60 * rate).toFixed(2) } : {}) }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detail), 'Einzelbuchungen');
   const agg = {};
   list.forEach(e => {
@@ -794,7 +824,7 @@ function exportXlsx(){
   });
   const summary = Object.values(agg)
     .sort((a, b) => a.Monat.localeCompare(b.Monat) || a.Mitarbeiter.localeCompare(b.Mitarbeiter) || a.Projekt.localeCompare(b.Projekt))
-    .map(r => ({ Monat: r.Monat, Mitarbeiter: r.Mitarbeiter, Projekt: r.Projekt, Abrechenbar: r.Abrechenbar, 'Einträge': r.Einträge, 'Stunden': +(r.min / 60).toFixed(2), 'Laufzeit (hh:mm)': hm(r.min) }));
+    .map(r => ({ Monat: r.Monat, Mitarbeiter: r.Mitarbeiter, Projekt: r.Projekt, Abrechenbar: r.Abrechenbar, 'Einträge': r.Einträge, 'Stunden': +(r.min / 60).toFixed(2), 'Laufzeit (hh:mm)': hm(r.min), ...(rate ? { 'Betrag netto': +(r.min / 60 * rate).toFixed(2) } : {}) }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summary), 'Summen');
   const mx = lpMatrix(list);
   if (mx.rows.length) {
@@ -807,12 +837,95 @@ $('awPrint').onclick = exportPdf;
 $('awNachweis').onclick = exportNachweis;
 $('awXlsx').onclick = exportXlsx;
 
+// ===== Excel-Import =====
+let impRows = [];
+const impDate = v => {
+  if (typeof v === 'number' && window.XLSX) { const d = XLSX.SSF.parse_date_code(v); return d ? d.y + '-' + pad(d.m) + '-' + pad(d.d) : null; }
+  if (v instanceof Date) return localD(v);
+  const t = String(v || '').trim();
+  const m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); if (m) return m[3] + '-' + pad(+m[2]) + '-' + pad(+m[1]);
+  return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : null;
+};
+const impMinutes = r => {
+  const h = r['Stunden'];
+  const hf = typeof h === 'number' ? h : parseFloat(String(h || '').replace(',', '.'));
+  if (hf > 0 && !isNaN(hf)) return Math.round(hf * 60);
+  const lz = r['Laufzeit (hh:mm)'];
+  if (typeof lz === 'number') { const mm = Math.round(lz * 24 * 60); return mm > 0 ? mm : null; }
+  return parseDur(String(lz || ''));
+};
+function impValidate(rows){
+  const seen = new Set(entries.map(e => [e.projectId, e.date, e.by, e.minutes, e.text].join('|')));
+  return rows.map((r, i) => {
+    const pn = String(r['Projekt'] || '').trim(), kn = String(r['Kunde'] || '').trim();
+    const proj = projects.find(p => p.name === pn && (!kn || p.customer === kn));
+    const o = { line: i + 2, proj, date: impDate(r['Datum']), by: String(r['Mitarbeiter'] || '').trim(), text: String(r['Buchungstext'] || '').trim(), minutes: impMinutes(r), lp: '', zus: String(r['Zusatzleistung'] || '').trim(), billable: true, source: String(r['Quelle'] || '').trim() || 'Import', err: '', status: '' };
+    const errs = [];
+    if (!proj) errs.push('Projekt nicht gefunden');
+    if (!o.date) errs.push('Datum ungültig');
+    if (!o.by) errs.push('Mitarbeiter fehlt');
+    if (!o.text) errs.push('Buchungstext fehlt');
+    if (!o.minutes) errs.push('Stunden ungültig');
+    if (proj) {
+      if (proj.lp) { const lp = String(r['Leistungsphase'] || '').trim(); if (!LPS.includes(lp)) errs.push('Leistungsphase fehlt oder ungültig'); else o.lp = lp; }
+      if (!o.zus) errs.push(proj.lp ? 'Zusatzleistung fehlt' : 'Art der Leistung fehlt');
+      o.billable = !isInternal(proj.id) && String(r['Abrechenbar'] || '').trim().toLowerCase() !== 'nein';
+    }
+    o.err = errs.join(', ');
+    if (errs.length) o.status = 'err';
+    else {
+      const key = [proj.id, o.date, o.by, o.minutes, o.text].join('|');
+      if (seen.has(key)) o.status = 'dup'; else { seen.add(key); o.status = 'ok'; }
+    }
+    return o;
+  });
+}
+function renderImport(){
+  const box = $('impPreview');
+  if (!impRows.length) { box.innerHTML = ''; return; }
+  const ok = impRows.filter(r => r.status === 'ok').length, dup = impRows.filter(r => r.status === 'dup').length, bad = impRows.filter(r => r.status === 'err').length;
+  const rowsHtml = impRows.map(r => {
+    const st = r.status === 'ok' ? '<span>OK</span>' : r.status === 'dup' ? '<span class="muted">Doppelt, wird übersprungen</span>' : '<span style="color:#b91c1c">Fehler: ' + esc(r.err) + '</span>';
+    return '<tr' + (r.status === 'err' ? ' style="color:#b91c1c"' : '') + '><td>' + r.line + '</td><td>' + (r.date ? germanDate(r.date) : '–') + '</td><td>' + esc(r.proj ? r.proj.name : '–') + '</td><td>' + esc(r.by) + '</td><td class="n">' + (r.minutes ? hm(r.minutes) + ' h' : '–') + '</td><td>' + esc(r.text) + '</td><td>' + st + '</td></tr>';
+  }).join('');
+  box.innerHTML = '<p class="muted" style="margin:8px 0">' + ok + ' werden importiert · ' + dup + ' doppelt · ' + bad + ' mit Fehler (werden nicht importiert)</p>' +
+    '<div style="overflow-x:auto"><table class="aw-table"><thead><tr><th>Zeile</th><th>Datum</th><th>Projekt</th><th>Person</th><th class="n">Dauer</th><th>Buchungstext</th><th>Status</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+    '<div class="row" style="margin-top:12px"><button class="btn" id="impGo"' + (ok ? '' : ' disabled') + '>' + ok + ' Einträge importieren</button><button class="btn ghost" id="impCancel">Abbrechen</button></div>';
+  $('impGo').onclick = runImport;
+  $('impCancel').onclick = () => { impRows = []; $('impFile').value = ''; renderImport(); };
+}
+async function runImport(){
+  const todo = impRows.filter(r => r.status === 'ok');
+  if (!todo.length) return;
+  $('impGo').disabled = true;
+  try {
+    for (const r of todo) {
+      await gfetch(listUrl(CONFIG.listEntries), { method: 'POST', body: JSON.stringify({ fields: { Title: r.text, AppId: uid(), ProjektID: r.proj.id, Datum: r.date, Minuten: r.minutes, Person: r.by, Quelle: r.source, Abrechenbar: r.billable, ...(r.lp ? { [F.entLP]: r.lp } : {}), ...(r.zus ? { [F.entZus]: r.zus } : {}) } }) });
+    }
+    flash(todo.length + ' Einträge importiert.');
+  } catch (err) { flash('Import unterbrochen: ' + err.message); }
+  impRows = []; $('impFile').value = ''; renderImport();
+  await refresh();
+}
+$('impFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (!window.XLSX) return flash('Excel-Bibliothek nicht geladen. Seite neu laden.');
+  try {
+    const wb = XLSX.read(new Uint8Array(await f.arrayBuffer()), { type: 'array' });
+    const ws = wb.Sheets['Einzelbuchungen'] || wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+    if (!rows.length) return flash('Keine Zeilen in der Datei gefunden.');
+    impRows = impValidate(rows); renderImport();
+  } catch (err) { flash('Datei nicht lesbar: ' + err.message); }
+};
+
 // ===== Klicks =====
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id, gid = b.dataset.gid;
   if (a === 'start') toggleTimer(id);
   else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; renderProjects(); }
+  else if (a === 'olderEntries') { showAllEntries = !showAllEntries; renderEntries(); }
   else if (a === 'ncolor') { newColor = b.dataset.c; renderNewSwatches(); }
   else if (a === 'pcancel') { editingProject = null; renderProjects(); }
   else if (a === 'pcolor') { draftName = $('pe-' + editingProject)?.value ?? draftName; draftCust = $('pc-' + editingProject)?.value ?? draftCust; draftLP = $('plp-' + editingProject)?.checked ?? draftLP; draftKat = $('pkat-' + editingProject)?.value ?? draftKat; draftColor = b.dataset.c; renderProjects(); }
