@@ -155,6 +155,9 @@ body.team-view #tabAw, body.team-view #toggleNew, body.team-view #newRow, body.t
 .mg.hol{background:#9cc0e6}
 .mg.urlaub{background:#e9c400}
 .mg.krank{background:#d9548a}
+/* Abrechnungsart: Label oben, kompaktes Auswahlfeld mit Pfeil nach unten */
+[id^="plprow-"] > label, #newLPRow > label { display:block; font-size:13px; color:var(--muted); margin:0 0 6px; }
+select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-height:0; padding:7px 34px 7px 10px; font-size:14px; line-height:1.3; appearance:none; -webkit-appearance:none; background-color:var(--surface,#fff); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23777' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; border:1px solid var(--line); border-radius:8px; color:inherit; }
 .calsel{margin-top:10px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .calsel button{background:none;border:1px solid var(--line);border-radius:8px;padding:3px 10px;font:inherit;cursor:pointer;color:inherit}
 .calseg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -238,9 +241,9 @@ body.team-view #tabAw, body.team-view #toggleNew, body.team-view #newRow, body.t
             <input id="newProj" placeholder="Projekt *, z. B. Radiologische Praxis">
           </div>
           <div class="field" style="margin-top:10px"><label for="newKat">Kategorie *</label><select id="newKat"><option value="">– bitte wählen –</option><option>Honorar-Projekt</option><option>Akquise</option><option>Wettbewerb</option><option>Büro-Intern</option></select></div>
-          <details class="fold bud hon-only" id="newBudBox" style="display:none"><summary>Honorar, Stundensatz, Stundenbudget</summary><div class="bud-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px"><div class="field"><label for="nhon">Honorar (€)</label><input id="nhon" type="number" inputmode="decimal" min="0" step="100"></div><div class="field"><label for="nsatz">Stundensatz (€/h)</label><input id="nsatz" type="number" inputmode="decimal" min="0" step="1"></div><div class="field"><label for="newBudget">Stundenbudget (h)</label><input id="newBudget" type="number" inputmode="decimal" min="0" step="0.5"></div></div>
+          <details class="fold bud hon-only" id="newBudBox" style="display:none"><summary>Honorar, Stundensatz, Stundenbudget</summary><div class="bud-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px"><div class="field"><label for="nhon">Honorar (€)</label><input id="nhon" type="text" inputmode="decimal" autocomplete="off"></div><div class="field"><label for="nsatz">Stundensatz (€/h)</label><input id="nsatz" type="text" inputmode="decimal" autocomplete="off"></div><div class="field"><label for="newBudget">Stundenbudget (h)</label><input id="newBudget" type="number" inputmode="numeric" min="0" step="1"></div></div>
           <p class="muted hon-only" id="newBudHint" style="display:none;margin:6px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus.</p>
-          <div id="newLPRow" class="field" style="margin-top:8px"><label for="newArt">Abrechnungsart</label><select id="newArt"><option value="HOAI">Leistungsphasen (HOAI)</option><option value="Pauschale">Pauschale (vereinbartes Honorar)</option><option value="Aufwand">Aufwand (nach Stundensatz)</option></select></div><input id="newLP" type="checkbox" style="display:none">
+          <div id="newLPRow" class="field" style="margin-top:8px"><label for="newArt">Abrechnungsart</label><select id="newArt"><option value="HOAI">Abrechnung nach Leistungsphasen (HOAI)</option><option value="Pauschale">Abrechnung nach Pauschale (vereinbartes Honorar)</option><option value="Aufwand">Abrechnung nach Aufwand</option></select></div><input id="newLP" type="checkbox" style="display:none">
           <div id="newLPSel" style="display:none;margin-top:8px"><div style="margin-top:0"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px 2px"><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP1" checked> 1</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP2" checked> 2</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP3" checked> 3</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP4" checked> 4</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP5" checked> 5</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP6" checked> 6</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP7" checked> 7</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP8" checked> 8</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP9" checked> 9</label></div></div></div>
           </details>
           <label style="display:block;margin-top:10px">Farbe</label><div class="swatches" id="newSwatches" style="margin-top:6px"></div>
@@ -363,6 +366,7 @@ const CONFIG = {
   listProjects: '1233896b-bd4e-4c95-bb7e-e75414457601',
   listPersons:  '2529e64d-d6f8-408c-ac52-a67e562810cb',
   listHonorare: 'dab69c8d-90a5-4f6f-bc34-33a0fd5d142e',
+  listKorr: '', // Liste „Korrekturen“ in der Geschäftsführungs-Site; leer = aus
   honorSite:    'architekturstudiot.sharepoint.com:/sites/ArchitekturstudioTbingen-Geschftsfhrung:'
 };
 // ===========================================================
@@ -437,7 +441,7 @@ async function start(){
   $('mDate').value = todayStr();
   render();
   await refresh();
-  setInterval(refresh, 300000);
+  setInterval(() => { if (!editingProject && !editing) refresh(); }, 300000);
   setInterval(updateLive, 1000);
 }
 $('loginBtn').onclick = () => msalApp.loginRedirect({ scopes: SCOPES });
@@ -458,6 +462,7 @@ async function gfetch(url, opts = {}){
   return j;
 }
 const listUrl = listId => `${GRAPH}/sites/${CONFIG.siteId}/lists/${listId}/items`;
+const korrUrl = () => `${GRAPH}/sites/${CONFIG.honorSite}/lists/${CONFIG.listKorr}/items`;
 const honUrl  = () => `${GRAPH}/sites/${CONFIG.honorSite}/lists/${CONFIG.listHonorare}/items`;
 async function fetchAll(listId, base){
   let url = (base || listUrl(listId)) + '?expand=fields&$top=999', out = [];
@@ -468,7 +473,7 @@ async function fetchAll(listId, base){
   }
   return out;
 }
-let honAccess = true, honRows = {}, teamView = true, personInfo = {};
+let honAccess = true, honRows = {}, teamView = true, personInfo = {}, korr = [];
 try { if (localStorage.getItem('zeit-sp-view') === 'gf') teamView = false; } catch (e) {}
 const isTeam = () => teamView || !honAccess;
 function applyView(){ document.body.classList.toggle('team-view', isTeam()); if (isTeam() && $('v-aw') && $('v-aw').style.display === 'block') $('tabMain').click(); const w = $('viewWrap'); if (w) w.style.display = honAccess ? 'flex' : 'none'; const c = $('viewSwitch'); if (c) c.checked = !teamView; }
@@ -487,10 +492,13 @@ async function refresh(){
     const [p, e, pe] = await Promise.all([fetchAll(CONFIG.listProjects), fetchAll(CONFIG.listEntries), fetchAll(CONFIG.listPersons)]);
     let hrows = []; try { hrows = await fetchAll(CONFIG.listHonorare, honUrl()); honAccess = true; } catch (err) { honAccess = false; }
     honRows = {}; hrows.forEach(h => { if (h.ProjektID) honRows[h.ProjektID] = h; });
+    // Korrekturen (nur Geschäftsführung sichtbar): Stunden und Urlaubstage, auch negativ
+    korr = [];
+    if (CONFIG.listKorr && honAccess) { try { const kr = await fetchAll(CONFIG.listKorr, korrUrl()); korr = kr.map(x => ({ person: x.Person || '', date: String(x.Datum || '').slice(0, 10), min: Math.round((Number(String(x.Stunden || '').replace(',', '.')) || 0) * 60), days: Number(String(x.Urlaubstage || '').replace(',', '.')) || 0 })); } catch (err) { korr = []; flash('Korrekturen konnten nicht geladen werden.'); } }
     applyRun(pe);
     personNames = pe.map(x => x.Title).filter(Boolean);
     personInfo = {}; pe.forEach(x => { if (x.Title) personInfo[x.Title] = { wochen: Number(String(x.Wochenstunden || '').replace(',', '.')) || 0, eintritt: x.Eintritt ? String(x.Eintritt).slice(0, 10) : '', urlaub: Number(String(x.Urlaubstage || '').replace(',', '.')) || 0 }; });
-    projects = p.map(x => { const h = honRows[x.AppId] || {}; return { gid: x.gid, id: x.AppId, name: x.Title || '', customer: x.Kunde || '', color: x.Farbe || '', lp: x[F.projLP] === true, art: h[F.honArt] || '', kat: katLegacy(x[F.projKat]), arch: x[F.projArch] === true, budget: (h[F.projBudget] != null && h[F.projBudget] !== '') ? Number(h[F.projBudget]) : null, hon: numOrNull(h[F.projHon]), satz: numOrNull(h[F.projSatz]), lpSel: parseSel(h[F.projLPSel]), honGid: h.gid || null }; });
+    projects = p.map(x => { const h = honRows[x.AppId] || {}; return { gid: x.gid, id: x.AppId, name: x.Title || '(ohne Titel)', customer: x.Kunde || '', color: x.Farbe || '', lp: x[F.projLP] === true, art: h[F.honArt] || '', kat: katLegacy(x[F.projKat]), arch: x[F.projArch] === true, budget: (h[F.projBudget] != null && h[F.projBudget] !== '') ? Number(h[F.projBudget]) : null, hon: numOrNull(h[F.projHon]), satz: numOrNull(h[F.projSatz]), lpSel: parseSel(h[F.projLPSel]), honGid: h.gid || null }; });
     entries = e.map(x => ({ gid: x.gid, id: x.AppId, projectId: x.ProjektID, date: x.Datum, minutes: Number(x.Minuten) || 0,
       text: x.Title || '', by: x.Person || '', source: x.Quelle || '', billable: x.Abrechenbar !== false, lp: x[F.entLP] || '', zus: x[F.entZus] || '' }));
     applyView(); render();
@@ -507,20 +515,55 @@ const addProject   = (name, cust, lp, kat, color, budget, hon, satz, lpSel, art)
 const updProject   = (p, fields) => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
 const deleteProjectRows = async p => { await gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}`, { method: 'DELETE' }); if (p.honGid && honAccess) await gfetch(`${honUrl()}/${p.honGid}`, { method: 'DELETE' }); };
 // Löschen: ohne Buchungen nur die Bestätigung; mit Buchungen zuerst archivieren, umbuchen oder endgültig löschen
+// Eigenes Auswahlfenster mit beschrifteten Knöpfen (ersetzt confirm/prompt)
+function askDialog({ title = '', text = '', select = null, buttons }){
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px';
+    const opts = select ? select.options.map(o => '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>').join('') : '';
+    ov.innerHTML = '<div role="dialog" aria-modal="true" style="background:#fff;color:#1b1f1e;border-radius:14px;padding:18px;max-width:420px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.25)">' +
+      (title ? '<div style="font-weight:600;font-size:16px;margin-bottom:8px">' + esc(title) + '</div>' : '') +
+      '<div style="font-size:14px;line-height:1.4">' + esc(text) + '</div>' +
+      (select ? '<label style="display:block;font-size:13px;margin:14px 0 6px">' + esc(select.label) + '</label><select id="ad-sel" style="width:100%;padding:8px;border:1px solid #bbb;border-radius:8px;font-size:14px;background:#fff;color:#1b1f1e"><option value="">' + esc(select.placeholder || '– wählen –') + '</option>' + opts + '</select>' : '') +
+      '<div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">' + buttons.map((b, i) => '<button type="button" data-i="' + i + '" class="btn' + (b.cancel ? ' ghost' : '') + '"' + (b.danger ? ' style="background:#b42318;color:#fff"' : '') + '>' + esc(b.label) + '</button>').join('') + '</div></div>';
+    const done = v => { ov.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+    const onKey = e => { if (e.key === 'Escape') done(null); };
+    ov.addEventListener('click', e => { if (e.target === ov) done(null); });
+    ov.querySelectorAll('button[data-i]').forEach(btn => btn.onclick = e => {
+      e.stopPropagation();
+      const b = buttons[+btn.dataset.i], sel = document.getElementById('ad-sel')?.value || '';
+      if (b.cancel) return done(null);
+      if (b.needSelect && !sel) { document.getElementById('ad-sel')?.focus(); return; }
+      done({ value: b.value, select: sel });
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(ov);
+  });
+}
 async function delProject(p){
   const mine = entries.filter(e => e.projectId === p.id), n = mine.length;
   if (!n) return write(() => deleteProjectRows(p));
-  if (confirm('Auf "' + projName(p.id) + '" gibt es ' + n + ' Buchungen.\n\nOK = archivieren (empfohlen): das Projekt verschwindet aus den Auswahllisten, die Buchungen bleiben.\n\nAbbrechen = weiter zu Umbuchen oder Löschen.'))
-    return write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ [F.projArch]: true }) }));
   const others = activeList().filter(x => x.id !== p.id).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  const t = prompt('Buchungen umbuchen auf welches Projekt? Nummer eingeben:\n' + others.map((x, i) => (i + 1) + ': ' + projName(x.id)).join('\n') + '\n\nLeer lassen = alle ' + n + ' Buchungen mit löschen.', '');
-  if (t === null) return;
-  if (t.trim()) {
-    const target = others[parseInt(t, 10) - 1];
-    if (!target) return flash('Keine gültige Nummer, nichts gelöscht.');
+  const r = await askDialog({
+    title: 'Projekt „' + projName(p.id) + '“ löschen',
+    text: 'Auf diesem Projekt gibt es ' + n + ' Buchungen. Was soll damit passieren?',
+    select: { label: 'Buchungen umbuchen auf', placeholder: '– Zielprojekt wählen –', options: others.map(x => ({ value: x.id, label: projName(x.id) })) },
+    buttons: [
+      { label: 'Archivieren (empfohlen)', value: 'arch' },
+      { label: 'Auf gewähltes Projekt umbuchen', value: 'move', needSelect: true },
+      { label: 'Alle Buchungen endgültig löschen', value: 'del', danger: true },
+      { label: 'Abbrechen', cancel: true }
+    ]
+  });
+  if (!r) return;
+  if (r.value === 'arch') return write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ [F.projArch]: true }) }));
+  if (r.value === 'move') {
+    const target = others.find(x => x.id === r.select); if (!target) return;
     return write(async () => { for (const e of mine) await gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ ProjektID: target.id }) }); await deleteProjectRows(p); });
   }
-  if (!confirm('ACHTUNG: Das Löschen ist endgültig.\n\n' + n + ' Buchungen werden mit gelöscht und lassen sich nicht zurückholen.\n\nWirklich löschen?')) return;
+  const ok = await askDialog({ title: 'Wirklich endgültig löschen?', text: 'ACHTUNG: ' + n + ' Buchungen werden mit gelöscht. Das lässt sich nicht zurückholen.', buttons: [
+    { label: 'Ja, endgültig löschen', value: 'yes', danger: true }, { label: 'Abbrechen', cancel: true } ] });
+  if (!ok) return;
   return write(async () => { for (const e of mine) await gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}`, { method: 'DELETE' }); await deleteProjectRows(p); });
 }
 const addEntry     = d => { const sum = entries.filter(e => e.date === d.date && e.by === person()).reduce((s, e) => s + e.minutes, 0) + d.minutes;
@@ -604,9 +647,9 @@ function endDrag(){
 window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
 // Stundenbudget live aus Honorar, Stundensatz und gewählten Leistungsphasen
-const budFromSel = (hon, satz, sel) => { const S = sel && sel.length ? sel : LPS; const sumSel = S.reduce((s, k) => s + HOAI_LP_SHARE[LPS.indexOf(k)], 0); return Math.round(hon / satz * sumSel / 100 * 10) / 10; };
+const budFromSel = (hon, satz, sel) => { const S = sel && sel.length ? sel : LPS; const sumSel = S.reduce((s, k) => s + HOAI_LP_SHARE[LPS.indexOf(k)], 0); return Math.round(hon / satz * sumSel / 100); };
 function syncBud(hId, sId, bId, prefix){
-  const hon = budgetOf($(hId)?.value), satz = Number($(sId)?.value) || null;
+  const hon = parseDe($(hId)?.value), satz = parseDe($(sId)?.value);
   if (hon && satz && $(bId)) $(bId).value = budFromSel(hon, satz, readSel(prefix));
 }
 document.addEventListener('input', e => {
@@ -646,7 +689,7 @@ async function startTimer(pid){
 const KATS = ['Honorar-Projekt', 'Akquise', 'Wettbewerb', 'Büro-Intern'];
 const INTERNAL_KATS = ['Akquise', 'Wettbewerb', 'Büro-Intern'];
 const katLegacy = v => v === 'Akquise/Wettbewerb' ? 'Akquise' : (v || '');
-const budOff = kat => !kat;
+const budOff = kat => !kat || kat === 'Akquise' || kat === 'Büro-Intern';
 const isInternal = pid => isAbw(pid) || INTERNAL_KATS.includes(projects.find(x => x.id === pid)?.kat);
 const lpFor = pid => !!projects.find(x => x.id === pid)?.lp && !isInternal(pid);
 const syncBill = (boxId, pid) => { const b = $(boxId); if (!b) return; const int = isInternal(pid); if (int) b.checked = false; b.disabled = int; };
@@ -825,36 +868,47 @@ function numOrNull(v){ return (v != null && v !== '') ? Number(v) : null; }
 
 const SATZ_OPTIONS = [60,65,70,75,80,85,90,95,100,105,110,115,120];
 function satzOptions(sel){ return '<option value="">– keiner –</option>' + SATZ_OPTIONS.map(v => '<option value="' + v + '"' + (String(sel) === String(v) ? ' selected' : '') + '>' + v + ' €/h</option>').join(''); }
+function setHonLabel(forId, art){ const lb = [...document.querySelectorAll('label[for]')].find(l => l.htmlFor === forId); if (lb) lb.textContent = art === 'Aufwand' ? 'Obergrenze (€)' : 'Honorar (€)'; }
 function budgetRowHtml(hId, sId, bId, v, lpHtml, hide){
+  const honLbl = v.art === 'Aufwand' ? 'Obergrenze (€)' : 'Honorar (€)';
   return '<details class="fold bud hon-only" id="bud-' + hId + '"' + (hide ? ' style="display:none"' : '') + '><summary>Honorar, Stundensatz, Stundenbudget</summary>' +
     '<div class="bud-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px">' +
-    '<div class="field"' + (v.hourOnly ? ' style="display:none"' : '') + '><label for="' + hId + '">Honorar (€)</label><input id="' + hId + '" type="number" inputmode="decimal" min="0" step="100" value="' + esc(String(v.hon ?? '')) + '"></div>' +
-    '<div class="field"' + (v.hourOnly ? ' style="display:none"' : '') + '><label for="' + sId + '">Stundensatz (€/h)</label><input id="' + sId + '" type="number" inputmode="decimal" min="0" step="1" value="' + esc(String(v.satz ?? '')) + '"></div>' +
-    '<div class="field"><label for="' + bId + '">Stundenbudget (h)</label><input id="' + bId + '" type="number" inputmode="decimal" min="0" step="0.5" value="' + esc(String(v.bud ?? '')) + '"></div></div>' +
+    '<div class="field"' + (v.hourOnly ? ' style="display:none"' : '') + '><label for="' + hId + '">' + honLbl + '</label><input id="' + hId + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(deFmt(v.hon)) + '"></div>' +
+    '<div class="field"' + (v.hourOnly ? ' style="display:none"' : '') + '><label for="' + sId + '">Stundensatz (€/h)</label><input id="' + sId + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(deFmt(v.satz)) + '"></div>' +
+    '<div class="field"><label for="' + bId + '">Stundenbudget (h)</label><input id="' + bId + '" type="number" inputmode="numeric" min="0" step="1" value="' + esc(String(v.bud ?? '')) + '"></div></div>' +
     (lpHtml || '') +
-    '<p class="muted" style="margin:6px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus.</p></details>';
+    '<p class="muted" style="margin:6px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus. Bei Aufwand genügt der Stundensatz, die Obergrenze ist optional.</p></details>';
 }
 function lpBlockHtml(p, kat, on, dr){
   const id = esc(p.id), internal = INTERNAL_KATS.includes(kat ?? p.kat), lpOn = !!(on ?? p.lp);
   const art = lpOn ? 'HOAI' : ((dr && dr.art) || p.art || (p.hon ? 'Pauschale' : 'Aufwand'));
   const opt = (v, t) => '<option value="' + v + '"' + (art === v ? ' selected' : '') + '>' + t + '</option>';
-  return '<div id="plprow-' + id + '" class="field" style="display:' + (internal ? 'none' : 'block') + ';margin-top:8px"><label for="part-' + id + '">Abrechnungsart</label><select id="part-' + id + '">' + opt('HOAI', 'Leistungsphasen (HOAI)') + opt('Pauschale', 'Pauschale (vereinbartes Honorar)') + opt('Aufwand', 'Aufwand (nach Stundensatz)') + '</select></div>' +
+  return '<div id="plprow-' + id + '" class="field" style="display:' + (internal ? 'none' : 'block') + ';margin-top:8px"><label for="part-' + id + '">Abrechnungsart</label><select id="part-' + id + '">' + opt('HOAI', 'Abrechnung nach Leistungsphasen (HOAI)') + opt('Pauschale', 'Abrechnung nach Pauschale (vereinbartes Honorar)') + opt('Aufwand', 'Abrechnung nach Aufwand') + '</select></div>' +
     '<input id="plp-' + id + '" type="checkbox" style="display:none"' + (art === 'HOAI' ? ' checked' : '') + '>' +
     '<div id="plsel-' + id + '" style="display:' + (!internal && art === 'HOAI' ? 'block' : 'none') + ';margin-top:8px">' + selRowHtml('pl-' + id + '-', (dr && dr.sel) || p.lpSel) + '</div>';
 }
 function budgetFromRow(hId, sId, bId, sel){
-  const hon = budgetOf($(hId)?.value), satz = Number($(sId)?.value) || null;
+  const hon = parseDe($(hId)?.value), satz = parseDe($(sId)?.value);
   const S = sel && sel.length ? sel : LPS;
   const sumSel = S.reduce((s, k) => s + HOAI_LP_SHARE[LPS.indexOf(k)], 0);
-  const bud = hon && satz ? Math.round(hon / satz * sumSel / 100 * 10) / 10 : budgetOf($(bId)?.value);
+  const bud = hon && satz ? Math.round(hon / satz * sumSel / 100) : budgetOf($(bId)?.value);
   return { hon, satz, bud };
 }
 function rowVals(hId, sId, bId, kat, sel){
   if (!kat) return { hon: null, satz: null, bud: null };
-  if (INTERNAL_KATS.includes(kat)) return { hon: null, satz: null, bud: budgetOf($(bId)?.value) };
+  if (INTERNAL_KATS.includes(kat)) return { hon: null, satz: null, bud: kat === 'Wettbewerb' ? budgetOf($(bId)?.value) : null };
   return budgetFromRow(hId, sId, bId, sel);
 }
-function budgetOf(v){ const b = parseFloat(String(v ?? '').replace(',', '.')); return b > 0 ? b : null; }
+// Deutsche Schreibweise: 100.000 / 100000 / 75,50 / 75.5
+function parseDe(v){
+  let s = String(v ?? '').trim(); if (!s) return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = parseFloat(s); return isFinite(n) && n > 0 ? n : null;
+}
+// Stundenbudget: ganze Stunden
+function budgetOf(v){ const n = parseDe(v); return n ? Math.round(n) : null; }
+const deFmt = n => (n == null || n === '' || !isFinite(Number(n))) ? '' : Number(n).toLocaleString('de-DE', { maximumFractionDigits: 2 });
 function budgetHtml(pid, total){
   const p = projects.find(x => x.id === pid);
   if (!p) return '';
@@ -1151,7 +1205,7 @@ function renderProjects(){
         <input id="pc-${esc(p.id)}" value="${esc(draftCust ?? p.customer)}">
         <label style="margin-top:12px">Kategorie</label>
         <select id="pkat-${esc(p.id)}">${katOptions(draftKat ?? p.kat)}</select>
-        ${budgetRowHtml('ph-' + esc(p.id), 'ps-' + esc(p.id), 'pb-' + esc(p.id), Object.assign({}, draftRow || { hon: p.hon, satz: p.satz, bud: p.budget, sel: p.lpSel }, { hourOnly: INTERNAL_KATS.includes(draftKat ?? p.kat) }), lpBlockHtml(p, draftKat, draftLP, draftRow), budOff(draftKat ?? p.kat))}
+        ${budgetRowHtml('ph-' + esc(p.id), 'ps-' + esc(p.id), 'pb-' + esc(p.id), Object.assign({}, draftRow || { hon: p.hon, satz: p.satz, bud: p.budget, sel: p.lpSel }, { hourOnly: INTERNAL_KATS.includes(draftKat ?? p.kat), art: (draftLP ?? p.lp) ? 'HOAI' : (draftRow?.art || p.art || (p.hon ? 'Pauschale' : 'Aufwand')) }), lpBlockHtml(p, draftKat, draftLP, draftRow), budOff(draftKat ?? p.kat))}
         <label style="margin-top:12px">Farbe</label>
         <div class="swatches">${sw}</div>
         <div class="row" style="margin-top:14px">
@@ -1253,51 +1307,70 @@ function calRange(){
   const mon = new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() - ((calRef.getDay() + 6) % 7));
   return { from: calIso(mon), to: calIso(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6)) };
 }
-// Saldo: Soll = Werktage ohne Feiertage x Wochenstunden / 5, Ist = alle gebuchten Stunden (inkl. Urlaub/Krank)
-function saldo(name){
+// Saldo: Soll = Werktage ohne Feiertage x Wochenstunden / 5, Ist = alle gebuchten Stunden (inkl. Urlaub/Krank).
+// Gerechnet wird im Zeitraum pFrom..pTo, begrenzt durch Eintritt (sonst 1.1. des Jahres) und heute.
+function saldo(name, pFrom, pTo){
   const pi = personInfo[name]; if (!pi || !pi.wochen) return null;
-  const today = localD(new Date()), from = pi.eintritt || (today.slice(0, 4) + '-01-01');
+  const today = localD(new Date()), start = pi.eintritt || (today.slice(0, 4) + '-01-01');
+  const from = [start, pFrom || start].sort().pop(), to = [today, pTo || today].sort()[0];
   const hol = {}; let workdays = 0;
-  let d = new Date(from.slice(0, 4), Number(from.slice(5, 7)) - 1, Number(from.slice(8, 10)));
-  for (let i = 0; i < 4000; i++) {
-    const iso = calIso(d); if (iso > today) break;
-    const wd = (d.getDay() + 6) % 7, y = d.getFullYear();
-    if (!hol[y]) hol[y] = holidaysBW(y);
-    if (wd < 5 && !hol[y].has(iso)) workdays++;
-    d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+  if (to >= from) {
+    let d = new Date(from.slice(0, 4), Number(from.slice(5, 7)) - 1, Number(from.slice(8, 10)));
+    for (let i = 0; i < 4000; i++) {
+      const iso = calIso(d); if (iso > to) break;
+      const wd = (d.getDay() + 6) % 7, y = d.getFullYear();
+      if (!hol[y]) hol[y] = holidaysBW(y);
+      if (wd < 5 && !hol[y].has(iso)) workdays++;
+      d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+    }
   }
   const soll = Math.round(workdays * pi.wochen / 5 * 60);
-  const ist = entries.filter(e => e.by === name && e.date.slice(0, 10) >= from && e.date.slice(0, 10) <= today).reduce((s, e) => s + e.minutes, 0);
-  return { soll, ist, diff: ist - soll, from };
+  const ist = entries.filter(e => e.by === name && e.date.slice(0, 10) >= from && e.date.slice(0, 10) <= to).reduce((s, e) => s + e.minutes, 0)
+    + korr.filter(k => k.person === name && k.date >= from && k.date <= to).reduce((s, k) => s + k.min, 0);
+  return { soll, ist, diff: ist - soll, from, to };
 }
+// Name des Zeitraums, den der Kalender gerade zeigt
+function periodLabel(){
+  const rg = calRange();
+  if (calMode === 'year') return String(calRef.getFullYear());
+  if (calMode === 'month') return calRef.toLocaleString('de-DE', { month: 'long', year: 'numeric' });
+  return 'Woche ' + rg.from.split('-').reverse().slice(0, 2).join('.') + ' – ' + rg.to.split('-').reverse().slice(0, 2).join('.');
+}
+const sgnH = m => (m > 0 ? '+' : m < 0 ? '−' : '') + hd(Math.abs(m)) + ' h';
 function saldoHtml(){
   const who = isTeam() ? person() : filterPerson;
-  const r = who ? saldo(who) : null; if (!r) return '';
-  const sign = r.diff > 0 ? '+' : r.diff < 0 ? '−' : '';
-  return '<div class="saldo" style="margin-top:8px;font-size:13px;color:var(--text-secondary)">Saldo ' + esc(who) + ' seit ' + r.from.split('-').reverse().join('.') + ': <b>' + sign + hd(Math.abs(r.diff)) + ' h</b> (Soll ' + hd(r.soll) + ' h, gebucht ' + hd(r.ist) + ' h) <button data-report="1" style="margin-left:6px;padding:2px 8px;font-size:12px">Report</button></div>';
+  const rg = calRange(), r = who ? saldo(who, rg.from, rg.to) : null; if (!r) return '';
+  return '<div class="saldo" style="margin-top:8px;font-size:13px;color:var(--text-secondary)">Saldo ' + esc(who) + ' · ' + esc(periodLabel()) + ': <b>' + sgnH(r.diff) + '</b> (Soll ' + hd(r.soll) + ' h, gebucht ' + hd(r.ist) + ' h) <button data-report="1" style="margin-left:6px;padding:2px 8px;font-size:12px">Report</button></div>';
 }
-// Report-Zettel zum Drucken oder Speichern als PDF: Monat, Saldo, Urlaub und Resturlaub des laufenden Jahres
+// Report: Zeitraum des Kalenders, Übertrag aus dem Vorjahr und Überstunden insgesamt (Stand heute)
 function openReport(name){
-  const r = saldo(name), pi = personInfo[name];
+  const rg = calRange(), r = saldo(name, rg.from, rg.to), pi = personInfo[name];
   if (!r || !pi) return flash('Für den Report fehlen Wochenstunden in der Personenliste.');
-  const y = localD(new Date()).slice(0, 4), tagMin = pi.wochen / 5 * 60, today = localD(new Date());
+  const today = localD(new Date()), y = today.slice(0, 4), tagMin = pi.wochen / 5 * 60;
+  const yr = saldo(name, y + '-01-01', today);
+  const carry = pi.eintritt && pi.eintritt < y + '-01-01' ? saldo(name, pi.eintritt, (Number(y) - 1) + '-12-31') : null;
+  const carryMin = carry ? carry.diff : 0, total = carryMin + yr.diff;
   const sumKind = pid => entries.filter(e => e.by === name && e.projectId === pid && e.date.slice(0, 4) === y).reduce((s, e) => s + e.minutes, 0);
   const urlaubTage = sumKind('ABW-URLAUB') / tagMin, krankTage = sumKind('ABW-KRANK') / tagMin;
-  const rest = pi.urlaub - urlaubTage;
-  const m0 = calIso(new Date(calRef.getFullYear(), calRef.getMonth(), 1)), m1 = calIso(new Date(calRef.getFullYear(), calRef.getMonth() + 1, 0));
-  const monMin = entries.filter(e => e.by === name && e.date.slice(0, 10) >= m0 && e.date.slice(0, 10) <= m1).reduce((s, e) => s + e.minutes, 0);
-  const monName = calRef.toLocaleString('de-DE', { month: 'long', year: 'numeric' });
-  const sign = r.diff > 0 ? '+' : r.diff < 0 ? '−' : '';
+  const korrDays = korr.filter(k => k.person === name && k.date.slice(0, 4) === y).reduce((s, k) => s + k.days, 0);
+  const rest = pi.urlaub + korrDays - urlaubTage;
   const f1 = v => v.toFixed(1).replace('.', ',');
+  const per = periodLabel();
   const w = window.open('', '_blank'); if (!w) return flash('Der Browser hat den Report blockiert. Pop-ups erlauben.');
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Report ' + esc(name) + '</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111;max-width:640px}table{border-collapse:collapse;width:100%}td{padding:7px 4px;border-bottom:1px solid #ccc}td.n{text-align:right;white-space:nowrap}h1{font-size:20px;margin:0 0 4px}.muted{color:#666;font-size:12px}</style></head><body>'
-    + '<h1>Zeitreport ' + esc(name) + '</h1><p class="muted">Stand ' + today.split('-').reverse().join('.') + '</p><table>'
-    + '<tr><td>Gebucht im ' + esc(monName) + '</td><td class="n">' + hd(monMin) + ' h</td></tr>'
-    + '<tr><td>Soll seit ' + r.from.split('-').reverse().join('.') + '</td><td class="n">' + hd(r.soll) + ' h</td></tr>'
-    + '<tr><td>Gebucht seit ' + r.from.split('-').reverse().join('.') + '</td><td class="n">' + hd(r.ist) + ' h</td></tr>'
-    + '<tr><td><b>Saldo (Plus / Minus)</b></td><td class="n"><b>' + sign + hd(Math.abs(r.diff)) + ' h</b></td></tr>'
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Report ' + esc(name) + '</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111;max-width:640px}table{border-collapse:collapse;width:100%}td{padding:7px 4px;border-bottom:1px solid #ccc}td.n{text-align:right;white-space:nowrap}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 4px}.muted{color:#666;font-size:12px}</style></head><body>'
+    + '<h1>Zeitreport ' + esc(name) + '</h1><p class="muted">Stand ' + today.split('-').reverse().join('.') + ' · Zeitraum ' + esc(per) + '</p>'
+    + '<h2>Stunden im Zeitraum</h2><table>'
+    + '<tr><td>Gebucht</td><td class="n">' + hd(r.ist) + ' h</td></tr>'
+    + '<tr><td>Soll</td><td class="n">' + hd(r.soll) + ' h</td></tr>'
+    + '<tr><td><b>Saldo Zeitraum (Plus / Minus)</b></td><td class="n"><b>' + sgnH(r.diff) + '</b></td></tr>'
+    + '</table><h2>Überstundenkonto</h2><table>'
+    + '<tr><td>Übertrag aus dem Vorjahr</td><td class="n">' + sgnH(carryMin) + '</td></tr>'
+    + '<tr><td>Saldo ' + y + ' bis heute</td><td class="n">' + sgnH(yr.diff) + '</td></tr>'
+    + '<tr><td><b>Überstunden insgesamt (Stand heute)</b></td><td class="n"><b>' + sgnH(total) + '</b></td></tr>'
+    + '</table><h2>Urlaub und Krankheit</h2><table>'
     + '<tr><td>Urlaubstage ' + y + ' genommen</td><td class="n">' + f1(urlaubTage) + ' Tage</td></tr>'
     + '<tr><td>Urlaubsanspruch ' + y + '</td><td class="n">' + f1(pi.urlaub) + ' Tage</td></tr>'
+    + (korrDays ? '<tr><td>Korrekturen Urlaub ' + y + '</td><td class="n">' + (korrDays > 0 ? '+' : '−') + f1(Math.abs(korrDays)) + ' Tage</td></tr>' : '')
     + '<tr><td><b>Resturlaub</b></td><td class="n"><b>' + f1(rest) + ' Tage</b></td></tr>'
     + '<tr><td>Krankheitstage ' + y + '</td><td class="n">' + f1(krankTage) + ' Tage</td></tr>'
     + '</table><script>window.onload = () => window.print();<\/script></body></html>');
@@ -1869,7 +1942,9 @@ $('impFile').onchange = async e => {
 // ===== Klicks =====
 document.addEventListener('change', e => {
   const id = e.target && e.target.id || '';
+  if (id.startsWith('part-')) setHonLabel('ph-' + id.slice(5), e.target.value);
   if (id.startsWith('part-')) { const k = id.slice(5), on = e.target.value === 'HOAI'; const cb = $('plp-' + k); if (cb) cb.checked = on; const sx = $('plsel-' + k); if (sx) sx.style.display = on ? 'block' : 'none'; return; }
+  if (id === 'newArt') setHonLabel('nhon', e.target.value);
   if (id === 'newArt') { const on = e.target.value === 'HOAI'; const cb = $('newLP'); if (cb) cb.checked = on; const sx = $('newLPSel'); if (sx) sx.style.display = on ? 'block' : 'none'; return; }
   if (id === 'newKat') { const hi = INTERNAL_KATS.includes(e.target.value); ['nhon', 'nsatz'].forEach(x => { const el = $(x); if (el && el.parentElement) el.parentElement.style.display = hi ? 'none' : ''; }); }
   if (id === 'newKat') { const off = budOff(e.target.value); if ($('newBudBox')) $('newBudBox').style.display = off ? 'none' : ''; if ($('newBudHint')) $('newBudHint').style.display = off ? 'none' : ''; }
