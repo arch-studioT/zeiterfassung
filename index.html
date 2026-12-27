@@ -231,7 +231,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
     </section>
     </div>
     <div id="v-aw" style="display:none">
-      <div class="subtabs"><button id="areaMine" class="on">Meine</button><button id="areaOffice">Büro</button></div>
+      <div class="subtabs"><button id="areaMine" class="on">Meine</button><button id="areaOffice">Büro</button><button id="areaProj">Projekte</button></div>
       <div id="awMine">
       <section class="card">
       <h2><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Übersicht</h2>
@@ -251,12 +251,14 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
         <div id="myCharts"></div>
       </section>
       </div>
-      <div id="awOffice" style="display:none">
+      <div id="pjArea" style="display:none">
       <section class="card">
         <h2>Projektübersicht</h2>
         <select id="bpProj" style="width:100%"></select>
         <div id="bpOut" style="margin-top:12px"></div>
       </section>
+      </div>
+      <div id="awOffice" style="display:none">
 
       <section class="card noprint">
         <h2>Auswertung</h2>
@@ -653,15 +655,15 @@ function armDelete(btn, fn, question = 'Löschen?'){
 
 // ===== Auswertung =====
 function setArea(a){
-  $('awMine').style.display = a === 'mine' ? '' : 'none';
-  $('awOffice').style.display = a === 'office' ? '' : 'none';
-  $('areaMine').classList.toggle('on', a === 'mine');
-  $('areaOffice').classList.toggle('on', a === 'office');
+  const tabs = { mine: ['awMine', 'areaMine'], office: ['awOffice', 'areaOffice'], proj: ['pjArea', 'areaProj'] };
+  Object.keys(tabs).forEach(k => { $(tabs[k][0]).style.display = k === a ? '' : 'none'; $(tabs[k][1]).classList.toggle('on', k === a); });
   try { localStorage.setItem('zeit-sp-area', a); } catch (e) {}
 }
 $('areaMine').onclick = () => setArea('mine');
 $('areaOffice').onclick = () => setArea('office');
+$('areaProj').onclick = () => { setArea('proj'); renderBP(); };
 try { setArea(localStorage.getItem('zeit-sp-area') || 'mine'); } catch (e) { setArea('mine'); }
+
 // Anteile je Leistungsphase, HOAI §34 Gebäude und Innenräume (LP1 2 %, LP2 7 %, LP3 15 %, LP8 32 %, LP9 2 % nach §34; LP4 3, LP5 25, LP6 10, LP7 4 %, Summe 100 %)
 const HOAI_LP_SHARE = [2, 7, 15, 3, 25, 10, 4, 32, 2];
 function parseSel(v){ return v ? String(v).split(',').map(s => s.trim()).filter(s => LPS.includes(s)) : LPS.slice(); }
@@ -671,20 +673,60 @@ function selRowHtml(prefix, sel){
   return '<div style="margin-top:12px"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px 2px">' +
     LPS.map(k => '<label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="' + prefix + k + '"' + (S.includes(k) ? ' checked' : '') + '> ' + k.slice(2) + '</label>').join('') + '</div></div>';
 }
+const fmtD = s => s ? String(s).split('-').reverse().join('.') : '';
+const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+function addDays(s, n){ const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return localD(d.getTime()); }
+function mondayOf(s){ return addDays(s, -((new Date(s + 'T00:00:00').getDay() + 6) % 7)); }
 function lpBudgetHtml(budgetH, lpMin, sel){
   const S = sel && sel.length ? sel : LPS;
   const sumSel = S.reduce((s, k) => s + HOAI_LP_SHARE[LPS.indexOf(k)], 0) || 100;
   budgetH = budgetH || 0;
-  const rows = S.map(k => {
+  const denom = Object.keys(lpMin).filter(k => k !== 'ohne LP').reduce((s, k) => s + lpMin[k], 0);
+  const usedK = S.filter(k => lpMin[k]), unusedK = S.filter(k => !lpMin[k]);
+  const rows = usedK.map(k => {
     const share = HOAI_LP_SHARE[LPS.indexOf(k)], bm = budgetH * 60 * share / sumSel, used = lpMin[k] || 0;
-    const pct = bm ? used / bm * 100 : 0;
-    const col = !budgetH ? '#c4cac7' : pct > 100 ? '#ec4647' : pct >= 80 ? '#f2a600' : '#008a17';
-    return '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><span>' + k + ' · ' + share + ' %</span><b>' + (hd(used) + ' von ' + hd(bm) + ' h (' + Math.round(pct) + ' %)') + '</b></div>' +
-      '<div class="bar" style="height:8px"><i style="width:' + Math.min(pct, 100).toFixed(0) + '%;background:' + col + '"></i></div></div>';
+    const pctH = denom ? used / denom * 100 : 0;
+    return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><span>' + k.replace('LP', 'LP ') + ' · ' + hd(used) + ' von ' + hd(bm) + ' h</span><b>' + Math.round(pctH) + ' % der Stunden</b></div>' +
+      '<div class="bar" style="height:6px"><i style="width:' + Math.min(pctH, 100).toFixed(0) + '%;background:var(--accent)"></i></div>' +
+      '<div style="font-size:12px;color:var(--muted);margin-top:3px">Richtwert nach HOAI ' + share + ' %</div></div>';
   }).join('');
-  return '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Gebucht je Leistungsphase, Stunden von Budget</div>' + rows;
+  const zus = lpMin['Zusatzleistung'] ? '<div style="font-size:13px;margin:10px 0">Zusatzleistung · ' + hd(lpMin['Zusatzleistung']) + ' h</div>' : '';
+  return '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Leistungsphasen, Stunden von Budget</div>' +
+    (rows || '<p class="muted" style="margin:8px 0 0;font-size:13px">Noch keine Buchungen auf den beauftragten Phasen.</p>') + zus +
+    (unusedK.length ? '<p class="muted" style="margin:8px 0 0;font-size:12px">Beauftragt, noch ohne Buchung: ' + unusedK.map(k => k.replace('LP', 'LP ')).join(', ') + '</p>' : '');
+}
+function timelineSvg(list, budgetH){
+  const t = todayStr();
+  const first = list.reduce((m, e) => (!m || e.date < m) ? e.date : m, '');
+  const last = list.reduce((m, e) => (!m || e.date > m) ? e.date : m, '');
+  const end = mondayOf(last > t ? last : t);
+  const weeks = []; for (let w = mondayOf(first); w <= end; w = addDays(w, 7)) weeks.push(w);
+  const perW = {}; list.forEach(e => { const k = mondayOf(e.date); perW[k] = (perW[k] || 0) + e.minutes; });
+  let acc = 0; const cum = weeks.map(k => (acc += perW[k] || 0) / 60);
+  const bud = budgetH || 0, W = 320, H = 170, L = 36, R = 8, T = 10, B = 22;
+  const maxV = Math.max(bud, cum[cum.length - 1] || 0, 1) * 1.1;
+  const x = i => weeks.length < 2 ? (L + W - R) / 2 : L + i * (W - L - R) / (weeks.length - 1);
+  const y = v => T + (H - T - B) * (1 - v / maxV);
+  const pts = cum.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+  const grid = [0, 0.5, 1].map(f => { const v = maxV * f; return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" stroke="#dfe3e0" stroke-width="1"/><text x="' + (L - 4) + '" y="' + (y(v) + 3).toFixed(1) + '" font-size="10" fill="#6b7370" text-anchor="end">' + hd(v) + '</text>'; }).join('');
+  const budLine = bud ? '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(bud).toFixed(1) + '" y2="' + y(bud).toFixed(1) + '" stroke="#6b7370" stroke-width="1.5" stroke-dasharray="4 3"/><text x="' + (W - R) + '" y="' + (y(bud) - 4).toFixed(1) + '" font-size="10" fill="#6b7370" text-anchor="end">Budget ' + hd(bud) + ' h</text>' : '';
+  const lbl = (i, anchor) => '<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" font-size="10" fill="#6b7370" text-anchor="' + anchor + '">' + fmtD(weeks[i]).slice(0, 5) + '</text>';
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Verlauf der gebuchten Stunden je Woche">' + grid + budLine +
+    '<polyline points="' + pts + '" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round"/>' +
+    lbl(0, 'start') + (weeks.length > 1 ? lbl(weeks.length - 1, 'end') : '') + '</svg>';
+}
+function forecastHtml(list, budgetH){
+  if (!budgetH) return '';
+  const t = todayStr(), from = addDays(t, -27);
+  const used = list.reduce((s, e) => s + e.minutes, 0) / 60, rest = budgetH - used;
+  const perWeek = list.filter(e => e.date >= from && e.date <= t).reduce((s, e) => s + e.minutes, 0) / 60 / 4;
+  if (rest <= 0) return '<p style="margin:10px 0 0;font-size:13px">Das Budget ist aufgebraucht.</p>';
+  if (perWeek <= 0) return '<p class="muted" style="margin:10px 0 0;font-size:13px">In den letzten 4 Wochen wurde nichts gebucht, daher gibt es keine Prognose.</p>';
+  const endD = addDays(t, Math.round(rest / perWeek * 7));
+  return '<p style="margin:10px 0 0;font-size:13px">Bei ' + hd(perWeek) + ' h pro Woche (Ø letzte 4 Wochen) ist das Budget etwa am ' + fmtD(endD) + ' aufgebraucht.</p>';
 }
 function numOrNull(v){ return (v != null && v !== '') ? Number(v) : null; }
+
 const SATZ_OPTIONS = [60,65,70,75,80,85,90,95,100,105,110,115,120];
 function satzOptions(sel){ return '<option value="">– keiner –</option>' + SATZ_OPTIONS.map(v => '<option value="' + v + '"' + (String(sel) === String(v) ? ' selected' : '') + '>' + v + ' €/h</option>').join(''); }
 function budgetRowHtml(hId, sId, bId, v, lpHtml, hide){
@@ -722,29 +764,47 @@ function budgetHtml(pid, total){
 function renderBP(){
   const sel = $('bpProj'); if (!sel) return;
   const keep = sel.value;
-  sel.innerHTML = projects.filter(p => !p.arch).sort((a, b) => projName(a.id).localeCompare(projName(b.id), 'de')).map(p => '<option value="' + esc(p.id) + '">' + esc(projName(p.id)) + '</option>').join('');
+  const act = projects.filter(p => !p.arch);
+  const byName = (a, b) => ((a.customer || '') + ' ' + a.name).localeCompare((b.customer || '') + ' ' + b.name, 'de');
+  const favL = favs.map(id => act.find(p => p.id === id)).filter(Boolean);
+  const restL = act.filter(p => !isFav(p.id));
+  const opt = p => '<option value="' + esc(p.id) + '">' + esc(projName(p.id)) + '</option>';
+  const grp = (label, list) => list.length ? '<optgroup label="' + esc(label) + '">' + list.map(opt).join('') + '</optgroup>' : '';
+  sel.innerHTML = '<option value="">– Projekt wählen –</option>' + grp('Favoriten', favL) +
+    ['Honorar-Projekt', 'Akquise', 'Wettbewerb', 'Büro-Intern'].map(k => grp(k, restL.filter(p => p.kat === k).sort(byName))).join('') +
+    grp('Ohne Kategorie', restL.filter(p => !KATS.includes(p.kat)).sort(byName));
   if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
   const pid = sel.value;
   if (!pid) { $('bpOut').innerHTML = ''; return; }
+  const p = projects.find(x => x.id === pid);
   const list = entries.filter(e => e.projectId === pid);
-  const total = list.reduce((s, e) => s + e.minutes, 0); const totalEur = list.reduce((s, e) => s + amtOf(e), 0);
+  const total = list.reduce((s, e) => s + e.minutes, 0);
   const byP = {};
   list.forEach(e => { const k = e.by || 'ohne Name'; byP[k] = (byP[k] || 0) + e.minutes; });
   const rows = Object.keys(byP).map(k => ({ name: k, min: byP[k] })).sort((a, b) => b.min - a.min);
   const max = rows.length ? rows[0].min : 0;
-  $('bpOut').innerHTML = budgetHtml(pid, total) + '<div style="display:flex;justify-content:space-between;font-size:14px;padding-bottom:8px;border-bottom:0.5px solid var(--border)"><span>Gebucht insgesamt</span><b>' + hd(total) + ' h</b></div>' +
+  let html = budgetHtml(pid, total);
+  if (list.length) {
+    const dates = list.map(e => e.date).sort(), ago = dayDiff(dates[dates.length - 1], todayStr());
+    html += '<div style="font-size:13px;color:var(--muted);margin:0 0 10px">Start ' + fmtD(dates[0]) + ' · letzte Buchung ' + fmtD(dates[dates.length - 1]) + (ago <= 0 ? ' (heute)' : ' (vor ' + ago + ' Tagen)') + '</div>';
+  }
+  html += '<div style="display:flex;justify-content:space-between;font-size:14px;padding-bottom:8px;border-bottom:0.5px solid var(--border)"><span>Gebucht insgesamt</span><b>' + hd(total) + ' h</b></div>' +
     (rows.length ? rows.map(r => barRow(r.name, r.min, max, projColor(pid))).join('') : '<p class="muted" style="margin:8px 0 0">Noch keine Buchungen auf diesem Projekt.</p>');
-  // Leistungsphasen-Verteilung des Projekts
-  const lpMin = {};
-  list.forEach(e => { const k = e.lp || 'ohne LP'; lpMin[k] = (lpMin[k] || 0) + e.minutes; });
-  const lpOrder = [...LPS, 'Zusatzleistung', 'ohne LP'].filter(k => lpMin[k]);
-  const lpMax = lpOrder.reduce((m, k) => Math.max(m, lpMin[k]), 0);
-  const pjLp = projects.find(x => x.id === pid);
-  if (pjLp && pjLp.lp) $('bpOut').innerHTML += '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Leistungsphasen</div>' +
-    (lpOrder.length ? lpOrder.map(k => barRow(k, lpMin[k], lpMax, 'var(--accent)')).join('') : '<p class="muted" style="margin:8px 0 0">Noch keine Buchungen.</p>');
-  { const pjB = projects.find(x => x.id === pid); if (pjB && pjB.budget && pjB.lp) $('bpOut').innerHTML += lpBudgetHtml(pjB.budget, lpMin, pjB.lpSel); }
+  if (list.length) html += '<div style="font-size:13px;font-weight:600;margin:16px 0 4px">Verlauf, Stunden kumuliert je Woche</div>' + timelineSvg(list, p && p.budget) + forecastHtml(list, p && p.budget);
+  if (p && p.lp) {
+    const lpMin = {};
+    list.forEach(e => { const k = e.lp || 'ohne LP'; lpMin[k] = (lpMin[k] || 0) + e.minutes; });
+    if (p.budget) html += lpBudgetHtml(p.budget, lpMin, p.lpSel);
+    else {
+      const ks = [...LPS, 'Zusatzleistung'].filter(k => lpMin[k]), kmax = ks.reduce((m, k) => Math.max(m, lpMin[k]), 0);
+      html += '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Leistungsphasen</div>' + (ks.length ? ks.map(k => barRow(k.replace('LP', 'LP '), lpMin[k], kmax, 'var(--accent)')).join('') : '<p class="muted" style="margin:8px 0 0">Noch keine Buchungen.</p>');
+    }
+    if (lpMin['ohne LP']) html += '<div style="margin:12px 0 0;padding:8px 10px;border-radius:10px;background:var(--warn);color:var(--warn-ink);font-size:13px">' + hd(lpMin['ohne LP']) + ' h sind noch keiner Leistungsphase zugeordnet. Bitte beim Bearbeiten der Buchung eintragen.</div>';
+  }
+  $('bpOut').innerHTML = html;
 }
 $('bpProj')?.addEventListener('change', renderBP);
+
 function renderMine(){
   const me = person(), t = todayStr(), ym = t.slice(0, 7), yy = t.slice(0, 4);
   const mine = entries.filter(e => e.by === me);
