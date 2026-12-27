@@ -140,11 +140,23 @@ body.team-view #tabAw, body.team-view #toggleNew, body.team-view #newRow, body.t
 .calhead{font-size:12px;color:var(--muted);text-align:center;font-weight:600}
 .calday{border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);padding:4px 2px;height:60px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center;font:inherit;cursor:pointer;color:inherit}
 .calday b{display:block;font-size:15px}
-.calday small{display:block;max-width:100%;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calday small{display:block;max-width:100%;min-height:14px;margin-top:3px;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .calday.has{background:#e6f4ea;border-color:#008a17}
-.calday.off{background:var(--bg,#f1f1f1);color:var(--muted);opacity:.55;cursor:default}
+.calday.off{background:#c6cbc9;color:var(--muted);cursor:default}
+.calday.off.hol{background:#d6e4f2}
+.calday.off.has{background:#e6f4ea}
 .calsel{margin-top:10px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .calsel button{background:none;border:1px solid var(--line);border-radius:8px;padding:3px 10px;font:inherit;cursor:pointer;color:inherit}
+.calseg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.calseg button{border:0;border-radius:0;padding:2px 8px}
+.calseg button.on{background:var(--accent);color:#fff}
+.calyear{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.mini{border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);padding:6px;text-align:left;font:inherit;cursor:pointer;color:inherit}
+.mini b{display:block;font-size:12px;margin-bottom:4px}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.mg{display:block;height:7px;border-radius:2px;background:#eef0ef}
+.mg.off{background:#c6cbc9}
+.mg.has{background:#008a17}
 .calnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .calnav button{background:none;border:1px solid var(--line);border-radius:8px;padding:2px 10px;font:inherit;cursor:pointer;color:inherit}
 </style>
@@ -245,7 +257,7 @@ body.team-view #tabAw, body.team-view #toggleNew, body.team-view #newRow, body.t
     <section class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px"><h2 style="margin:0"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Einträge</h2><button class="ibtn del" id="toggleEntryFilter" style="margin-left:auto" aria-label="Einträge filtern"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button></div>
       <div id="cal" style="margin-top:8px"></div>
-      <div id="entryFilters" class="grid2"><div><label for="fPerson">Person</label><select id="fPerson"></select></div><div><label for="fProject">Projekt</label><select id="fProject"></select></div></div><input id="fText" placeholder="Buchungstext, Projekt oder Person suchen" style="display:none;margin-top:10px">
+      <div id="entryFilters" class="grid2"><div><label for="fPerson">Person</label><select id="fPerson"></select></div><div><label for="fProject">Projekt</label><select id="fProject"></select></div></div><input id="fText" placeholder="Buchungstext, Projekt oder Person suchen" style="display:none;margin-top:10px"><label id="allRangeWrap" style="display:none;align-items:center;gap:8px;margin-top:8px;font-size:14px"><input type="checkbox" id="allRange" style="margin:0"> Im letzten Jahr durchsuchen</label>
       <div id="entries" style="margin-top:8px"></div>
     </section>
     </div>
@@ -380,7 +392,7 @@ async function createPersonRow(){
 }
 const activeList = () => projects.filter(p => !p.arch);
 let editing = null, editingProject = null, draftColor = null, draftName = null, draftCust = null, draftLP = null, draftKat = null, draftArch = null, draftRow = null;
-let filterPerson = '', filterProject = '', filterText = '';
+let filterPerson = '', filterProject = '', filterText = '', searchAll = false;
 let entrySortKey = 'datum', entrySortDir = -1;
 
 function flash(t){const el=$('msg');el.textContent=t;el.classList.add('show');clearTimeout(flashTimer);flashTimer=setTimeout(()=>el.classList.remove('show'),3000);}
@@ -1176,6 +1188,7 @@ const calIso = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart
 let calDay = null;
 // Zeitraum der Kalenderansicht (Monat oder Woche), danach richtet sich die Buchungsliste
 function calRange(){
+  if (calMode === 'year') { const y = calRef.getFullYear(); return { from: y + '-01-01', to: y + '-12-31' }; }
   if (calMode === 'month') { const y = calRef.getFullYear(), mo = calRef.getMonth(); return { from: calIso(new Date(y, mo, 1)), to: calIso(new Date(y, mo + 1, 0)) }; }
   const mon = new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() - ((calRef.getDay() + 6) % 7));
   return { from: calIso(mon), to: calIso(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6)) };
@@ -1185,8 +1198,8 @@ function renderCal(){
   const mine = {}; entries.forEach(e => { if (e.by === person()) mine[e.date] = (mine[e.date] || 0) + e.minutes; });
   const cell = dt => {
     const iso = calIso(dt), wd = (dt.getDay() + 6) % 7, hol = holidaysBW(dt.getFullYear()).has(iso);
-    const off = wd > 4 || hol, m = mine[iso] || 0, label = m ? hd(m) + ' h' : (hol ? 'Feiertag' : '');
-    return '<button class="calday' + (m ? ' has' : '') + (off ? ' off' : '') + '"' + (off ? ' disabled' : '') + ' data-day="' + iso + '"><b>' + dt.getDate() + '</b><small>' + label + '</small></button>';
+    const off = wd > 4 || hol, m = mine[iso] || 0, label = m ? hd(m) + ' h' : '';
+    return '<button class="calday' + (m ? ' has' : '') + (off ? ' off' : '') + (hol ? ' hol' : '') + '"' + (off ? ' disabled' : '') + ' data-day="' + iso + '"><b>' + dt.getDate() + '</b><small>' + (label || '&nbsp;') + '</small></button>';
   };
   let view;
   if (calMode === 'month') {
@@ -1194,19 +1207,29 @@ function renderCal(){
     let h = ''; for (let i = 0; i < offset; i++) h += '<span></span>';
     for (let d = 1; d <= days; d++) h += cell(new Date(y, mo, d));
     view = { title: calRef.toLocaleString('de-DE', { month: 'long', year: 'numeric' }), html: h };
+  } else if (calMode === 'year') {
+    const yy = calRef.getFullYear(); let h = '';
+    for (let mo = 0; mo < 12; mo++) {
+      const first = new Date(yy, mo, 1), days = new Date(yy, mo + 1, 0).getDate(), offset = (first.getDay() + 6) % 7;
+      let g = ''; for (let i = 0; i < offset; i++) g += '<span></span>';
+      for (let d = 1; d <= days; d++) { const dt = new Date(yy, mo, d), iso = calIso(dt), wd = (dt.getDay() + 6) % 7, m = mine[iso] || 0; g += '<i class="mg' + (m ? ' has' : (wd > 4 ? ' off' : '')) + '"></i>'; }
+      h += '<button class="mini" data-yearmonth="' + mo + '"><b>' + first.toLocaleString('de-DE', { month: 'long' }) + '</b><div class="mgrid">' + g + '</div></button>';
+    }
+    view = { title: String(yy), html: h };
   } else {
     const mon = new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() - ((calRef.getDay() + 6) % 7));
     let h = ''; for (let i = 0; i < 7; i++) h += cell(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
     const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
     view = { title: mon.getDate() + '.' + (mon.getMonth() + 1) + '. – ' + sun.getDate() + '.' + (sun.getMonth() + 1) + '.' + sun.getFullYear(), html: h };
   }
-  el.innerHTML = '<div class="calnav"><button data-cal="-1" aria-label="Zurück">‹</button><button data-calmode="' + (calMode === 'month' ? 'week' : 'month') + '">' + (calMode === 'month' ? 'Wochenansicht' : 'Monatsansicht') + '</button><b>' + view.title + '</b><button data-cal="1" aria-label="Weiter">›</button></div>' +
-    '<div class="calgrid">' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(t => '<div class="calhead">' + t + '</div>').join('') + view.html + '</div>' + '<div class="calsel">' + (calDay ? 'Buchungen am ' + calDay.split('-').reverse().join('.') + ' <button data-calclear>Alle anzeigen</button>' : (calMode === 'month' ? 'Buchungen im Monat' : 'Buchungen in der Woche')) + '</div>';
+  el.innerHTML = '<div class="calnav"><button data-cal="-1" aria-label="Zurück">‹</button><span class="calseg">' + [['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr']].map(([k, t]) => '<button data-calmode="' + k + '"' + (calMode === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</span><b>' + view.title + '</b><button data-cal="1" aria-label="Weiter">›</button></div>' +
+    (calMode === 'year' ? '<div class="calyear">' + view.html + '</div>' : '<div class="calgrid">' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(t => '<div class="calhead">' + t + '</div>').join('') + view.html + '</div>') + '<div class="calsel">' + (calDay ? 'Buchungen am ' + calDay.split('-').reverse().join('.') + ' <button data-calclear>Alle anzeigen</button>' : (calMode === 'year' ? 'Buchungen im Jahr' : calMode === 'month' ? 'Buchungen im Monat' : 'Buchungen in der Woche')) + '</div>';
 }
 document.addEventListener('click', e => {
   if (!e.target || !e.target.closest) return;
   const nav = e.target.closest('[data-cal]');
-  if (nav && nav.dataset && nav.dataset.cal) { const n = Number(nav.dataset.cal); calRef = calMode === 'month' ? new Date(calRef.getFullYear(), calRef.getMonth() + n, 1) : new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() + 7 * n); renderCal(); return; }
+  if (nav && nav.dataset && nav.dataset.cal) { const n = Number(nav.dataset.cal); calRef = calMode === 'year' ? new Date(calRef.getFullYear() + n, 0, 1) : calMode === 'month' ? new Date(calRef.getFullYear(), calRef.getMonth() + n, 1) : new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() + 7 * n); renderCal(); return; }
+  const ym = e.target.closest('[data-yearmonth]'); if (ym && ym.dataset && 'yearmonth' in ym.dataset) { calRef = new Date(calRef.getFullYear(), Number(ym.dataset.yearmonth), 1); calMode = 'month'; renderCal(); renderEntries(); return; }
   const mode = e.target.closest('[data-calmode]'); if (mode && mode.dataset && mode.dataset.calmode) { calMode = mode.dataset.calmode; renderCal(); return; }
   const clr = e.target.closest('[data-calclear]'); if (clr && clr.dataset && 'calclear' in clr.dataset) { calDay = null; renderCal(); renderEntries(); return; }
   const day = e.target.closest('[data-day]'); if (day && day.dataset && day.dataset.day && $('mDate')) { calDay = day.dataset.day; renderCal(); renderEntries(); $('mDate').value = day.dataset.day; $('mDate').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -1218,7 +1241,8 @@ function renderEntries(){
   $('fProject').innerHTML = '<option value="">Alle Projekte</option>' + projects.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`).join('');
   $('fProject').value = filterProject;
   const ftx = filterText.trim().toLowerCase();
-  const shown = entries.filter(e => (calDay ? e.date === calDay : (e.date >= calRange().from && e.date <= calRange().to)) && (!isTeam() || e.by === person()) && (!filterPerson || e.by === filterPerson) && (!filterProject || e.projectId === filterProject) && (!ftx || ((e.text || '') + ' ' + projName(e.projectId) + ' ' + (e.by || '')).toLowerCase().includes(ftx)));
+  const yearAgo = localD(new Date(Date.now() - 365 * 864e5));
+  const shown = entries.filter(e => ((searchAll && ftx) ? e.date >= yearAgo : (calDay ? e.date === calDay : (e.date >= calRange().from && e.date <= calRange().to))) && (!isTeam() || e.by === person()) && (!filterPerson || e.by === filterPerson) && (!filterProject || e.projectId === filterProject) && (!ftx || ((e.text || '') + ' ' + projName(e.projectId) + ' ' + (e.by || '')).toLowerCase().includes(ftx)));
   if (!shown.length) { $('entries').innerHTML = '<p class="muted">Noch keine Einträge.</p>'; return; }
   const sorted = shown.slice().sort((a, b) => b.date.localeCompare(a.date));
   // Standard: nur die letzten 4 Wochen. Mit Filter oder Knopf werden alle gezeigt.
@@ -1793,7 +1817,8 @@ document.addEventListener('click', e => {
 const renderNewSwatches = () => { $('newSwatches').innerHTML = swatchHtml(newColor, 'ncolor'); };
 $('toggleSearch').onclick = () => { const i = $('projSearch'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; if (open) i.focus(); else { i.value = ''; projQuery = ''; renderProjects(); } };
 $('projSearch').oninput = e => { projQuery = e.target.value; renderProjects(); };
-$('toggleEntryFilter').onclick = () => { const i = $('fText'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; if (open) i.focus(); else { i.value = ''; filterText = ''; renderEntries(); } };
+$('toggleEntryFilter').onclick = () => { const i = $('fText'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; const w = $('allRangeWrap'); if (w) w.style.display = open ? 'flex' : 'none'; if (open) i.focus(); else { i.value = ''; filterText = ''; searchAll = false; if ($('allRange')) $('allRange').checked = false; renderEntries(); } };
+$('allRange').onchange = e => { searchAll = e.target.checked; renderEntries(); };
 $('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; $('newChev').style.transform = open ? 'rotate(180deg)' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
 $('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); const sel = readSel('nlps-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.'); const br = budOff($('newKat').value) ? { hon: null, satz: null, bud: null } : budgetFromRow('nhon', 'nsatz', 'newBudget', sel); addProject(n, $('newCust').value.trim(), !INTERNAL_KATS.includes($('newKat').value) && $('newLP').checked, $('newKat').value, newColor, br.bud, br.hon, br.satz, sel.length === LPS.length ? null : sel.join(',')); newColor = null; $('newProj').value = ''; $('newBudget').value = ''; $('nhon').value = ''; $('nsatz').value = ''; LPS.forEach(k => { const c = $('nlps-' + k); if (c) c.checked = true; }); if ($('newLPSel')) $('newLPSel').style.display = 'none'; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; if ($('newBudBox')) $('newBudBox').style.display = 'none'; if ($('newBudHint')) $('newBudHint').style.display = 'none'; $('newRow').style.display = 'none'; };
 $('stopBtn').onclick = stopTimer;
