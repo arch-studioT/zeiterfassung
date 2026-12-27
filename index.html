@@ -143,10 +143,18 @@ body.team-view #tabAw, body.team-view #toggleNew, body.team-view #newRow, body.t
 .calday small{display:block;max-width:100%;min-height:14px;margin-top:3px;font-size:10px;color:#3f4745;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .calday.has{background:#e6f4ea;border-color:#008a17}
 .calday.off{background:#c6cbc9;color:#2f3634;cursor:default}
-.calday.off.sat{background:#cfd4d2}
+.calday.off.sat{background:#dfe4e2}
 .calday.off.sun{background:#c0c6c4}
 .calday.off.hol{background:#d6e4f2}
 .calday.off.has{background:#e6f4ea}
+.calday.urlaub, .calday.off.urlaub{background:#fff1a8;border-color:#c9a400}
+.calday.krank, .calday.off.krank{background:#f9d3e3;border-color:#b5487a}
+.calhead2{font-size:17px;font-weight:600;letter-spacing:.01em}
+.calclr{border:2px solid var(--accent)!important;color:var(--accent);font-weight:600;padding:6px 12px!important}
+.calsel{margin-top:16px!important}
+.mg.hol{background:#9cc0e6}
+.mg.urlaub{background:#e9c400}
+.mg.krank{background:#d9548a}
 .calsel{margin-top:10px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .calsel button{background:none;border:1px solid var(--line);border-radius:8px;padding:3px 10px;font:inherit;cursor:pointer;color:inherit}
 .calseg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -160,7 +168,7 @@ body.team-view #tabAw, body.team-view #toggleNew, body.team-view #newRow, body.t
 .mg.off{background:#c6cbc9}
 .mg.has{background:#008a17}
 .calnav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.calnav > b{order:-1;width:100%;text-align:center;font-weight:600}
+.calnav > b{order:-1;width:100%;text-align:center;font-weight:600;font-size:20px}
 .calnav button{background:none;border:1px solid var(--line);border-radius:8px;padding:2px 10px;font:inherit;cursor:pointer;color:inherit}
 </style>
 </head>
@@ -229,10 +237,10 @@ body.team-view #tabAw, body.team-view #toggleNew, body.team-view #newRow, body.t
             <input id="newCust" placeholder="Kunde *, z. B. TTR">
             <input id="newProj" placeholder="Projekt *, z. B. Radiologische Praxis">
           </div>
-          <div class="field" style="margin-top:10px"><label for="newKat">Kategorie *</label><select id="newKat"><option value="">– keine –</option><option>Honorar-Projekt</option><option>Akquise</option><option>Wettbewerb</option><option>Büro-Intern</option></select></div>
+          <div class="field" style="margin-top:10px"><label for="newKat">Kategorie *</label><select id="newKat"><option value="">– bitte wählen –</option><option>Honorar-Projekt</option><option>Akquise</option><option>Wettbewerb</option><option>Büro-Intern</option></select></div>
           <details class="fold bud hon-only" id="newBudBox" style="display:none"><summary>Honorar, Stundensatz, Stundenbudget</summary><div class="bud-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px"><div class="field"><label for="nhon">Honorar (€)</label><input id="nhon" type="number" inputmode="decimal" min="0" step="100"></div><div class="field"><label for="nsatz">Stundensatz (€/h)</label><input id="nsatz" type="number" inputmode="decimal" min="0" step="1"></div><div class="field"><label for="newBudget">Stundenbudget (h)</label><input id="newBudget" type="number" inputmode="decimal" min="0" step="0.5"></div></div>
           <p class="muted hon-only" id="newBudHint" style="display:none;margin:6px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus.</p>
-          <label id="newLPRow" style="display:flex;align-items:center;gap:10px;margin-top:8px;color:var(--ink)"><input id="newLP" type="checkbox"> Abrechnung nach Leistungsphasen</label>
+          <div id="newLPRow" class="field" style="margin-top:8px"><label for="newArt">Abrechnungsart</label><select id="newArt"><option value="HOAI">Leistungsphasen (HOAI)</option><option value="Pauschale">Pauschale (vereinbartes Honorar)</option><option value="Aufwand">Aufwand (nach Stundensatz)</option></select></div><input id="newLP" type="checkbox" style="display:none">
           <div id="newLPSel" style="display:none;margin-top:8px"><div style="margin-top:0"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px 2px"><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP1" checked> 1</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP2" checked> 2</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP3" checked> 3</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP4" checked> 4</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP5" checked> 5</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP6" checked> 6</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP7" checked> 7</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP8" checked> 8</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP9" checked> 9</label></div></div></div>
           </details>
           <label style="display:block;margin-top:10px">Farbe</label><div class="swatches" id="newSwatches" style="margin-top:6px"></div>
@@ -244,11 +252,13 @@ body.team-view #tabAw, body.team-view #toggleNew, body.team-view #newRow, body.t
     <section class="card">
       <h2><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Stunden manuell buchen</h2>
       <div class="field"><label for="mProj">Projekt</label><select id="mProj"></select></div>
+      <div style="margin:-4px 0 10px"><button id="toggleOthers" type="button" style="background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer">Weitere Projekte einblenden</button></div>
       <div class="field" id="lpRow" style="display:none"><label for="mLP">Leistungsphase</label><select id="mLP"><option value="">– wählen –</option><option>LP1</option><option>LP2</option><option>LP3</option><option>LP4</option><option>LP5</option><option>LP6</option><option>LP7</option><option>LP8</option><option>LP9</option><option>Zusatzleistung</option></select></div>
       <div class="grid2 field">
         <div><label for="mDate">Datum</label><input id="mDate" type="date"></div>
         <div><label for="mDur">Dauer</label><input id="mDur" placeholder="2:30 oder 2,5"></div>
       </div>
+      <div class="field" id="abwRow" style="display:none"><label for="mAbw">Umfang</label><select id="mAbw"><option value="">– bitte wählen –</option><option value="ganz">Ganztag</option><option value="halb">Halbtag</option></select></div>
       <div class="field"><label for="mText">Buchungstext</label><input id="mText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
       <div class="field">
         <label for="mBill">Abrechenbar *</label><select id="mBill"><option value="">– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select>
@@ -358,7 +368,7 @@ const CONFIG = {
 // ===========================================================
 
 // Interne SharePoint-Feldnamen (bei Abweichung hier anpassen)
-const F = { projLPSel: 'LPBeauftragt', projHon: 'Honorar', projSatz: 'Stundensatz', projBudget: 'Budget', projLP: 'HOAIAbrechnung', projKat: 'Kategorie', projArch: 'Archiviert', entLP: 'Leistungsphase', entZus: 'Zusatzleistung' };
+const F = { honArt: 'Abrechnungsart', projLPSel: 'LPBeauftragt', projHon: 'Honorar', projSatz: 'Stundensatz', projBudget: 'Budget', projLP: 'HOAIAbrechnung', projKat: 'Kategorie', projArch: 'Archiviert', entLP: 'Leistungsphase', entZus: 'Zusatzleistung' };
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const SCOPES = ['Sites.ReadWrite.All'];
 const COLORS = ['#0f766e','#b45309','#7c3aed','#be123c','#1d4ed8','#4d7c0f','#a16207','#0e7490'];
@@ -466,7 +476,7 @@ $('viewSwitch').onchange = e => { teamView = !e.target.checked; try { localStora
 // Honorardaten (Honorar, Stundensatz, Budget, LPBeauftragt) liegen in der Liste der Geschäftsführung
 const saveHon = (projectId, name, v, gid) => {
   if (!honAccess) throw new Error('Keine Berechtigung für die Honorar-Liste.');
-  const fields = { Title: name, [F.projHon]: v.hon || null, [F.projSatz]: v.satz || null, [F.projBudget]: v.budget || null, [F.projLPSel]: v.lpSel || null };
+  const fields = { Title: name, [F.projHon]: v.hon || null, [F.projSatz]: v.satz || null, [F.projBudget]: v.budget || null, [F.projLPSel]: v.lpSel || null, [F.honArt]: v.art || null };
   if (gid) return gfetch(`${honUrl()}/${gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) });
   if (!v.hon && !v.satz && !v.budget && !v.lpSel) return;
   return gfetch(honUrl(), { method: 'POST', body: JSON.stringify({ fields: { ProjektID: projectId, ...fields } }) });
@@ -480,7 +490,7 @@ async function refresh(){
     applyRun(pe);
     personNames = pe.map(x => x.Title).filter(Boolean);
     personInfo = {}; pe.forEach(x => { if (x.Title) personInfo[x.Title] = { wochen: Number(String(x.Wochenstunden || '').replace(',', '.')) || 0, eintritt: x.Eintritt ? String(x.Eintritt).slice(0, 10) : '', urlaub: Number(String(x.Urlaubstage || '').replace(',', '.')) || 0 }; });
-    projects = p.map(x => { const h = honRows[x.AppId] || {}; return { gid: x.gid, id: x.AppId, name: x.Title || '', customer: x.Kunde || '', color: x.Farbe || '', lp: x[F.projLP] === true, kat: katLegacy(x[F.projKat]), arch: x[F.projArch] === true, budget: (h[F.projBudget] != null && h[F.projBudget] !== '') ? Number(h[F.projBudget]) : null, hon: numOrNull(h[F.projHon]), satz: numOrNull(h[F.projSatz]), lpSel: parseSel(h[F.projLPSel]), honGid: h.gid || null }; });
+    projects = p.map(x => { const h = honRows[x.AppId] || {}; return { gid: x.gid, id: x.AppId, name: x.Title || '', customer: x.Kunde || '', color: x.Farbe || '', lp: x[F.projLP] === true, art: h[F.honArt] || '', kat: katLegacy(x[F.projKat]), arch: x[F.projArch] === true, budget: (h[F.projBudget] != null && h[F.projBudget] !== '') ? Number(h[F.projBudget]) : null, hon: numOrNull(h[F.projHon]), satz: numOrNull(h[F.projSatz]), lpSel: parseSel(h[F.projLPSel]), honGid: h.gid || null }; });
     entries = e.map(x => ({ gid: x.gid, id: x.AppId, projectId: x.ProjektID, date: x.Datum, minutes: Number(x.Minuten) || 0,
       text: x.Title || '', by: x.Person || '', source: x.Quelle || '', billable: x.Abrechenbar !== false, lp: x[F.entLP] || '', zus: x[F.entZus] || '' }));
     applyView(); render();
@@ -490,12 +500,29 @@ async function write(fn){
   try { await fn(); await refresh(); }
   catch (err) { flash('Fehler: ' + err.message); }
 }
-const addProject   = (name, cust, lp, kat, color, budget, hon, satz, lpSel) => { const id = uid(); return write(async () => {
+const addProject   = (name, cust, lp, kat, color, budget, hon, satz, lpSel, art) => { const id = uid(); return write(async () => {
   await gfetch(listUrl(CONFIG.listProjects), { method: 'POST', body: JSON.stringify({ fields: { Title: name, Kunde: cust, AppId: id, Farbe: color || null, [F.projLP]: !!lp, [F.projKat]: kat || null } }) });
-  if (budget || hon || satz || lpSel) await saveHon(id, name, { hon: hon || null, satz: satz || null, budget: budget || null, lpSel: lpSel || null }, null);
+  if (budget || hon || satz || lpSel || art) await saveHon(id, name, { hon: hon || null, satz: satz || null, budget: budget || null, lpSel: lpSel || null, art: art || null }, null);
 }); };
 const updProject   = (p, fields) => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
-const delProject   = p => write(async () => { await gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}`, { method: 'DELETE' }); if (p.honGid && honAccess) await gfetch(`${honUrl()}/${p.honGid}`, { method: 'DELETE' }); });
+const deleteProjectRows = async p => { await gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}`, { method: 'DELETE' }); if (p.honGid && honAccess) await gfetch(`${honUrl()}/${p.honGid}`, { method: 'DELETE' }); };
+// Löschen: ohne Buchungen nur die Bestätigung; mit Buchungen zuerst archivieren, umbuchen oder endgültig löschen
+async function delProject(p){
+  const mine = entries.filter(e => e.projectId === p.id), n = mine.length;
+  if (!n) return write(() => deleteProjectRows(p));
+  if (confirm('Auf "' + projName(p.id) + '" gibt es ' + n + ' Buchungen.\n\nOK = archivieren (empfohlen): das Projekt verschwindet aus den Auswahllisten, die Buchungen bleiben.\n\nAbbrechen = weiter zu Umbuchen oder Löschen.'))
+    return write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ [F.projArch]: true }) }));
+  const others = activeList().filter(x => x.id !== p.id).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const t = prompt('Buchungen umbuchen auf welches Projekt? Nummer eingeben:\n' + others.map((x, i) => (i + 1) + ': ' + projName(x.id)).join('\n') + '\n\nLeer lassen = alle ' + n + ' Buchungen mit löschen.', '');
+  if (t === null) return;
+  if (t.trim()) {
+    const target = others[parseInt(t, 10) - 1];
+    if (!target) return flash('Keine gültige Nummer, nichts gelöscht.');
+    return write(async () => { for (const e of mine) await gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ ProjektID: target.id }) }); await deleteProjectRows(p); });
+  }
+  if (!confirm('ACHTUNG: Das Löschen ist endgültig.\n\n' + n + ' Buchungen werden mit gelöscht und lassen sich nicht zurückholen.\n\nWirklich löschen?')) return;
+  return write(async () => { for (const e of mine) await gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}`, { method: 'DELETE' }); await deleteProjectRows(p); });
+}
 const addEntry     = d => { const sum = entries.filter(e => e.date === d.date && e.by === person()).reduce((s, e) => s + e.minutes, 0) + d.minutes;
   if (sum > 1440 && !confirm('An diesem Tag wären es ' + hm(sum) + ' h. Trotzdem eintragen?')) return;
   return write(() => gfetch(listUrl(CONFIG.listEntries), { method: 'POST', body: JSON.stringify({ fields: {
@@ -521,7 +548,7 @@ function applyRun(pe){
   updateLive();
 }
 async function toggleFav(pid){
-  if (!isFav(pid) && favs.length >= 6) return flash('Höchstens 6 Favoriten. Erst einen anderen entfernen.');
+  if (!isFav(pid) && favs.length >= 10) return flash('Höchstens 10 Favoriten. Erst einen anderen entfernen.');
   if (!personRow) return flash('Dein Name ist nicht in der Liste „Personen“.');
   const next = isFav(pid) ? favs.filter(x => x !== pid) : [...favs, pid];
   favs = next; renderProjects(); renderSelect();
@@ -619,11 +646,11 @@ async function startTimer(pid){
 const KATS = ['Honorar-Projekt', 'Akquise', 'Wettbewerb', 'Büro-Intern'];
 const INTERNAL_KATS = ['Akquise', 'Wettbewerb', 'Büro-Intern'];
 const katLegacy = v => v === 'Akquise/Wettbewerb' ? 'Akquise' : (v || '');
-const budOff = kat => !kat || INTERNAL_KATS.includes(kat);
+const budOff = kat => !kat;
 const isInternal = pid => isAbw(pid) || INTERNAL_KATS.includes(projects.find(x => x.id === pid)?.kat);
 const lpFor = pid => !!projects.find(x => x.id === pid)?.lp && !isInternal(pid);
 const syncBill = (boxId, pid) => { const b = $(boxId); if (!b) return; const int = isInternal(pid); if (int) b.checked = false; b.disabled = int; };
-function katOptions(sel){ return '<option value="">– keine –</option>' + KATS.map(v => `<option${v === sel ? ' selected' : ''}>${v}</option>`).join(''); }
+function katOptions(sel){ return '<option value="">– bitte wählen –</option>' + KATS.map(v => `<option${v === sel ? ' selected' : ''}>${v}</option>`).join(''); }
 const LPS = ['LP1','LP2','LP3','LP4','LP5','LP6','LP7','LP8','LP9'];
 function lpOptions(sel){ return '<option value="">– wählen –</option>' + LPS.concat(['Zusatzleistung']).map(v => `<option${v === sel ? ' selected' : ''}>${v}</option>`).join(''); }
 
@@ -687,17 +714,27 @@ async function stopTimer(){
 function toggleTimer(pid){ if (run && run.pid === pid) stopTimer(); else startTimer(pid); }
 
 function saveManual(){
-  const pid = $('mProj').value, date = $('mDate').value, mins = parseDur($('mDur').value), text = $('mText').value.trim();
-  if (!projects.length) return flash('Lege zuerst ein Projekt an.');
+  const pid = $('mProj').value, date = $('mDate').value, text0 = $('mText').value.trim();
+  const abw = isAbw(pid);
+  let mins = parseDur($('mDur').value), text = text0;
+  if (abw) {
+    const pi = personInfo[person()];
+    if (!pi || !pi.wochen) return flash('Für Urlaub und Krank fehlen die Wochenstunden in der Personenliste.');
+    const umfang = $('mAbw').value;
+    if (!umfang) return flash('Bitte Ganztag oder Halbtag wählen.');
+    mins = Math.round(pi.wochen / 5 * 60 * (umfang === 'halb' ? 0.5 : 1));
+    text = text0 || ABW[pid];
+  }
+  if (!projects.length && !abw) return flash('Lege zuerst ein Projekt an.');
   if (!pid) return flash('Bitte ein Projekt wählen.');
   if (!date) return flash('Bitte ein Datum wählen.');
   if (!mins) return flash('Dauer prüfen, z. B. 2:30 oder 2,5.');
   if (!text) return flash('Bitte einen Buchungstext eingeben.');
-  if (!isInternal(pid) && !$('mBill').value) return flash('Bitte wählen, ob die Buchung abrechenbar ist.');
+  if (!abw && !isInternal(pid) && !$('mBill').value) return flash('Bitte wählen, ob die Buchung abrechenbar ist.');
   const lpOn = lpFor(pid), lp = $('mLP').value;
   if (lpOn && !lp) return flash('Bitte die Leistungsphase wählen.');
-  addEntry({ projectId: pid, date, minutes: mins, text, source: 'manuell', billable: !isInternal(pid) && $('mBill').value === 'ja', lp: lpOn ? lp : '' });
-  $('mBill').value = ''; $('mDur').value = ''; $('mText').value = ''; $('mLP').value = '';
+  addEntry({ projectId: pid, date, minutes: mins, text, source: 'manuell', billable: !abw && !isInternal(pid) && $('mBill').value === 'ja', lp: lpOn ? lp : '' });
+  $('mBill').value = ''; $('mDur').value = ''; $('mText').value = ''; $('mLP').value = ''; $('mAbw').value = '';
   flash('Wird eingetragen …');
 }
 
@@ -791,16 +828,19 @@ function satzOptions(sel){ return '<option value="">– keiner –</option>' + S
 function budgetRowHtml(hId, sId, bId, v, lpHtml, hide){
   return '<details class="fold bud hon-only" id="bud-' + hId + '"' + (hide ? ' style="display:none"' : '') + '><summary>Honorar, Stundensatz, Stundenbudget</summary>' +
     '<div class="bud-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px">' +
-    '<div class="field"><label for="' + hId + '">Honorar (€)</label><input id="' + hId + '" type="number" inputmode="decimal" min="0" step="100" value="' + esc(String(v.hon ?? '')) + '"></div>' +
-    '<div class="field"><label for="' + sId + '">Stundensatz (€/h)</label><input id="' + sId + '" type="number" inputmode="decimal" min="0" step="1" value="' + esc(String(v.satz ?? '')) + '"></div>' +
+    '<div class="field"' + (v.hourOnly ? ' style="display:none"' : '') + '><label for="' + hId + '">Honorar (€)</label><input id="' + hId + '" type="number" inputmode="decimal" min="0" step="100" value="' + esc(String(v.hon ?? '')) + '"></div>' +
+    '<div class="field"' + (v.hourOnly ? ' style="display:none"' : '') + '><label for="' + sId + '">Stundensatz (€/h)</label><input id="' + sId + '" type="number" inputmode="decimal" min="0" step="1" value="' + esc(String(v.satz ?? '')) + '"></div>' +
     '<div class="field"><label for="' + bId + '">Stundenbudget (h)</label><input id="' + bId + '" type="number" inputmode="decimal" min="0" step="0.5" value="' + esc(String(v.bud ?? '')) + '"></div></div>' +
     (lpHtml || '') +
     '<p class="muted" style="margin:6px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus.</p></details>';
 }
 function lpBlockHtml(p, kat, on, dr){
   const id = esc(p.id), internal = INTERNAL_KATS.includes(kat ?? p.kat), lpOn = !!(on ?? p.lp);
-  return '<label id="plprow-' + id + '" style="display:' + (internal ? 'none' : 'flex') + ';align-items:center;gap:10px;margin-top:8px;color:var(--ink)"><input id="plp-' + id + '" type="checkbox"' + (lpOn ? ' checked' : '') + '> Abrechnung nach Leistungsphasen</label>' +
-    '<div id="plsel-' + id + '" style="display:' + (!internal && lpOn ? 'block' : 'none') + ';margin-top:8px">' + selRowHtml('pl-' + id + '-', (dr && dr.sel) || p.lpSel) + '</div>';
+  const art = lpOn ? 'HOAI' : ((dr && dr.art) || p.art || (p.hon ? 'Pauschale' : 'Aufwand'));
+  const opt = (v, t) => '<option value="' + v + '"' + (art === v ? ' selected' : '') + '>' + t + '</option>';
+  return '<div id="plprow-' + id + '" class="field" style="display:' + (internal ? 'none' : 'block') + ';margin-top:8px"><label for="part-' + id + '">Abrechnungsart</label><select id="part-' + id + '">' + opt('HOAI', 'Leistungsphasen (HOAI)') + opt('Pauschale', 'Pauschale (vereinbartes Honorar)') + opt('Aufwand', 'Aufwand (nach Stundensatz)') + '</select></div>' +
+    '<input id="plp-' + id + '" type="checkbox" style="display:none"' + (art === 'HOAI' ? ' checked' : '') + '>' +
+    '<div id="plsel-' + id + '" style="display:' + (!internal && art === 'HOAI' ? 'block' : 'none') + ';margin-top:8px">' + selRowHtml('pl-' + id + '-', (dr && dr.sel) || p.lpSel) + '</div>';
 }
 function budgetFromRow(hId, sId, bId, sel){
   const hon = budgetOf($(hId)?.value), satz = Number($(sId)?.value) || null;
@@ -808,6 +848,11 @@ function budgetFromRow(hId, sId, bId, sel){
   const sumSel = S.reduce((s, k) => s + HOAI_LP_SHARE[LPS.indexOf(k)], 0);
   const bud = hon && satz ? Math.round(hon / satz * sumSel / 100 * 10) / 10 : budgetOf($(bId)?.value);
   return { hon, satz, bud };
+}
+function rowVals(hId, sId, bId, kat, sel){
+  if (!kat) return { hon: null, satz: null, bud: null };
+  if (INTERNAL_KATS.includes(kat)) return { hon: null, satz: null, bud: budgetOf($(bId)?.value) };
+  return budgetFromRow(hId, sId, bId, sel);
 }
 function budgetOf(v){ const b = parseFloat(String(v ?? '').replace(',', '.')); return b > 0 ? b : null; }
 function budgetHtml(pid, total){
@@ -881,7 +926,7 @@ function renderBP(){
   if (p && p.lp) {
     const lpMin = {};
     list.forEach(e => { const k = e.lp || 'ohne LP'; lpMin[k] = (lpMin[k] || 0) + e.minutes; });
-    if (p.budget && !isTeam()) html += lpBudgetHtml(p.budget, lpMin, p.lpSel);
+    if (p.budget && !isTeam()) html += lpBudgetHtml(p.budget, lpMin, p.lp ? p.lpSel : null);
     else {
       const ks = [...LPS, 'Zusatzleistung'].filter(k => lpMin[k]), kmax = ks.reduce((m, k) => Math.max(m, lpMin[k]), 0);
       html += '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Leistungsphasen</div>' + (ks.length ? ks.map(k => barRow(k.replace('LP', 'LP '), lpMin[k], kmax, 'var(--accent)')).join('') : '<p class="muted" style="margin:8px 0 0">Noch keine Buchungen.</p>');
@@ -1106,7 +1151,7 @@ function renderProjects(){
         <input id="pc-${esc(p.id)}" value="${esc(draftCust ?? p.customer)}">
         <label style="margin-top:12px">Kategorie</label>
         <select id="pkat-${esc(p.id)}">${katOptions(draftKat ?? p.kat)}</select>
-        ${budgetRowHtml('ph-' + esc(p.id), 'ps-' + esc(p.id), 'pb-' + esc(p.id), draftRow || { hon: p.hon, satz: p.satz, bud: p.budget, sel: p.lpSel }, lpBlockHtml(p, draftKat, draftLP, draftRow), budOff(draftKat ?? p.kat))}
+        ${budgetRowHtml('ph-' + esc(p.id), 'ps-' + esc(p.id), 'pb-' + esc(p.id), Object.assign({}, draftRow || { hon: p.hon, satz: p.satz, bud: p.budget, sel: p.lpSel }, { hourOnly: INTERNAL_KATS.includes(draftKat ?? p.kat) }), lpBlockHtml(p, draftKat, draftLP, draftRow), budOff(draftKat ?? p.kat))}
         <label style="margin-top:12px">Farbe</label>
         <div class="swatches">${sw}</div>
         <div class="row" style="margin-top:14px">
@@ -1136,21 +1181,29 @@ function renderProjects(){
 }
 
 function updateLpFields(){
-  const lpOn = lpFor($('mProj').value);
+  const lpOn = lpFor($('mProj').value), abwOn = isAbw($('mProj').value);
+  $('abwRow').style.display = abwOn ? 'block' : 'none';
+  if ($('mDur').parentElement) $('mDur').parentElement.style.display = abwOn ? 'none' : '';
+  if ($('mBill').parentElement) $('mBill').parentElement.style.display = abwOn ? 'none' : '';
+  $('mText').placeholder = abwOn ? 'optional, sonst ' + ABW[$('mProj').value] : 'z. B. Entwurfsplanung Grundrisse';
   $('lpRow').style.display = lpOn ? 'block' : 'none';
   const mb = $('mBill'), mInt = isInternal($('mProj').value);
   if (mInt) { mb.value = 'nein'; mb.disabled = true; } else { if (mb.disabled) mb.value = ''; mb.disabled = false; }
 }
+let showOthers = false;
 function projOptionsHtml(){
   const act = activeList().sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const abwHtml = '<optgroup label="Abwesenheit">' + Object.keys(ABW).map(k => `<option value="${k}">${ABW[k]}</option>`).join('') + '</optgroup>';
   const o = p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`;
   const f = act.filter(p => isFav(p.id)).sort(favOrder), r = act.filter(p => !isFav(p.id));
-  return abwHtml + (f.length && r.length ? `<optgroup label="Favoriten">${f.map(o).join('')}</optgroup><optgroup label="Weitere">${r.map(o).join('')}</optgroup>` : act.map(o).join(''));
+  const cur = $('mProj') ? $('mProj').value : '';
+  const openR = showOthers || !f.length || r.some(p => p.id === cur);
+  return abwHtml + (f.length ? `<optgroup label="Favoriten">${f.map(o).join('')}</optgroup>` : '') + (r.length && openR ? `<optgroup label="Weitere">${r.map(o).join('')}</optgroup>` : '');
 }
 function renderSelect(){
   const cur = $('mProj').value;
   $('mProj').innerHTML = projOptionsHtml();
+  const tb = $('toggleOthers'); if (tb) { tb.style.display = activeList().some(p => isFav(p.id)) ? '' : 'none'; tb.textContent = showOthers ? 'Weitere Projekte ausblenden' : 'Weitere Projekte einblenden'; }
   if (activeList().some(p => p.id === cur) || isAbw(cur)) $('mProj').value = cur;
   updateLpFields();
 }
@@ -1254,11 +1307,11 @@ function renderCal(){
   const el = $('cal'); if (!el) return;
   // Kalender folgt denselben Filtern wie die Liste (Person, Projekt), nur ohne Zeitraum
   const calOk = e => (!isTeam() || e.by === person()) && (!filterPerson || e.by === filterPerson) && (!filterProject || e.projectId === filterProject);
-  const mine = {}; entries.forEach(e => { if (calOk(e)) mine[e.date] = (mine[e.date] || 0) + e.minutes; });
+  const mine = {}, abwOf = {}; entries.forEach(e => { if (calOk(e)) { mine[e.date] = (mine[e.date] || 0) + e.minutes; if (isAbw(e.projectId)) abwOf[e.date.slice(0, 10)] = e.projectId; } });
   const cell = dt => {
     const iso = calIso(dt), wd = (dt.getDay() + 6) % 7, holName = holidaysBW(dt.getFullYear()).get(iso) || '', hol = !!holName;
     const off = wd > 4 || hol, m = mine[iso] || 0, label = m ? hd(m) + ' h' : '';
-    return '<button class="calday' + (m ? ' has' : '') + (off ? ' off' : '') + (hol ? ' hol' : '') + (wd === 5 ? ' sat' : wd === 6 ? ' sun' : '') + '"' + (holName ? ' title="' + esc(holName) + '"' : '') + ' data-day="' + iso + '"><b>' + dt.getDate() + '</b><small>' + (label || '&nbsp;') + '</small></button>';
+    return '<button class="calday' + (m ? ' has' : '') + (off ? ' off' : '') + (hol ? ' hol' : '') + (wd === 5 ? ' sat' : wd === 6 ? ' sun' : '') + (abwOf[iso] === 'ABW-URLAUB' ? ' urlaub' : abwOf[iso] === 'ABW-KRANK' ? ' krank' : '') + '"' + (holName ? ' title="' + esc(holName) + '"' : '') + ' data-day="' + iso + '"><b>' + dt.getDate() + '</b><small>' + (label || '&nbsp;') + '</small></button>';
   };
   let view;
   if (calMode === 'month') {
@@ -1267,11 +1320,11 @@ function renderCal(){
     for (let d = 1; d <= days; d++) h += cell(new Date(y, mo, d));
     view = { title: calRef.toLocaleString('de-DE', { month: 'long', year: 'numeric' }), html: h };
   } else if (calMode === 'year') {
-    const yy = calRef.getFullYear(); let h = '';
+    const yy = calRef.getFullYear(); let h = ''; const yHol = holidaysBW(yy);
     for (let mo = 0; mo < 12; mo++) {
       const first = new Date(yy, mo, 1), days = new Date(yy, mo + 1, 0).getDate(), offset = (first.getDay() + 6) % 7;
       let g = ''; for (let i = 0; i < offset; i++) g += '<span></span>';
-      for (let d = 1; d <= days; d++) { const dt = new Date(yy, mo, d), iso = calIso(dt), wd = (dt.getDay() + 6) % 7, m = mine[iso] || 0; g += '<i class="mg' + (m ? ' has' : (wd > 4 ? ' off' : '')) + '"></i>'; }
+      for (let d = 1; d <= days; d++) { const dt = new Date(yy, mo, d), iso = calIso(dt), wd = (dt.getDay() + 6) % 7, m = mine[iso] || 0, ab = abwOf[iso]; g += '<i class="mg' + (ab === 'ABW-URLAUB' ? ' urlaub' : ab === 'ABW-KRANK' ? ' krank' : m ? ' has' : (yHol.has(iso) ? ' hol' : (wd > 4 ? ' off' : ''))) + '"></i>'; }
       h += '<button class="mini" data-yearmonth="' + mo + '"><b>' + first.toLocaleString('de-DE', { month: 'long' }) + '</b><div class="mgrid">' + g + '</div></button>';
     }
     view = { title: String(yy), html: h };
@@ -1282,17 +1335,17 @@ function renderCal(){
     view = { title: mon.getDate() + '.' + (mon.getMonth() + 1) + '. – ' + sun.getDate() + '.' + (sun.getMonth() + 1) + '.' + sun.getFullYear(), html: h };
   }
   el.innerHTML = '<div class="calnav"><button data-cal="-1" aria-label="Zurück">‹</button><span class="calseg">' + [['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr']].map(([k, t]) => '<button data-calmode="' + k + '"' + (calMode === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</span><b>' + view.title + '</b><button data-cal="1" aria-label="Weiter">›</button></div>' +
-    (calMode === 'year' ? '<div class="calyear">' + view.html + '</div>' : '<div class="calgrid">' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(t => '<div class="calhead">' + t + '</div>').join('') + view.html + '</div>') + '<div class="calsel">' + (calDay ? 'Buchungen am ' + calDay.split('-').reverse().join('.') + ' <button data-calclear>Alle anzeigen</button>' : (calMode === 'year' ? 'Buchungen im Jahr' : calMode === 'month' ? 'Buchungen im Monat' : 'Buchungen in der Woche')) + '</div>' + saldoHtml();
+    (calMode === 'year' ? '<div class="calyear">' + view.html + '</div>' : '<div class="calgrid">' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(t => '<div class="calhead">' + t + '</div>').join('') + view.html + '</div>') + '<div class="calsel">' + (calDay ? '<span class="calhead2">Buchungen am ' + calDay.split('-').reverse().join('.') + '</span><button data-calclear class="calclr">Wieder alle anzeigen</button>' : '<span class="calhead2">' + (calMode === 'year' ? 'Buchungen im Jahr' : calMode === 'month' ? 'Buchungen im Monat' : 'Buchungen in der Woche') + '</span>') + '</div>' + saldoHtml();
 }
 document.addEventListener('click', e => {
   if (!e.target || !e.target.closest) return;
   const rep = e.target.closest('[data-report]'); if (rep) { openReport(isTeam() ? person() : filterPerson); return; }
   const nav = e.target.closest('[data-cal]');
-  if (nav && nav.dataset && nav.dataset.cal) { const n = Number(nav.dataset.cal); calRef = calMode === 'year' ? new Date(calRef.getFullYear() + n, 0, 1) : calMode === 'month' ? new Date(calRef.getFullYear(), calRef.getMonth() + n, 1) : new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() + 7 * n); renderCal(); return; }
+  if (nav && nav.dataset && nav.dataset.cal) { const n = Number(nav.dataset.cal); calRef = calMode === 'year' ? new Date(calRef.getFullYear() + n, 0, 1) : calMode === 'month' ? new Date(calRef.getFullYear(), calRef.getMonth() + n, 1) : new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() + 7 * n); renderCal(); renderEntries(); return; }
   const ym = e.target.closest('[data-yearmonth]'); if (ym && ym.dataset && 'yearmonth' in ym.dataset) { calRef = new Date(calRef.getFullYear(), Number(ym.dataset.yearmonth), 1); calMode = 'month'; renderCal(); renderEntries(); return; }
   const mode = e.target.closest('[data-calmode]'); if (mode && mode.dataset && mode.dataset.calmode) { calMode = mode.dataset.calmode; renderCal(); return; }
   const clr = e.target.closest('[data-calclear]'); if (clr && clr.dataset && 'calclear' in clr.dataset) { calDay = null; renderCal(); renderEntries(); return; }
-  const day = e.target.closest('[data-day]'); if (day && day.dataset && day.dataset.day && $('mDate')) { calDay = day.dataset.day; renderCal(); renderEntries(); $('mDate').value = day.dataset.day; $('mDate').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  const day = e.target.closest('[data-day]'); if (day && day.dataset && day.dataset.day && $('mDate')) { calDay = day.dataset.day; renderCal(); renderEntries(); $('mDate').value = day.dataset.day; }
 });
 function renderEntries(){
   const names = [...new Set(entries.map(e => e.by).filter(Boolean))].sort();
@@ -1816,9 +1869,12 @@ $('impFile').onchange = async e => {
 // ===== Klicks =====
 document.addEventListener('change', e => {
   const id = e.target && e.target.id || '';
+  if (id.startsWith('part-')) { const k = id.slice(5), on = e.target.value === 'HOAI'; const cb = $('plp-' + k); if (cb) cb.checked = on; const sx = $('plsel-' + k); if (sx) sx.style.display = on ? 'block' : 'none'; return; }
+  if (id === 'newArt') { const on = e.target.value === 'HOAI'; const cb = $('newLP'); if (cb) cb.checked = on; const sx = $('newLPSel'); if (sx) sx.style.display = on ? 'block' : 'none'; return; }
+  if (id === 'newKat') { const hi = INTERNAL_KATS.includes(e.target.value); ['nhon', 'nsatz'].forEach(x => { const el = $(x); if (el && el.parentElement) el.parentElement.style.display = hi ? 'none' : ''; }); }
   if (id === 'newKat') { const off = budOff(e.target.value); if ($('newBudBox')) $('newBudBox').style.display = off ? 'none' : ''; if ($('newBudHint')) $('newBudHint').style.display = off ? 'none' : ''; }
   if (id === 'newKat') { const r = $('newLPRow'); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'flex'; const s = $('newLPSel'); if (s) s.style.display = (!INTERNAL_KATS.includes(e.target.value) && $('newLP')?.checked) ? 'block' : 'none'; }
-  if (id.startsWith('pkat-')) { const bx = $('bud-ph-' + id.slice(5)); if (bx) bx.style.display = budOff(e.target.value) ? 'none' : ''; }
+  if (id.startsWith('pkat-')) { const key = id.slice(5), hi = INTERNAL_KATS.includes(e.target.value); const bx = $('bud-ph-' + key); if (bx) bx.style.display = budOff(e.target.value) ? 'none' : ''; ['ph-', 'ps-'].forEach(pre => { const el = $(pre + key); if (el && el.parentElement) el.parentElement.style.display = hi ? 'none' : ''; }); }
   if (id.startsWith('pkat-')) { const pid = id.slice(5); const r = $('plprow-' + pid); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'flex'; const s = $('plsel-' + pid); if (s) s.style.display = (!INTERNAL_KATS.includes(e.target.value) && $('plp-' + pid)?.checked) ? 'block' : 'none'; }
   if (id.startsWith('plp-')) { const pid = id.slice(4); const s = $('plsel-' + pid); if (s) s.style.display = e.target.checked ? 'block' : 'none'; }
   if (id === 'newLP') { const s = $('newLPSel'); if (s) s.style.display = e.target.checked ? 'block' : 'none'; }
@@ -1848,8 +1904,9 @@ document.addEventListener('click', e => {
     if (!nm) return flash('Projektname eingeben.');
     const pfields = { Title: nm, Kunde: ($('pc-' + id)?.value || '').trim(), [F.projLP]: !INTERNAL_KATS.includes($('pkat-' + id)?.value) && !!$('plp-' + id)?.checked, [F.projKat]: $('pkat-' + id)?.value || null };
     const sel = readSel('pl-' + id + '-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.');
-    const br = budOff(pfields[F.projKat]) ? { hon: null, satz: null, bud: null } : budgetFromRow('ph-' + id, 'ps-' + id, 'pb-' + id, sel);
-    const hv = { hon: br.hon || null, satz: br.satz || null, budget: br.bud || null, lpSel: sel.length === LPS.length ? null : sel.join(',') };
+    const artV = INTERNAL_KATS.includes(pfields[F.projKat]) || !pfields[F.projKat] ? null : ($('part-' + id)?.value || 'HOAI');
+    const br = rowVals('ph-' + id, 'ps-' + id, 'pb-' + id, pfields[F.projKat], artV === 'HOAI' ? sel : null);
+    const hv = { hon: br.hon || null, satz: br.satz || null, budget: br.bud || null, lpSel: artV === 'HOAI' && sel.length < LPS.length ? sel.join(',') : null, art: artV };
     if (draftColor) pfields.Farbe = draftColor;
     editingProject = null; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null; draftRow = null;
     write(async () => {
@@ -1880,7 +1937,7 @@ $('projSearch').oninput = e => { projQuery = e.target.value; renderProjects(); }
 $('toggleEntryFilter').onclick = () => { const i = $('fText'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; const w = $('allRangeWrap'); if (w) w.style.display = open ? 'flex' : 'none'; if (open) i.focus(); else { i.value = ''; filterText = ''; searchAll = false; if ($('allRange')) $('allRange').checked = false; renderEntries(); } };
 $('allRange').onchange = e => { searchAll = e.target.checked; renderEntries(); };
 $('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; $('newChev').style.transform = open ? 'rotate(180deg)' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
-$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); const sel = readSel('nlps-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.'); const br = budOff($('newKat').value) ? { hon: null, satz: null, bud: null } : budgetFromRow('nhon', 'nsatz', 'newBudget', sel); addProject(n, $('newCust').value.trim(), !INTERNAL_KATS.includes($('newKat').value) && $('newLP').checked, $('newKat').value, newColor, br.bud, br.hon, br.satz, sel.length === LPS.length ? null : sel.join(',')); newColor = null; $('newProj').value = ''; $('newBudget').value = ''; $('nhon').value = ''; $('nsatz').value = ''; LPS.forEach(k => { const c = $('nlps-' + k); if (c) c.checked = true; }); if ($('newLPSel')) $('newLPSel').style.display = 'none'; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; if ($('newBudBox')) $('newBudBox').style.display = 'none'; if ($('newBudHint')) $('newBudHint').style.display = 'none'; $('newRow').style.display = 'none'; };
+$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); const sel = readSel('nlps-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.'); const artN = INTERNAL_KATS.includes($('newKat').value) ? null : $('newArt').value; const br = rowVals('nhon', 'nsatz', 'newBudget', $('newKat').value, artN === 'HOAI' ? sel : null); addProject(n, $('newCust').value.trim(), artN === 'HOAI', $('newKat').value, newColor, br.bud, br.hon, br.satz, artN === 'HOAI' && sel.length < LPS.length ? sel.join(',') : null, artN); newColor = null; $('newProj').value = ''; $('newBudget').value = ''; $('nhon').value = ''; $('nsatz').value = ''; LPS.forEach(k => { const c = $('nlps-' + k); if (c) c.checked = true; }); if ($('newLPSel')) $('newLPSel').style.display = 'none'; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; if ($('newBudBox')) $('newBudBox').style.display = 'none'; if ($('newBudHint')) $('newBudHint').style.display = 'none'; $('newRow').style.display = 'none'; };
 $('stopBtn').onclick = stopTimer;
 $('stopSave').onclick = () => {
   if (!pendingStop) return;
@@ -1899,6 +1956,7 @@ $('stopSave').onclick = () => {
 $('stopDiscard').onclick = () => armDelete($('stopDiscard'), discardStop);
 $('saveManual').onclick = saveManual;
 $('mProj').onchange = updateLpFields;
+$('toggleOthers').onclick = () => { showOthers = !showOthers; renderSelect(); };
 $('mLP').onchange = updateLpFields;
 $('stopLP').onchange = updateStopFields;
 $('fPerson').onchange = () => { filterPerson = $('fPerson').value; renderEntries(); };
