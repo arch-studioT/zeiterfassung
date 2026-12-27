@@ -566,12 +566,16 @@ async function delProject(p){
   if (!ok) return;
   return write(async () => { for (const e of mine) await gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}`, { method: 'DELETE' }); await deleteProjectRows(p); });
 }
-const addEntry     = d => { const sum = entries.filter(e => e.date === d.date && e.by === person()).reduce((s, e) => s + e.minutes, 0) + d.minutes;
+// Sperre für das Team: Buchungen vor dem Beginn des Zeitraums (laufender Monat + 2 Vormonate) sind nur für die Geschäftsführung änderbar
+const LOCK_MSG = 'Dieser Zeitraum ist gesperrt. Ältere Buchungen kann nur die Geschäftsführung ändern.';
+const lockFrom = () => { const t = new Date(); return calIso(new Date(t.getFullYear(), t.getMonth() - 2, 1)); };
+const lockedDate = iso => !honAccess && String(iso || '').slice(0, 10) < lockFrom();
+const addEntry     = d => { if (lockedDate(d.date)) return flash(LOCK_MSG); const sum = entries.filter(e => e.date === d.date && e.by === person()).reduce((s, e) => s + e.minutes, 0) + d.minutes;
   if (sum > 1440 && !confirm('An diesem Tag wären es ' + hm(sum) + ' h. Trotzdem eintragen?')) return;
   return write(() => gfetch(listUrl(CONFIG.listEntries), { method: 'POST', body: JSON.stringify({ fields: {
   Title: d.text, AppId: uid(), ProjektID: d.projectId, Datum: d.date, Minuten: d.minutes, Person: person(), Quelle: d.source, Abrechenbar: d.billable, ...(d.lp ? { [F.entLP]: d.lp } : {}), ...(d.zus ? { [F.entZus]: d.zus } : {}) } }) })); };
-const updEntry     = (e, fields) => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
-const delEntry     = e => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}`, { method: 'DELETE' }));
+const updEntry     = (e, fields) => (lockedDate(e.date) || (fields.Datum && lockedDate(fields.Datum))) ? flash(LOCK_MSG) : write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
+const delEntry     = e => lockedDate(e.date) ? flash(LOCK_MSG) : write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}`, { method: 'DELETE' }));
 
 // ===== Stoppuhr (pro Gerät) =====
 // Laufende Stoppuhr: liegt in SharePoint, Zeile der Person in der Liste Personen
