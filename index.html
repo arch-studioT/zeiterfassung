@@ -131,6 +131,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
 #awLp .aw-table{font-size:12px}
 #awLp .aw-table th,#awLp .aw-table td{padding:5px 3px;white-space:nowrap}
 body.team-view .hon-only{display:none !important}
+body.team-view #tabAw, body.team-view #toggleNew, body.team-view #newRow, body.team-view #projSearch, body.team-view #entryFilters, body.team-view #projects .pedit, body.team-view #projects .archive, body.team-view #projects .ibtn.del {display:none !important}
 </style>
 </head>
 <body>
@@ -426,7 +427,7 @@ async function fetchAll(listId, base){
 }
 let honAccess = true, honRows = {}, teamView = false;
 const isTeam = () => teamView || !honAccess;
-function applyView(){ document.body.classList.toggle('team-view', isTeam()); const b = $('viewSwitch'); if (b) { b.style.display = honAccess ? '' : 'none'; b.textContent = teamView ? 'Geschäftsführung' : 'Team-Ansicht'; } }
+function applyView(){ document.body.classList.toggle('team-view', isTeam()); if (isTeam() && $('v-aw') && $('v-aw').style.display === 'block') $('tabMain').click(); const b = $('viewSwitch'); if (b) { b.style.display = honAccess ? '' : 'none'; b.textContent = teamView ? 'Geschäftsführung' : 'Team-Ansicht'; } }
 $('viewSwitch').onclick = () => { teamView = !teamView; applyView(); render(); };
 // Honorardaten (Honorar, Stundensatz, Budget, LPBeauftragt) liegen in der Liste der Geschäftsführung
 const saveHon = (projectId, name, v, gid) => {
@@ -1158,7 +1159,7 @@ function renderEntries(){
   $('fProject').innerHTML = '<option value="">Alle Projekte</option>' + projects.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`).join('');
   $('fProject').value = filterProject;
   const ftx = filterText.trim().toLowerCase();
-  const shown = entries.filter(e => (!filterPerson || e.by === filterPerson) && (!filterProject || e.projectId === filterProject) && (!ftx || ((e.text || '') + ' ' + projName(e.projectId) + ' ' + (e.by || '')).toLowerCase().includes(ftx)));
+  const shown = entries.filter(e => (!isTeam() || e.by === person()) && (!filterPerson || e.by === filterPerson) && (!filterProject || e.projectId === filterProject) && (!ftx || ((e.text || '') + ' ' + projName(e.projectId) + ' ' + (e.by || '')).toLowerCase().includes(ftx)));
   if (!shown.length) { $('entries').innerHTML = '<p class="muted">Noch keine Einträge.</p>'; return; }
   const sorted = shown.slice().sort((a, b) => b.date.localeCompare(a.date));
   // Standard: nur die letzten 4 Wochen. Mit Filter oder Knopf werden alle gezeigt.
