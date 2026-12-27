@@ -48,9 +48,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 .pcard .pname{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere;cursor:pointer}
 .pcard .pname small{display:block;font-weight:400;color:var(--muted);font-size:12px}
 .pcard .ptime{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:58px;text-align:right}
-.pcard[data-fid]{cursor:grab}
 .pcard[data-fid] .dot{position:relative;cursor:grab;touch-action:none}
-.pcard[data-fid] .dot::before{content:'';position:absolute;inset:-8px -12px}
+.pcard[data-fid] .dot::before{content:'';position:absolute;inset:0 -3px}
 .pcard.dragging{box-shadow:0 6px 18px rgba(0,0,0,.18);position:relative;z-index:2;cursor:grabbing}
 .pcard.running{background:var(--accent-soft);border-color:transparent}
 .pedit{border:1px solid var(--accent);border-radius:14px;padding:14px}
@@ -368,77 +367,8 @@ function custOf(id){const p=projects.find(x=>x.id===id);return p?p.customer:'';}
 function projName(id){const p=projects.find(x=>x.id===id);return p?(p.customer?p.customer+' · ':'')+p.name:'(gelöscht)';}
 function projColor(pid){const p=projects.find(x=>x.id===pid);return (p&&p.color)||colorOf(pid);}
 
-// ===== Demo-Modus (?demo am Link): Beispieldaten, nichts wird gespeichert =====
-const DEMO = /[?&]demo(?:=|&|$)/.test(location.search);
-function demoData(){
-  const t = new Date(); const iso = d => localD(d.getTime());
-  const day = k => { const d = new Date(t); d.setDate(d.getDate() - k); return iso(d); };
-  const projects = [
-    { AppId: 'D-1', Title: 'Wohnhaus Entringen', Kunde: 'Familie Maier', Kategorie: 'Honorar-Projekt', HOAIAbrechnung: true, Honorar: 48000, Stundensatz: 95, Budget: 505.3 },
-    { AppId: 'D-2', Title: 'Erweiterung Grundschule', Kunde: 'Stadt Tübingen', Kategorie: 'Honorar-Projekt', HOAIAbrechnung: true, Honorar: 22000, Stundensatz: 85, Budget: 69.9, LPBeauftragt: 'LP1,LP2,LP3,LP4' },
-    { AppId: 'D-3', Title: 'Rathausplatz', Kunde: 'Stadt Reutlingen', Kategorie: 'Wettbewerb', HOAIAbrechnung: false },
-    { AppId: 'D-4', Title: 'Gewerbepark Akquise', Kunde: 'intern', Kategorie: 'Akquise', HOAIAbrechnung: false },
-    { AppId: 'D-5', Title: 'Büro-Organisation', Kunde: 'studio T', Kategorie: 'Büro-Intern', HOAIAbrechnung: false },
-    { AppId: 'D-6', Title: 'Altes Projekt', Kunde: 'Archiv', Kategorie: 'Honorar-Projekt', HOAIAbrechnung: false, Archiviert: true }
-  ];
-  const persons = [{ Title: 'Max Muster', Favoriten: 'D-1,D-2' }, { Title: 'Lena Beispiel' }];
-  const entries = [];
-  const nameOf = ['Max Muster', 'Lena Beispiel'];
-  let n = 0;
-  for (let k = 0; k < 70; k++) {
-    const d = new Date(t); d.setDate(d.getDate() - k);
-    if (d.getDay() === 0 || d.getDay() === 6) continue;
-    for (let j = 0; j < 2; j++) {
-      const pi = (k + j * 3) % projects.length, p = projects[pi];
-      if (p.Archiviert) continue;
-      const intern = p.Kategorie !== 'Honorar-Projekt';
-      entries.push({ AppId: 'E-' + (++n), ProjektID: p.AppId, Datum: day(k), Minuten: 60 * (1 + ((k + j) % 4)) + (k % 2 ? 30 : 0),
-        Title: ['Planung', 'Besprechung', 'Pläne überarbeiten', 'Abstimmung mit Fachplanern'][(k + j) % 4],
-        Person: nameOf[j], Quelle: 'Demo', Abrechenbar: !intern, Leistungsphase: intern ? null : LPS[(k + j) % 4] });
-    }
-  }
-  return { projects, persons, entries };
-}
-let DEMO_DB = null;
-const demoGid = (() => { let c = 1000; return () => String(++c); })();
-function demoFetch(url, opts = {}){
-  const m = String(url).match(/lists\/([^/]+)\/items(?:\/([^/?]+))?/);
-  const list = m && m[1];
-  const gid = m && m[2];
-  const key = list === CONFIG.listProjects ? 'projects' : list === CONFIG.listEntries ? 'entries' : list === CONFIG.listPersons ? 'persons' : null;
-  if (!key) return null;
-  const method = (opts.method || 'GET').toUpperCase();
-  const rows = DEMO_DB[key];
-  if (method === 'GET') return { value: rows.map(r => ({ id: r.gid, fields: { ...r.f } })) };
-  if (method === 'POST') { const body = JSON.parse(opts.body || '{}'); const r = { gid: demoGid(), f: { ...(body.fields || {}) } }; rows.push(r); return { id: r.gid }; }
-  const r = rows.find(x => x.gid === gid);
-  if (method === 'PATCH') { if (r) Object.assign(r.f, JSON.parse(opts.body || '{}')); return null; }
-  if (method === 'DELETE') { const i = rows.indexOf(r); if (i >= 0) rows.splice(i, 1); return null; }
-  return null;
-}
-function demoInit(){
-  const d = demoData();
-  const wrap = (arr, prefix) => arr.map((f, i) => ({ gid: prefix + (i + 1), f }));
-  DEMO_DB = { projects: wrap(d.projects, 'p'), entries: wrap(d.entries, 'e'), persons: wrap(d.persons, 'q') };
-}
-
 // ===== Anmeldung (Microsoft) =====
 async function start(){
-  if (DEMO) {
-    demoInit();
-    account = { name: 'Max Muster', username: 'demo' };
-    $('who').textContent = 'Demo · ' + person();
-    $('logout').style.display = 'none';
-    $('app').style.display = 'block';
-    run = null;
-    $('mDate').value = todayStr();
-    render();
-    await refresh();
-    flash('Demo mit Beispieldaten. Nichts wird gespeichert.');
-    setInterval(refresh, 300000);
-    setInterval(updateLive, 1000);
-    return;
-  }
   const missing = Object.values(CONFIG).some(v => String(v).startsWith('DEINE'));
   if (missing) { $('setup').style.display = 'block'; return; }
   msalApp = new msal.PublicClientApplication({
@@ -470,7 +400,6 @@ async function getToken(){
 
 // ===== SharePoint-Listen über Microsoft Graph =====
 async function gfetch(url, opts = {}){
-  if (DEMO) { const x = demoFetch(url, opts); if (x !== null) return x; }
   const t = await getToken();
   const r = await fetch(url, { ...opts, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' } });
   if (r.status === 204) return null;
@@ -553,34 +482,60 @@ document.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
   const card = e.target.closest && e.target.closest('.pcard[data-fid]');
   if (!card || e.target.closest('button')) return;
-  const onBar = e.target.classList.contains('dot');
-  if (e.pointerType === 'touch' && !onBar) return;
+  if (!e.target.classList.contains('dot')) return;
   drag = { id: card.dataset.fid, card, y0: e.clientY, from: visFav.indexOf(card.dataset.fid), to: null, started: false };
 });
 window.addEventListener('pointermove', e => {
   if (!drag) return;
+  if (e.pointerType === 'mouse' && e.buttons === 0) { endDrag(); return; } // Maustaste schon losgelassen
   if (!drag.started) {
     if (Math.abs(e.clientY - drag.y0) < 5) return;
     drag.started = true;
     drag.card.classList.add('dragging');
     window.getSelection && window.getSelection().removeAllRanges();
   }
-  drag.card.style.transform = `translateY(${e.clientY - drag.y0}px)`;
-  const others = [...document.querySelectorAll('.pcard[data-fid]')].filter(c => c !== drag.card);
-  drag.to = others.filter(c => { const r = c.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; }).length;
+  // Karte springt direkt an die neue Stelle in der Liste, statt darüber zu schweben
+  const cont = drag.card.parentElement;
+  const others = [...cont.querySelectorAll(':scope > .pcard[data-fid]')].filter(c => c !== drag.card);
+  const before = others.find(c => { const r = c.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+  if (before) { if (drag.card.nextElementSibling !== before) cont.insertBefore(drag.card, before); }
+  else if (others.length) { const last = others[others.length - 1]; if (last.nextElementSibling !== drag.card) last.after(drag.card); }
 });
 function endDrag(){
   if (!drag) return;
   const d = drag; drag = null;
   if (!d.started) return;
   suppressClick = true;
-  d.card.style.transform = ''; d.card.classList.remove('dragging');
-  if (d.to === null || d.from < 0 || d.to === d.from) return;
-  const order = visFav.filter(x => x !== d.id);
-  order.splice(d.to, 0, d.id);
+  d.card.classList.remove('dragging');
+  d.card.style.transform = '';
+  const cont = d.card.parentElement;
+  const order = [...cont.querySelectorAll(':scope > .pcard[data-fid]')].map(c => c.dataset.fid);
+  if (order.length === visFav.length && order.every((x, i) => x === visFav[i])) return;
   setFavOrder(order);
 }
+window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
+// Stundenbudget live aus Honorar, Stundensatz und gewählten Leistungsphasen
+const budFromSel = (hon, satz, sel) => { const S = sel && sel.length ? sel : LPS; const sumSel = S.reduce((s, k) => s + HOAI_LP_SHARE[LPS.indexOf(k)], 0); return Math.round(hon / satz * sumSel / 100 * 10) / 10; };
+function syncBud(hId, sId, bId, prefix){
+  const hon = budgetOf($(hId)?.value), satz = Number($(sId)?.value) || null;
+  if (hon && satz && $(bId)) $(bId).value = budFromSel(hon, satz, readSel(prefix));
+}
+document.addEventListener('input', e => {
+  const id = e.target.id || '';
+  if (id === 'nhon' || id === 'nsatz') syncBud('nhon', 'nsatz', 'newBudget', 'nlps-');
+  else if (/^(ph|ps)-/.test(id)) { const pid = id.replace(/^(ph|ps)-/, ''); syncBud('ph-' + pid, 'ps-' + pid, 'pb-' + pid, 'pl-' + pid + '-'); }
+});
+document.addEventListener('change', e => {
+  const id = e.target.id || '';
+  // Beim Setzen des Hakens 'Abrechnung nach Leistungsphasen' ist LP 9 standardmäßig nicht gewählt
+  if (id === 'newLP' && e.target.checked && $('nlps-LP9')) { $('nlps-LP9').checked = false; syncBud('nhon', 'nsatz', 'newBudget', 'nlps-'); }
+  const plm = id.match(/^plp-(.+)$/);
+  if (plm && e.target.checked && $('pl-' + plm[1] + '-LP9')) { $('pl-' + plm[1] + '-LP9').checked = false; syncBud('ph-' + plm[1], 'ps-' + plm[1], 'pb-' + plm[1], 'pl-' + plm[1] + '-'); }
+  if (id.startsWith('nlps-')) syncBud('nhon', 'nsatz', 'newBudget', 'nlps-');
+  const m = id.match(/^pl-(.+)-LP\d$/);
+  if (m) syncBud('ph-' + m[1], 'ps-' + m[1], 'pb-' + m[1], 'pl-' + m[1] + '-');
+});
 async function resumeTimer(){
   if (!pendingStop || run || !personRow) return;
   const pid = pendingStop.projectId, startMs = Date.now() - (pendingStop.elapsedMs ?? pendingStop.minutes * 60000);
@@ -784,9 +739,10 @@ function renderBP(){
   list.forEach(e => { const k = e.lp || 'ohne LP'; lpMin[k] = (lpMin[k] || 0) + e.minutes; });
   const lpOrder = [...LPS, 'Zusatzleistung', 'ohne LP'].filter(k => lpMin[k]);
   const lpMax = lpOrder.reduce((m, k) => Math.max(m, lpMin[k]), 0);
-  $('bpOut').innerHTML += '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Leistungsphasen</div>' +
+  const pjLp = projects.find(x => x.id === pid);
+  if (pjLp && pjLp.lp) $('bpOut').innerHTML += '<div style="font-size:13px;font-weight:600;margin:16px 0 2px">Leistungsphasen</div>' +
     (lpOrder.length ? lpOrder.map(k => barRow(k, lpMin[k], lpMax, 'var(--accent)')).join('') : '<p class="muted" style="margin:8px 0 0">Noch keine Buchungen.</p>');
-  { const pjB = projects.find(x => x.id === pid); if (pjB && pjB.budget) $('bpOut').innerHTML += lpBudgetHtml(pjB.budget, lpMin, pjB.lpSel); }
+  { const pjB = projects.find(x => x.id === pid); if (pjB && pjB.budget && pjB.lp) $('bpOut').innerHTML += lpBudgetHtml(pjB.budget, lpMin, pjB.lpSel); }
 }
 $('bpProj')?.addEventListener('change', renderBP);
 function renderMine(){
@@ -1172,7 +1128,18 @@ function renderAwSelects(){
   $('awMonth').innerHTML = (optsY + optsQ + optsM + (entries.length ? '<option value="R">Eigener Zeitraum</option>' : '')) || '<option value="">Keine Einträge</option>';
   const periods = [...years.map(y => 'Y' + y), ...quarters, ...months, 'R'];
   $('awMonth').value = periods.includes(curM) ? curM : nowM;
-  $('awProj').innerHTML = '<option value="">Alle Projekte</option>' + projects.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`).join('');
+  {
+    const act = projects.filter(p => !p.arch);
+    const byName = (a, b) => ((a.customer || '') + ' ' + a.name).localeCompare((b.customer || '') + ' ' + b.name, 'de');
+    const opt = p => `<option value="${esc(p.id)}"${p.color ? ` style="color:${esc(p.color)}"` : ''}>● ${esc(projName(p.id))}</option>`;
+    const grp = (label, list) => list.length ? `<optgroup label="${esc(label)}">${list.map(opt).join('')}</optgroup>` : '';
+    const favList = favs.map(id => act.find(p => p.id === id)).filter(Boolean);
+    const rest = act.filter(p => !isFav(p.id));
+    let html = '<option value="">Alle Projekte</option>' + grp('Favoriten', favList);
+    ['Honorar-Projekt', 'Akquise', 'Wettbewerb', 'Büro-Intern'].forEach(k => { html += grp(k, rest.filter(p => p.kat === k).sort(byName)); });
+    html += grp('Ohne Kategorie', rest.filter(p => !KATS.includes(p.kat)).sort(byName));
+    $('awProj').innerHTML = html;
+  }
   if (projects.some(p => p.id === curP)) $('awProj').value = curP;
   const names = [...new Set(entries.map(e => e.by).filter(Boolean))].sort();
   $('awPerson').innerHTML = '<option value="">Alle Personen</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
