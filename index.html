@@ -138,6 +138,14 @@ body.team-view .hon-only{display:none !important}
 body.team-view #tabAw, body.team-view #toggleNew, body.team-view #newRow, body.team-view #projSearch, body.team-view #entryFilters, body.team-view #projects .pedit, body.team-view #projects .ibtn.del:not([data-act="fav"]) {display:none !important}
 .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .calgrid.kw{grid-template-columns:30px repeat(7,minmax(0,1fr))}
+.ibtn:disabled{opacity:.35;cursor:default}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:1px solid #bbb}
+.calday.today{box-shadow:inset 0 0 0 3px #1b1f1e}
+.calday.today b{color:#1b1f1e;font-weight:800}
+.mg.today{background:#1b1f1e !important}
+.mini.thism b{color:#0f766e;text-decoration:underline}
+.calto{margin-left:6px;padding:4px 10px;font-size:13px}
 .kwc{font-size:11px;color:var(--muted);text-align:center;align-self:center;font-weight:600}
 .calhead{font-size:12px;color:var(--muted);text-align:center;font-weight:600}
 .calday{border:1px solid var(--line);border-radius:10px;background:#ffffff;padding:4px 2px;height:60px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center;font:inherit;cursor:pointer;color:#1b1f1e}
@@ -263,6 +271,7 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
         <div><label for="mDate">Datum</label><input id="mDate" type="date"></div>
         <div><label for="mDur">Dauer</label><input id="mDur" placeholder="2:30 oder 2,5"></div>
       </div>
+      <div class="field" id="abwTo" style="display:none"><label for="mTo">Bis (nur bei mehreren Tagen, optional)</label><input id="mTo" type="date"></div>
       <div class="field" id="abwRow" style="display:none"><label for="mAbw">Umfang</label><select id="mAbw"><option value="">– bitte wählen –</option><option value="ganz">Ganztag</option><option value="halb">Halbtag</option></select></div>
       <div class="field"><label for="mText">Buchungstext</label><input id="mText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
       <div class="field">
@@ -273,7 +282,7 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
 
 
     <section class="card">
-      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px"><h2 style="margin:0"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Einträge</h2><button class="ibtn del" id="toggleEntryFilter" style="margin-left:auto" aria-label="Einträge filtern"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px"><h2 style="margin:0"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Einträge</h2><button class="ibtn" id="undoBtn" disabled style="margin-left:auto" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button><button class="ibtn del" id="toggleEntryFilter" style="margin-left:6px" aria-label="Einträge filtern"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button></div>
       <div id="cal" style="margin-top:8px"></div>
       <div id="entryFilters" class="grid2"><div><label for="fPerson">Person</label><select id="fPerson"></select></div><div><label for="fProject">Projekt</label><select id="fProject"></select></div></div><input id="fText" placeholder="Buchungstext, Projekt oder Person suchen" style="display:none;margin-top:10px"><label id="allRangeWrap" style="display:none;align-items:center;gap:8px;margin-top:8px;font-size:14px"><input type="checkbox" id="allRange" style="margin:0"> Im letzten Jahr durchsuchen</label>
       <div id="entries" style="margin-top:8px"></div>
@@ -421,7 +430,8 @@ function custOf(id){const p=projects.find(x=>x.id===id);return p?p.customer:'';}
 const ABW = { 'ABW-URLAUB': 'Urlaub', 'ABW-KRANK': 'Krank' };
 const isAbw = pid => Object.prototype.hasOwnProperty.call(ABW, pid);
 function projName(id){if (isAbw(id)) return ABW[id]; const p=projects.find(x=>x.id===id);return p?(p.customer?p.customer+' · ':'')+p.name:'(gelöscht)';}
-function projColor(pid){const p=projects.find(x=>x.id===pid);return (p&&p.color)||colorOf(pid);}
+const ABW_COLOR = { 'ABW-URLAUB': '#e9c400', 'ABW-KRANK': '#d9548a' };
+function projColor(pid){ if (ABW_COLOR[pid]) return ABW_COLOR[pid]; const p=projects.find(x=>x.id===pid);return (p&&p.color)||colorOf(pid);}
 
 // ===== Anmeldung (Microsoft) =====
 async function start(){
@@ -571,13 +581,41 @@ async function delProject(p){
 // Sperre für das Team: Buchungen vor dem Beginn des Zeitraums (laufender Monat + 2 Vormonate) sind nur für die Geschäftsführung änderbar
 const LOCK_MSG = 'Dieser Zeitraum ist gesperrt. Ältere Buchungen kann nur die Geschäftsführung ändern.';
 const lockFrom = () => { const t = new Date(); return calIso(new Date(t.getFullYear(), t.getMonth() - 2, 1)); };
-const lockedDate = iso => !honAccess && String(iso || '').slice(0, 10) < lockFrom();
-const addEntry     = d => { if (lockedDate(d.date)) return flash(LOCK_MSG); const sum = entries.filter(e => e.date === d.date && e.by === person()).reduce((s, e) => s + e.minutes, 0) + d.minutes;
+const lockedDate = iso => isTeam() && String(iso || '').slice(0, 10) < lockFrom();
+// Rückgängig: nur die letzte Aktion. Leiste unten mit Knopf, Knopf neben der Suche und Strg+Z.
+let undoAct = null, undoTimer = null;
+function entryBody(d){ return { fields: { Title: d.text, AppId: d.id || uid(), ProjektID: d.projectId, Datum: d.date, Minuten: d.minutes, Person: d.by || person(), Quelle: d.source, Abrechenbar: d.billable, ...(d.lp ? { [F.entLP]: d.lp } : {}), ...(d.zus ? { [F.entZus]: d.zus } : {}) } }; }
+const postEntry = d => gfetch(listUrl(CONFIG.listEntries), { method: 'POST', body: JSON.stringify(entryBody(d)) });
+function setUndo(label, fn){
+  undoAct = { label, fn }; const b = $('undoBtn'); if (b) b.disabled = false;
+  clearTimeout(undoTimer);
+  let bar = $('undoBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'undoBar'; bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:900;background:#1b1f1e;color:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:14px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw'; document.body.appendChild(bar); }
+  bar.innerHTML = '<span>' + esc(label) + '</span><button id="undoRun" type="button" style="background:none;border:0;color:#7fd6c8;font:inherit;font-weight:700;cursor:pointer;padding:0">Rückgängig</button>';
+  bar.style.display = 'flex'; $('undoRun').onclick = runUndo;
+  undoTimer = setTimeout(hideUndoBar, 10000);
+}
+function hideUndoBar(){ const bar = $('undoBar'); if (bar) bar.style.display = 'none'; }
+async function runUndo(){
+  if (!undoAct) return flash('Nichts zum Rückgängigmachen.');
+  const u = undoAct; undoAct = null; hideUndoBar(); const b = $('undoBtn'); if (b) b.disabled = true;
+  try { await u.fn(); flash('Rückgängig gemacht.'); } catch (err) { flash('Rückgängig fehlgeschlagen: ' + err.message); }
+}
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && undoAct && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { e.preventDefault(); runUndo(); }
+});
+const addEntries = list => write(async () => {
+  const gids = []; for (const d of list) { const r = await postEntry(d); if (r && r.id) gids.push(r.id); }
+  setUndo(list.length + ' Tage eingetragen', () => write(async () => { for (const g of gids) await gfetch(`${listUrl(CONFIG.listEntries)}/${g}`, { method: 'DELETE' }); }));
+});
+const addEntry = d => { if (lockedDate(d.date)) return flash(LOCK_MSG); const sum = entries.filter(e => e.date === d.date && e.by === person()).reduce((s, e) => s + e.minutes, 0) + d.minutes;
   if (sum > 1440 && !confirm('An diesem Tag wären es ' + hm(sum) + ' h. Trotzdem eintragen?')) return;
-  return write(() => gfetch(listUrl(CONFIG.listEntries), { method: 'POST', body: JSON.stringify({ fields: {
-  Title: d.text, AppId: uid(), ProjektID: d.projectId, Datum: d.date, Minuten: d.minutes, Person: person(), Quelle: d.source, Abrechenbar: d.billable, ...(d.lp ? { [F.entLP]: d.lp } : {}), ...(d.zus ? { [F.entZus]: d.zus } : {}) } }) })); };
+  return write(async () => { const r = await postEntry(d); if (r && r.id) setUndo('Buchung eingetragen', () => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${r.id}`, { method: 'DELETE' }))); }); };
 const updEntry     = (e, fields) => (lockedDate(e.date) || (fields.Datum && lockedDate(fields.Datum))) ? flash(LOCK_MSG) : write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
-const delEntry     = e => lockedDate(e.date) ? flash(LOCK_MSG) : write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}`, { method: 'DELETE' }));
+const delEntry     = e => lockedDate(e.date) ? flash(LOCK_MSG) : write(async () => {
+  await gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}`, { method: 'DELETE' });
+  setUndo('Buchung gelöscht', () => write(() => postEntry({ id: e.id, text: e.text, projectId: e.projectId, date: e.date, minutes: e.minutes, by: e.by, source: e.source, billable: e.billable, lp: e.lp, zus: e.zus })));
+});
 
 // ===== Stoppuhr (pro Gerät) =====
 // Laufende Stoppuhr: liegt in SharePoint, Zeile der Person in der Liste Personen
@@ -762,7 +800,7 @@ async function stopTimer(){
 }
 function toggleTimer(pid){ if (run && run.pid === pid) stopTimer(); else startTimer(pid); }
 
-function saveManual(){
+async function saveManual(){
   const pid = $('mProj').value, date = $('mDate').value, text0 = $('mText').value.trim();
   const abw = isAbw(pid);
   let mins = parseDur($('mDur').value), text = text0;
@@ -780,6 +818,26 @@ function saveManual(){
   if (!mins) return flash('Dauer prüfen, z. B. 2:30 oder 2,5.');
   if (!text) return flash('Bitte einen Buchungstext eingeben.');
   if (!abw && !isInternal(pid) && !$('mBill').value) return flash('Bitte wählen, ob die Buchung abrechenbar ist.');
+  // Mehrere Tage am Stück (nur Urlaub/Krank): jeder Werktag ohne Wochenende und Feiertage wird ein ganzer Tag
+  const to = abw ? $('mTo').value : '';
+  if (to && to !== date) {
+    if (to < date) return flash('Das Bis-Datum liegt vor dem Von-Datum.');
+    if ($('mAbw').value === 'halb') return flash('Halbtag gibt es nur für einen einzelnen Tag.');
+    const days = [];
+    for (let d = new Date(date.slice(0, 4), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))); calIso(d) <= to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      const iso = calIso(d), wd = (d.getDay() + 6) % 7;
+      if (wd < 5 && !holidaysBW(d.getFullYear()).has(iso)) days.push(iso);
+    }
+    if (!days.length) return flash('Im gewählten Zeitraum gibt es keine Werktage.');
+    if (days.some(lockedDate)) return flash(LOCK_MSG);
+    const ok = await askDialog({ title: ABW[pid] + ' eintragen', text: 'Es werden ' + days.length + ' Werktage als ' + ABW[pid] + ' eingetragen, vom ' + date.split('-').reverse().join('.') + ' bis ' + to.split('-').reverse().join('.') + '. Wochenenden und Feiertage bleiben frei.', buttons: [
+      { label: 'Ja, eintragen', value: 'yes' }, { label: 'Abbrechen', cancel: true } ] });
+    if (!ok) return;
+    const pi = personInfo[person()], dayMin = Math.round(pi.wochen / 5 * 60);
+    await addEntries(days.map(iso => ({ projectId: pid, date: iso, minutes: dayMin, text, source: 'manuell', billable: false })));
+    $('mTo').value = ''; $('mAbw').value = ''; $('mText').value = '';
+    return;
+  }
   const lpOn = lpFor(pid), lp = $('mLP').value;
   if (lpOn && !lp) return flash('Bitte die Leistungsphase wählen.');
   addEntry({ projectId: pid, date, minutes: mins, text, source: 'manuell', billable: !abw && !isInternal(pid) && $('mBill').value === 'ja', lp: lpOn ? lp : '' });
@@ -1243,6 +1301,7 @@ function renderProjects(){
 function updateLpFields(){
   const lpOn = lpFor($('mProj').value), abwOn = isAbw($('mProj').value);
   $('abwRow').style.display = abwOn ? 'block' : 'none';
+  $('abwTo').style.display = abwOn ? 'block' : 'none';
   if ($('mDur').parentElement) $('mDur').parentElement.style.display = abwOn ? 'none' : '';
   if ($('mBill').parentElement) $('mBill').parentElement.style.display = abwOn ? 'none' : '';
   $('mText').placeholder = abwOn ? 'optional, sonst ' + ABW[$('mProj').value] : 'z. B. Entwurfsplanung Grundrisse';
@@ -1270,19 +1329,21 @@ function renderSelect(){
 
 function entryRow(e){
   if (editing === e.id) {
-    const opts = projects.map(p => `<option value="${esc(p.id)}"${p.id === e.projectId ? ' selected' : ''}>${esc(projName(p.id))}</option>`).join('');
+    // Urlaub/Krank: nur Art (Urlaub/Krank) und Umfang (Ganz-/Halbtag) bearbeitbar, Text und Mitarbeiter sind fest
+    const abwE = isAbw(e.projectId), wkE = personInfo[e.by]?.wochen || 0, isHalb = wkE && e.minutes < wkE / 5 * 60 * 0.75;
+    const opts = abwE ? Object.keys(ABW).map(k => '<option value="' + k + '"' + (k === e.projectId ? ' selected' : '') + '>' + ABW[k] + '</option>').join('') : projects.map(p => `<option value="${esc(p.id)}"${p.id === e.projectId ? ' selected' : ''}>${esc(projName(p.id))}</option>`).join('');
     const persons = [...new Set([...personNames, ...entries.map(x => x.by), e.by, person()].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
     const pOpts = persons.map(n => `<option value="${esc(n)}"${n === e.by ? ' selected' : ''}>${esc(n)}</option>`).join('');
     return `<div class="entry" style="--c:${projColor(e.projectId)}"><span class="dot"></span><div class="main">
       <div class="field"><label for="ep-${esc(e.gid)}">Projekt</label><select id="ep-${esc(e.gid)}">${opts}</select></div>
       <div class="grid2 field">
         <div><label for="ed-${esc(e.gid)}">Datum</label><input id="ed-${esc(e.gid)}" type="date" value="${esc(e.date)}"></div>
-        <div><label for="em-${esc(e.gid)}">Dauer</label><input id="em-${esc(e.gid)}" value="${hm(e.minutes)}"></div>
+        ${abwE ? `<div><label for="eu-${esc(e.gid)}">Umfang</label><select id="eu-${esc(e.gid)}"><option value="ganz"${isHalb ? '' : ' selected'}>Ganztag</option><option value="halb"${isHalb ? ' selected' : ''}>Halbtag</option></select></div>` : `<div><label for="em-${esc(e.gid)}">Dauer</label><input id="em-${esc(e.gid)}" value="${hm(e.minutes)}"></div>`}
       </div>
-      <div class="field"><label for="et-${esc(e.gid)}">Buchungstext</label><input id="et-${esc(e.gid)}" maxlength="255" value="${esc(e.text)}"></div>
+      ${abwE ? `<p class="muted" style="margin:0 0 10px">Buchungstext: ${esc(ABW[e.projectId])}</p>` : `<div class="field"><label for="et-${esc(e.gid)}">Buchungstext</label><input id="et-${esc(e.gid)}" maxlength="255" value="${esc(e.text)}"></div>`}
       <div class="field" id="elprow-${esc(e.gid)}" style="display:${lpFor(e.projectId) ? 'block' : 'none'}"><label for="elp-${esc(e.gid)}">Leistungsphase</label><select id="elp-${esc(e.gid)}">${lpOptions(e.lp)}</select></div>
-      <div class="field"><label for="eb-${esc(e.gid)}">Mitarbeiter</label><select id="eb-${esc(e.gid)}">${pOpts}</select></div>
-      <div class="field" style="display:flex;align-items:center;gap:10px"><input id="ebill-${esc(e.gid)}" type="checkbox" ${e.billable && !isInternal(e.projectId) ? 'checked' : ''} ${isInternal(e.projectId) ? 'disabled' : ''}><label for="ebill-${esc(e.gid)}" style="margin:0;color:var(--ink);font-size:15px">Abrechenbar</label></div>
+      ${abwE ? `<p class="muted" style="margin:0 0 10px">Mitarbeiter: ${esc(e.by)}</p>` : `<div class="field"><label for="eb-${esc(e.gid)}">Mitarbeiter</label><select id="eb-${esc(e.gid)}">${pOpts}</select></div>
+      <div class="field" style="display:flex;align-items:center;gap:10px"><input id="ebill-${esc(e.gid)}" type="checkbox" ${e.billable && !isInternal(e.projectId) ? 'checked' : ''} ${isInternal(e.projectId) ? 'disabled' : ''}><label for="ebill-${esc(e.gid)}" style="margin:0;color:var(--ink);font-size:15px">Abrechenbar</label></div>`}
       <div class="row field">
         <button class="btn" data-act="esave" data-gid="${esc(e.gid)}">Speichern</button>
         <button class="btn ghost" data-act="ecancel">Abbrechen</button>
@@ -1400,7 +1461,7 @@ function renderCal(){
   const cell = dt => {
     const iso = calIso(dt), wd = (dt.getDay() + 6) % 7, holName = holidaysBW(dt.getFullYear()).get(iso) || '', hol = !!holName;
     const off = wd > 4 || hol, m = mine[iso] || 0, label = m ? hd(m) + ' h' : '';
-    return '<button class="calday' + (m ? ' has' : '') + (off ? ' off' : '') + (hol ? ' hol' : '') + (wd === 5 ? ' sat' : wd === 6 ? ' sun' : '') + (abwOf[iso] === 'ABW-URLAUB' ? ' urlaub' : abwOf[iso] === 'ABW-KRANK' ? ' krank' : '') + '"' + (holName ? ' title="' + esc(holName) + '"' : '') + ' data-day="' + iso + '"><b>' + dt.getDate() + '</b><small>' + (label || '&nbsp;') + '</small></button>';
+    return '<button class="calday' + (iso === localD(new Date()) ? ' today' : '') + (m ? ' has' : '') + (off ? ' off' : '') + (hol ? ' hol' : '') + (wd === 5 ? ' sat' : wd === 6 ? ' sun' : '') + (abwOf[iso] === 'ABW-URLAUB' ? ' urlaub' : abwOf[iso] === 'ABW-KRANK' ? ' krank' : '') + '"' + (holName ? ' title="' + esc(holName) + '"' : '') + ' data-day="' + iso + '"><b>' + dt.getDate() + '</b><small>' + (label || '&nbsp;') + '</small></button>';
   };
   let view;
   if (calMode === 'month') {
@@ -1415,8 +1476,8 @@ function renderCal(){
     for (let mo = 0; mo < 12; mo++) {
       const first = new Date(yy, mo, 1), days = new Date(yy, mo + 1, 0).getDate(), offset = (first.getDay() + 6) % 7;
       let g = ''; for (let i = 0; i < offset; i++) g += '<span></span>';
-      for (let d = 1; d <= days; d++) { const dt = new Date(yy, mo, d), iso = calIso(dt), wd = (dt.getDay() + 6) % 7, m = mine[iso] || 0, ab = abwOf[iso]; g += '<i class="mg' + (ab === 'ABW-URLAUB' ? ' urlaub' : ab === 'ABW-KRANK' ? ' krank' : m ? ' has' : (yHol.has(iso) ? ' hol' : (wd > 4 ? ' off' : ''))) + '"></i>'; }
-      h += '<button class="mini" data-yearmonth="' + mo + '"><b>' + first.toLocaleString('de-DE', { month: 'long' }) + '</b><div class="mgrid">' + g + '</div></button>';
+      for (let d = 1; d <= days; d++) { const dt = new Date(yy, mo, d), iso = calIso(dt), wd = (dt.getDay() + 6) % 7, m = mine[iso] || 0, ab = abwOf[iso]; g += '<i class="mg' + (iso === calIso(new Date()) ? ' today' : '') + (ab === 'ABW-URLAUB' ? ' urlaub' : ab === 'ABW-KRANK' ? ' krank' : m ? ' has' : (yHol.has(iso) ? ' hol' : (wd > 4 ? ' off' : ''))) + '"></i>'; }
+      h += '<button class="mini' + (yy === new Date().getFullYear() && mo === new Date().getMonth() ? ' thism' : '') + '" data-yearmonth="' + mo + '"><b>' + first.toLocaleString('de-DE', { month: 'long' }) + '</b><div class="mgrid">' + g + '</div></button>';
     }
     view = { title: String(yy), html: h };
   } else {
@@ -1425,13 +1486,14 @@ function renderCal(){
     const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
     view = { title: mon.getDate() + '.' + (mon.getMonth() + 1) + '. – ' + sun.getDate() + '.' + (sun.getMonth() + 1) + '.' + sun.getFullYear(), html: h };
   }
-  el.innerHTML = '<div class="calnav"><button data-cal="-1" aria-label="Zurück">‹</button><span class="calseg">' + [['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr']].map(([k, t]) => '<button data-calmode="' + k + '"' + (calMode === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</span><b>' + view.title + '</b><button data-cal="1" aria-label="Weiter">›</button></div>' +
-    (calMode === 'year' ? '<div class="calyear">' + view.html + '</div>' : '<div class="calgrid kw"><div class="calhead">KW</div>' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(t => '<div class="calhead">' + t + '</div>').join('') + view.html + '</div>') + '<div class="calsel">' + (calDay ? '<span class="calhead2">Buchungen am ' + calDay.split('-').reverse().join('.') + '</span><button data-calclear class="calclr">Wieder alle anzeigen</button>' : '<span class="calhead2">' + (calMode === 'year' ? 'Buchungen im Jahr' : calMode === 'month' ? 'Buchungen im Monat' : 'Buchungen in der Woche') + '</span>') + '</div>' + saldoHtml();
+  el.innerHTML = '<div class="calnav"><button data-cal="-1" aria-label="Zurück">‹</button><span class="calseg">' + [['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr']].map(([k, t]) => '<button data-calmode="' + k + '"' + (calMode === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</span><b>' + view.title + '</b><button data-cal="1" aria-label="Weiter">›</button><button data-cal="today" class="calto">Heute</button></div>' +
+    (calMode === 'year' ? '<div class="calyear">' + view.html + '</div>' : '<div class="calgrid kw"><div class="calhead">KW</div>' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(t => '<div class="calhead">' + t + '</div>').join('') + view.html + '</div>') + (calMode === 'year' ? '' : '<div class="legend"><span><i style="background:#fff1a8;border-color:#c9a400"></i>Urlaub</span><span><i style="background:#f9d3e3;border-color:#b5487a"></i>Krank</span><span><i style="background:#d6e4f2"></i>Feiertag</span><span><i style="background:#dfe4e2"></i>Samstag</span><span><i style="background:#c0c6c4"></i>Sonntag</span><span><i style="background:#e6f4ea;border-color:#008a17"></i>gebucht</span></div>') + '<div class="calsel">' + (calDay ? '<span class="calhead2">Buchungen am ' + calDay.split('-').reverse().join('.') + '</span><button data-calclear class="calclr">Wieder alle anzeigen</button>' : '<span class="calhead2">' + (calMode === 'year' ? 'Buchungen im Jahr' : calMode === 'month' ? 'Buchungen im Monat' : 'Buchungen in der Woche') + '</span>') + '</div>' + saldoHtml();
 }
 document.addEventListener('click', e => {
   if (!e.target || !e.target.closest) return;
   const rep = e.target.closest('[data-report]'); if (rep) { openReport(isTeam() ? person() : filterPerson); return; }
   const nav = e.target.closest('[data-cal]');
+  if (nav && nav.dataset && nav.dataset.cal === 'today') { const t = new Date(); calRef = new Date(t.getFullYear(), t.getMonth(), t.getDate()); calDay = localD(new Date()); renderCal(); renderEntries(); return; }
   if (nav && nav.dataset && nav.dataset.cal) { const n = Number(nav.dataset.cal); calRef = calMode === 'year' ? new Date(calRef.getFullYear() + n, 0, 1) : calMode === 'month' ? new Date(calRef.getFullYear(), calRef.getMonth() + n, 1) : new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() + 7 * n); renderCal(); renderEntries(); return; }
   const ym = e.target.closest('[data-yearmonth]'); if (ym && ym.dataset && 'yearmonth' in ym.dataset) { calRef = new Date(calRef.getFullYear(), Number(ym.dataset.yearmonth), 1); calMode = 'month'; renderCal(); renderEntries(); return; }
   const mode = e.target.closest('[data-calmode]'); if (mode && mode.dataset && mode.dataset.calmode) { calMode = mode.dataset.calmode; renderCal(); renderEntries(); return; }
@@ -2016,6 +2078,13 @@ document.addEventListener('click', e => {
   else if (a === 'esave') {
     const en = entries.find(x => x.gid === gid); if (!en) return;
     const pid = $('ep-' + gid)?.value, date = $('ed-' + gid)?.value, mins = parseDur($('em-' + gid)?.value), text = ($('et-' + gid)?.value || '').trim();
+    if (isAbw(pid) || isAbw(en.projectId)) {
+      const pi = personInfo[en.by]; if (!pi || !pi.wochen) return flash('Für Urlaub und Krank fehlen die Wochenstunden in der Personenliste.');
+      if (!date) return flash('Bitte ein Datum wählen.');
+      const mins2 = Math.round(pi.wochen / 5 * 60 * ($('eu-' + gid)?.value === 'halb' ? 0.5 : 1));
+      editing = null;
+      return updEntry(en, { ProjektID: pid, Datum: date, Minuten: mins2, Title: ABW[pid], Abrechenbar: false });
+    }
     if (!pid || !date || !mins || !text) return flash('Bitte Projekt, Datum, Dauer und Buchungstext prüfen.');
     const lpOn = lpFor(pid), lpSel = $('elp-' + gid)?.value || '';
     if (lpOn && !lpSel) return flash('Bitte die Leistungsphase wählen.');
@@ -2027,6 +2096,7 @@ document.addEventListener('click', e => {
 const renderNewSwatches = () => { $('newSwatches').innerHTML = swatchHtml(newColor, 'ncolor'); };
 $('toggleSearch').onclick = () => { const i = $('projSearch'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; if (open) i.focus(); else { i.value = ''; projQuery = ''; renderProjects(); } };
 $('projSearch').oninput = e => { projQuery = e.target.value; renderProjects(); };
+$('undoBtn').onclick = runUndo;
 $('toggleEntryFilter').onclick = () => { const i = $('fText'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; const w = $('allRangeWrap'); if (w) w.style.display = open ? 'flex' : 'none'; if (open) i.focus(); else { i.value = ''; filterText = ''; searchAll = false; if ($('allRange')) $('allRange').checked = false; renderEntries(); } };
 $('allRange').onchange = e => { searchAll = e.target.checked; renderEntries(); };
 $('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; $('newChev').style.transform = open ? 'rotate(180deg)' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
