@@ -249,7 +249,7 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
         <div><label for="stopDate">Datum</label><input id="stopDate" type="date"></div>
         <div><label for="stopDur">Dauer</label><input id="stopDur" placeholder="2:30 oder 2,5"></div>
       </div>
-      <div class="field"><label for="stopTextPick">Vorschlag aus heute</label><select id="stopTextPick" style="display:none;margin-bottom:6px"></select><label for="stopText">Buchungstext</label><input id="stopText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
+      <div class="field"><label for="stopText">Buchungstext</label><input id="stopText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse" list="stopTextList" autocomplete="off"><datalist id="stopTextList"></datalist></div>
       <div class="field" id="stopLpRow" style="display:none"><label for="stopLP">Leistungsphase</label><select id="stopLP"></select></div>
       <div class="field">
         <label for="stopBill">Abrechenbar *</label><select id="stopBill"><option value="">– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select>
@@ -294,7 +294,7 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
       </div>
       <div id="dpPanel" class="dpanel" style="display:none"></div>
       <div class="field" id="abwRow" style="display:none"><label for="mAbw">Umfang</label><select id="mAbw"><option value="">– bitte wählen –</option><option value="ganz">Ganztag</option><option value="halb">Halbtag</option></select></div>
-      <div class="field"><label for="mTextPick">Vorschlag aus diesem Tag</label><select id="mTextPick" style="display:none;margin-bottom:6px"></select><label for="mText">Buchungstext</label><input id="mText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
+      <div class="field"><label for="mText">Buchungstext</label><input id="mText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse" list="mTextList" autocomplete="off"><datalist id="mTextList"></datalist></div>
       <div class="field">
         <label for="mBill">Abrechenbar *</label><select id="mBill"><option value="">– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select>
       </div>
@@ -855,19 +855,19 @@ function showStopForm(){
   $('stopDate').value = pendingStop.date;
   $('stopDur').value = hm(pendingStop.minutes);
   $('stopText').value = pendingStop.text || '';
-  fillPick('stopTextPick', pendingStop.date, pendingStop.projectId);
+  fillList('stopTextList', pendingStop.projectId);
   $('stopBill').value = '';
   syncStopBill();
   $('stopLP').innerHTML = lpOptions(pendingStop.lp || '');
   updateStopFields();
 }
-// Vorauswahl: Buchungstexte, die derselbe Mensch am selben Tag für dasselbe Projekt schon eingetragen hat
-function fillPick(selId, day, pid){
-  const sel = $(selId); if (!sel) return;
-  const texts = [...new Set(entries.filter(e => e.date === day && e.projectId === pid && e.by === person() && !isAbw(pid)).map(e => String(e.text || '').trim()).filter(Boolean))];
-  sel.innerHTML = texts.length ? '<option value="">– Text aus diesem Tag wählen –</option>' + texts.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('') : '';
-  sel.style.display = texts.length ? '' : 'none';
-  sel.value = '';
+// Texterkennung im Buchungstext (manuell buchen): die Texte desselben Tags und Projekts als Vorschläge zum Tippen
+// Quelle: bisherige Buchungen der Person im gewählten Projekt (Absenzen ausgenommen), neueste zuerst
+function fillList(listId, pid){
+  const dl = $(listId); if (!dl) return;
+  const mine = entries.filter(e => e.by === person() && e.projectId === pid && !isAbw(pid)).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const texts = [...new Set(mine.map(e => String(e.text || '').trim()).filter(Boolean))];
+  dl.innerHTML = texts.map(t => `<option value="${esc(t)}"></option>`).join('');
 }
 // Interne Projekte sind immer nicht abrechenbar; sonst muss man bewusst wählen
 function syncStopBill(){
@@ -2274,9 +2274,8 @@ $('stopSave').onclick = () => {
   flash('Wird eingetragen …');
 };
 $('stopDiscard').onclick = () => armDelete($('stopDiscard'), discardStop);
-$('stopTextPick').onchange = e => { if (e.target.value) $('stopText').value = e.target.value; };
-$('mTextPick').onchange = e => { if (e.target.value) $('mText').value = e.target.value; };
-$('mText').onfocus = () => fillPick('mTextPick', manualDate.from, $('mProj').value);
+$('stopText').onfocus = () => { if (pendingStop) fillList('stopTextList', pendingStop.projectId); };
+$('mText').onfocus = () => fillList('mTextList', $('mProj').value);
 $('saveManual').onclick = saveManual;
 $('mProj').onchange = updateLpFields;
 $('toggleOthers').onclick = () => { showOthers = !showOthers; renderSelect(); };
