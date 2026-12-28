@@ -249,7 +249,7 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
         <div><label for="stopDate">Datum</label><input id="stopDate" type="date"></div>
         <div><label for="stopDur">Dauer</label><input id="stopDur" placeholder="2:30 oder 2,5"></div>
       </div>
-      <div class="field"><label for="stopText">Buchungstext</label><input id="stopText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
+      <div class="field"><label for="stopTextPick">Vorschlag aus heute</label><select id="stopTextPick" style="display:none;margin-bottom:6px"></select><label for="stopText">Buchungstext</label><input id="stopText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
       <div class="field" id="stopLpRow" style="display:none"><label for="stopLP">Leistungsphase</label><select id="stopLP"></select></div>
       <div class="field">
         <label for="stopBill">Abrechenbar *</label><select id="stopBill"><option value="">– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select>
@@ -294,7 +294,7 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
       </div>
       <div id="dpPanel" class="dpanel" style="display:none"></div>
       <div class="field" id="abwRow" style="display:none"><label for="mAbw">Umfang</label><select id="mAbw"><option value="">– bitte wählen –</option><option value="ganz">Ganztag</option><option value="halb">Halbtag</option></select></div>
-      <div class="field"><label for="mText">Buchungstext</label><input id="mText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
+      <div class="field"><label for="mTextPick">Vorschlag aus diesem Tag</label><select id="mTextPick" style="display:none;margin-bottom:6px"></select><label for="mText">Buchungstext</label><input id="mText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
       <div class="field">
         <label for="mBill">Abrechenbar *</label><select id="mBill"><option value="">– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select>
       </div>
@@ -303,7 +303,7 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
 
 
     <section class="card">
-      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px"><h2 style="margin:0"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Einträge</h2><button class="ibtn" id="undoBtn" disabled style="margin-left:auto" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button><button class="ibtn" id="redoBtn" disabled aria-label="Wiederholen" title="Wiederholen (Strg+Y)"><svg class="i" viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button><button class="ibtn del" id="toggleEntryFilter" style="margin-left:6px" aria-label="Einträge filtern"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px"><h2 style="margin:0"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Einträge</h2><button class="ibtn del" id="undoBtn" disabledstyle="margin-left:auto" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button><button class="ibtn del" id="redoBtn" disabledaria-label="Wiederholen" title="Wiederholen (Strg+Y)"><svg class="i" viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button><button class="ibtn del" id="toggleEntryFilter" style="margin-left:6px" aria-label="Einträge filtern"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button></div>
       <div id="cal" style="margin-top:8px"></div>
       <div id="entryFilters" class="grid2"><div><label for="fPerson">Person</label><select id="fPerson"></select></div><div><label for="fProject">Projekt</label><select id="fProject"></select></div></div><input id="fText" placeholder="Buchungstext, Projekt oder Person suchen" style="display:none;margin-top:10px"><label id="allRangeWrap" style="display:none;align-items:center;gap:8px;margin-top:8px;font-size:14px"><input type="checkbox" id="allRange" style="margin:0"> Im letzten Jahr durchsuchen</label>
       <div id="entries" style="margin-top:8px"></div>
@@ -481,7 +481,8 @@ async function start(){
   $('mDate').addEventListener('click', () => $('dpPanel').style.display === 'block' ? dpClose() : dpOpen());
   render();
   await refresh();
-  setInterval(() => { if (!editingProject && !editing) refresh(); }, 300000);
+  autoMergeYesterday();
+  setInterval(() => { if (!editingProject && !editing) refresh().then(autoMergeYesterday); }, 300000);
   setInterval(updateLive, 1000);
 }
 $('loginBtn').onclick = () => msalApp.loginRedirect({ scopes: SCOPES });
@@ -665,6 +666,58 @@ const delEntry     = e => lockedDate(e.date) ? flash(LOCK_MSG) : write(async () 
   setUndo('Buchung gelöscht', () => write(repost), () => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${cur}`, { method: 'DELETE' })));
 });
 
+// ===== Tag zusammenfassen =====
+// Zusammengelegt wird, wenn Projekt, Leistungsphase, Zusatzleistung und Abrechenbarkeit gleich sind.
+// Nur der Buchungstext darf abweichen; die Texte werden mit „; “ verbunden, die Minuten addiert.
+// Absenzen (Urlaub, Krank) werden nie zusammengelegt.
+const mergeKey = e => [e.projectId, e.lp || '', e.zus || '', e.billable ? 1 : 0].join('|');
+function mergePlan(day, who){
+  const groups = {};
+  entries.forEach(e => { if (e.date === day && e.by === who && !isAbw(e.projectId)) { const k = mergeKey(e); (groups[k] = groups[k] || []).push(e); } });
+  return Object.values(groups).filter(g => g.length > 1);
+}
+async function mergeDay(day, who, auto){
+  if (!day || !who) return;
+  if (lockedDate(day)) { if (!auto) flash(LOCK_MSG); return; }
+  const groups = mergePlan(day, who);
+  if (!groups.length) { if (!auto) flash('Nichts zum Zusammenfassen.'); return; }
+  const base = listUrl(CONFIG.listEntries);
+  const plan = groups.map(g => ({
+    keep: g[0], oldText: g[0].text, oldMin: g[0].minutes,
+    text: [...new Set(g.map(e => String(e.text || '').trim()).filter(Boolean))].join('; '),
+    min: g.reduce((s, e) => s + e.minutes, 0)
+  }));
+  const rest = groups.map(g => g.slice(1).map(e => ({ ...e })));
+  const doMerge = async () => {
+    for (let i = 0; i < plan.length; i++) {
+      const p = plan[i];
+      await gfetch(`${base}/${p.keep.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Title: p.text, Minuten: p.min }) });
+      for (const e of rest[i]) await gfetch(`${base}/${e.gid}`, { method: 'DELETE' });
+    }
+  };
+  // Rückgängig: Minuten und Text des ersten Eintrags zurück, die übrigen Einträge neu anlegen
+  const undoMerge = async () => {
+    for (let i = 0; i < plan.length; i++) {
+      const p = plan[i];
+      await gfetch(`${base}/${p.keep.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Title: p.oldText, Minuten: p.oldMin }) });
+      rest[i] = [];
+      for (const e of groups[i].slice(1)) { const r = await postEntry(e); rest[i].push({ ...e, gid: r && r.id ? r.id : e.gid }); }
+    }
+  };
+  let ok = true;
+  await write(async () => { try { await doMerge(); } catch (err) { ok = false; throw err; } });
+  if (!ok) return;
+  setUndo(auto ? 'Tag automatisch zusammengefasst' : 'Tag zusammengefasst', () => write(undoMerge), () => write(doMerge));
+  if (!auto) flash('Zusammengefasst.');
+}
+// Automatisch am Tagesende: der Vortag wird einmal pro Gerät und Person zusammengefasst
+function autoMergeYesterday(){
+  if (!account || editing || editingProject) return;
+  const y = addDays(todayStr(), -1), key = 'zeitAutoMerge|' + person();
+  try { if (localStorage.getItem(key) === y) return; localStorage.setItem(key, y); } catch (err) {}
+  mergeDay(y, person(), true);
+}
+
 // ===== Stoppuhr (pro Gerät) =====
 // Laufende Stoppuhr: liegt in SharePoint, Zeile der Person in der Liste Personen
 let personRow = null, favs = [];
@@ -771,7 +824,8 @@ function endStop(){ if (!pendingStop) return; pendingStop.open = true; persistSt
 async function startTimer(pid){
   if (!personRow) return flash('Dein Name ist nicht in der Liste „Personen“.');
   if (pendingStop && !run) return flash('Bitte zuerst die gestoppte Buchung eintragen oder verwerfen.');
-  if (run) await stopTimer();
+  // Projektwechsel: die laufende Zeit stoppt und das Eintragen-Formular öffnet sich (Buchungstext ist Pflicht)
+  if (run) { await stopTimer(true); if (run || !pendingStop) return; }
   try {
     await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Laufprojekt: pid, Laufstart: new Date().toISOString() }) });
   } catch (err) { return flash('Start fehlgeschlagen: ' + err.message); }
@@ -801,10 +855,19 @@ function showStopForm(){
   $('stopDate').value = pendingStop.date;
   $('stopDur').value = hm(pendingStop.minutes);
   $('stopText').value = pendingStop.text || '';
+  fillPick('stopTextPick', pendingStop.date, pendingStop.projectId);
   $('stopBill').value = '';
   syncStopBill();
   $('stopLP').innerHTML = lpOptions(pendingStop.lp || '');
   updateStopFields();
+}
+// Vorauswahl: Buchungstexte, die derselbe Mensch am selben Tag für dasselbe Projekt schon eingetragen hat
+function fillPick(selId, day, pid){
+  const sel = $(selId); if (!sel) return;
+  const texts = [...new Set(entries.filter(e => e.date === day && e.projectId === pid && e.by === person() && !isAbw(pid)).map(e => String(e.text || '').trim()).filter(Boolean))];
+  sel.innerHTML = texts.length ? '<option value="">– Text aus diesem Tag wählen –</option>' + texts.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('') : '';
+  sel.style.display = texts.length ? '' : 'none';
+  sel.value = '';
 }
 // Interne Projekte sind immer nicht abrechenbar; sonst muss man bewusst wählen
 function syncStopBill(){
@@ -833,10 +896,11 @@ $('stopProjSel').onchange = () => {
   $('stopProjSel').style.display = 'none'; $('stopProj').textContent = projName(pendingStop.projectId);
   syncStopBill(); updateStopFields(); flash('Projekt übernommen.');
 };
-async function stopTimer(){
+async function stopTimer(openForm){
   if (!run) return;
+  if (pendingStop) return flash('Bitte zuerst die gestoppte Buchung eintragen oder verwerfen.');
   const mins = Math.max(1, Math.round((Date.now() - run.start) / 60000));
-  const ps = { projectId: run.pid, date: localD(run.start), minutes: mins, elapsedMs: Date.now() - run.start, source: 'Stoppuhr', billable: false, text: '', lp: '', zus: '', open: false };
+  const ps = { projectId: run.pid, date: localD(run.start), minutes: mins, elapsedMs: Date.now() - run.start, source: 'Stoppuhr', billable: false, text: '', lp: '', zus: '', open: !!openForm };
   // Erst im Netz stoppen, dann lokal umschalten, sonst könnte ein Aktualisieren die alte Uhr wieder einblenden
   if (personRow) {
     try { await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Laufprojekt: '', Laufstart: null }) }); }
@@ -1571,16 +1635,8 @@ function renderCal(){
     const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
     view = { title: mon.getDate() + '.' + (mon.getMonth() + 1) + '. – ' + sun.getDate() + '.' + (sun.getMonth() + 1) + '.' + sun.getFullYear(), html: h };
   }
-  // Feiertage des sichtbaren Zeitraums als Zeile unter dem Kalender (sichtbar auch ohne Mauszeiger)
-  const holLine = (() => {
-    if (calMode === 'year') return '';
-    const names = [], add = d => { const n = holidaysBW(d.getFullYear()).get(calIso(d)); if (n) names.push(d.getDate() + '.' + (d.getMonth() + 1) + '. ' + n); };
-    if (calMode === 'week') { const mon = new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() - ((calRef.getDay() + 6) % 7)); for (let i = 0; i < 7; i++) add(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)); }
-    else { const y = calRef.getFullYear(), mo = calRef.getMonth(); for (let d = 1; d <= new Date(y, mo + 1, 0).getDate(); d++) add(new Date(y, mo, d)); }
-    return names.length ? '<div class="holline" style="font-size:13px;margin-top:8px;color:#dfe7e4">Feiertag: ' + names.map(esc).join(' · ') + '</div>' : '';
-  })();
   el.innerHTML = '<div class="calnav"><b class="calttl">' + view.title + '</b><div class="calbar"><button data-cal="-1" aria-label="Zurück">‹</button><span class="calseg">' + [['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr']].map(([k, t]) => '<button data-calmode="' + k + '"' + (calMode === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</span><button data-cal="1" aria-label="Weiter">›</button><button data-cal="today" class="calto">Heute</button></div></div>' +
-    (calMode === 'year' ? '<div class="calyear">' + view.html + '</div>' : '<div class="calgrid kw"><div class="calhead">KW</div>' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(t => '<div class="calhead">' + t + '</div>').join('') + view.html + '</div>') + holLine + (calMode === 'year' ? '' : '<div class="legend"><span><i style="background:#fff1a8;border-color:#c9a400"></i>Urlaub</span><span><i style="background:#f9d3e3;border-color:#b5487a"></i>Krankheit</span><span><i style="background:#d6e4f2"></i>Feiertag</span><span><i style="background:#e6f4ea;border-color:#008a17"></i>gebucht</span></div>') + '<div class="calsel">' + (calDay ? '<span class="calhead2">Buchungen am ' + calDay.split('-').reverse().join('.') + '</span><button data-calclear class="calclr">Wieder alle anzeigen</button>' : '<span class="calhead2">' + (calMode === 'year' ? 'Buchungen im Jahr' : calMode === 'month' ? 'Buchungen im Monat' : 'Buchungen in der Woche') + '</span>') + '</div>' + saldoHtml();
+    (calMode === 'year' ? '<div class="calyear">' + view.html + '</div>' : '<div class="calgrid kw"><div class="calhead">KW</div>' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(t => '<div class="calhead">' + t + '</div>').join('') + view.html + '</div>') + (calMode === 'year' ? '' :'<div class="legend"><span><i style="background:#fff1a8;border-color:#c9a400"></i>Urlaub</span><span><i style="background:#f9d3e3;border-color:#b5487a"></i>Krankheit</span><span><i style="background:#d6e4f2"></i>Feiertag</span><span><i style="background:#e6f4ea;border-color:#008a17"></i>gebucht</span></div>') + '<div class="calsel">' + (calDay ? '<span class="calhead2">Buchungen am ' + calDay.split('-').reverse().join('.') + '</span><button data-calclear class="calclr">Wieder alle anzeigen</button>' : '<span class="calhead2">' + (calMode === 'year' ? 'Buchungen im Jahr' : calMode === 'month' ? 'Buchungen im Monat' : 'Buchungen in der Woche') + '</span>') + '</div>' + saldoHtml();
 }
 document.addEventListener('click', e => {
   if (!e.target || !e.target.closest) return;
@@ -1626,6 +1682,9 @@ function renderEntries(){
   const sb = (k, lab) => { const on = entrySortKey === k; const arrow = on ? (entrySortDir < 0 ? ' ↓' : ' ↑') : ''; return '<button data-act="esort" data-k="' + k + '" style="font-size:12px;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px solid ' + (on ? 'var(--ink)' : 'var(--line)') + ';background:' + (on ? 'var(--ink)' : 'transparent') + ';color:' + (on ? 'var(--bg)' : 'var(--muted)') + '">' + lab + arrow + '</button>'; };
   html = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px">' + sb('datum', 'Datum') + sb('projekt', 'Projekt') + sb('person', 'Person') + sb('minuten', 'Stunden') + '</div>' + html;
   if (older > 0 && !filterPerson && !filterProject && !ftx) html += `<button class="btn ghost" data-act="olderEntries" style="width:100%;margin-top:12px">${showAllEntries ? 'Nur letzte 4 Wochen zeigen' : 'Ältere Einträge anzeigen (' + older + ')'}</button>`;
+  // Knopf „Tag zusammenfassen“ für den angezeigten Tag (oder heute), nur für die eigenen Buchungen
+  const mDay = calDay || todayStr();
+  if (!lockedDate(mDay) && mergePlan(mDay, person()).length) html = `<button class="btn ghost" data-act="mergeDay" data-day="${esc(mDay)}" style="width:100%;margin:0 0 10px">Tag ${germanDate(mDay)} zusammenfassen</button>` + html;
   $('entries').innerHTML = html;
 }
 
@@ -2138,7 +2197,7 @@ document.addEventListener('change', e => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id, gid = b.dataset.gid;
-  if (a === 'start') { if (run && run.pid !== id) armDelete(b, () => stopTimer(), 'Stoppuhr läuft noch. Beenden?'); else toggleTimer(id); }
+  if (a === 'start') { if (run && run.pid !== id) startTimer(id); else toggleTimer(id); }
   else if (a === 'fav') toggleFav(id);
   else if (a === 'resume') resumeTimer();
   else if (a === 'endstop') endStop();
@@ -2146,6 +2205,7 @@ document.addEventListener('click', e => {
   else if (a === 'esort') { const k = b.dataset.k; if (entrySortKey === k) entrySortDir = -entrySortDir; else { entrySortKey = k; entrySortDir = k === 'datum' ? -1 : 1; } renderEntries(); }
   else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null; draftRow = null; renderProjects(); }
   else if (a === 'olderEntries') { showAllEntries = !showAllEntries; renderEntries(); }
+  else if (a === 'mergeDay') mergeDay(b.dataset.day, person(), false);
   else if (a === 'ncolor') { newColor = b.dataset.c; renderNewSwatches(); }
   else if (a === 'pcancel') { editingProject = null; renderProjects(); }
   else if (a === 'pcolor') { draftName = $('pe-' + editingProject)?.value ?? draftName; draftCust = $('pc-' + editingProject)?.value ?? draftCust; draftLP = $('plp-' + editingProject)?.checked ?? draftLP; draftKat = $('pkat-' + editingProject)?.value ?? draftKat; draftRow = $('ph-' + editingProject) ? { hon: $('ph-' + editingProject).value, satz: $('ps-' + editingProject).value, bud: $('pb-' + editingProject).value, sel: readSel('pl-' + editingProject + '-') } : draftRow; draftColor = b.dataset.c; renderProjects(); }
@@ -2198,7 +2258,7 @@ $('toggleEntryFilter').onclick = () => { const i = $('fText'); const open = i.st
 $('allRange').onchange = e => { searchAll = e.target.checked; renderEntries(); };
 $('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; $('newChev').style.transform = open ? 'rotate(180deg)' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
 $('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); const sel = readSel('nlps-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.'); const artN = INTERNAL_KATS.includes($('newKat').value) ? null : $('newArt').value; const br = rowVals('nhon', 'nsatz', 'newBudget', $('newKat').value, artN === 'HOAI' ? sel : null); addProject(n, $('newCust').value.trim(), artN === 'HOAI', $('newKat').value, newColor, br.bud, br.hon, br.satz, artN === 'HOAI' && sel.length < LPS.length ? sel.join(',') : null, artN); newColor = null; $('newProj').value = ''; $('newBudget').value = ''; $('nhon').value = ''; $('nsatz').value = ''; LPS.forEach(k => { const c = $('nlps-' + k); if (c) c.checked = true; }); if ($('newLPSel')) $('newLPSel').style.display = 'none'; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; if ($('newBudBox')) $('newBudBox').style.display = 'none'; if ($('newBudHint')) $('newBudHint').style.display = 'none'; $('newRow').style.display = 'none'; };
-$('stopBtn').onclick = stopTimer;
+$('stopBtn').onclick = () => stopTimer();
 $('stopSave').onclick = () => {
   if (!pendingStop) return;
   if (projects.length && !projects.some(p => p.id === pendingStop.projectId)) return flash('Bitte zuerst ein Projekt wählen.');
@@ -2214,6 +2274,9 @@ $('stopSave').onclick = () => {
   flash('Wird eingetragen …');
 };
 $('stopDiscard').onclick = () => armDelete($('stopDiscard'), discardStop);
+$('stopTextPick').onchange = e => { if (e.target.value) $('stopText').value = e.target.value; };
+$('mTextPick').onchange = e => { if (e.target.value) $('mText').value = e.target.value; };
+$('mText').onfocus = () => fillPick('mTextPick', manualDate.from, $('mProj').value);
 $('saveManual').onclick = saveManual;
 $('mProj').onchange = updateLpFields;
 $('toggleOthers').onclick = () => { showOthers = !showOthers; renderSelect(); };
