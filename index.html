@@ -179,15 +179,27 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
 .calnav{display:block}
 .calttl{display:block;text-align:center;font-size:20px;font-weight:600;margin:0 0 10px}
 .calbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.dpanel{margin:-4px 0 12px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card)}
+.dph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dph b{font-size:16px}
+.dph button,.dpf button{background:none;border:1px solid var(--line);border-radius:8px;padding:4px 12px;font:inherit;color:inherit;cursor:pointer}
+.dpw,.dpg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.dpw span{font-size:12px;color:var(--muted);font-weight:600;padding:2px 0}
+.dpd{border:1px solid #b9c2be;border-radius:8px;background:#ffffff;color:#111514;padding:8px 0;font-size:15px;font-weight:600;cursor:pointer}
+.dpd.td{border:2px solid #111514}
+.dpd.mid{background:#d4f0dc}
+.dpd.from,.dpd.to{background:var(--accent);color:#ffffff;border-color:var(--accent)}
+.dpf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:14px;flex-wrap:wrap}
+.dpf button.ok{background:var(--accent);color:#ffffff;border-color:var(--accent)}
 .calseg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .calseg button{border:0;border-radius:0;padding:2px 8px}
 .calseg button.on{background:var(--accent);color:#fff}
 .calyear{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.mini{border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);padding:6px;text-align:left;font:inherit;cursor:pointer;color:inherit}
-.mini b{display:block;font-size:12px;margin-bottom:4px}
+.mini{border:1px solid #b9c2be;border-radius:10px;background:#ffffff;padding:6px;text-align:left;font:inherit;cursor:pointer;color:#111514}
+.mini b{display:block;font-size:13px;font-weight:700;margin-bottom:4px;color:#111514}
 .mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
-.mg{display:block;height:7px;border-radius:2px;background:#eef0ef}
-.mg.off{background:#c6cbc9}
+.mg{display:block;height:7px;border-radius:2px;background:#d3dad6}
+.mg.off{background:#9aa5a0}
 .mg.has{background:#008a17}
 .calnav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .calnav > b{order:-1;width:100%;text-align:center;font-weight:600;font-size:20px}
@@ -277,10 +289,10 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
       <div style="margin:-4px 0 10px"><button id="toggleOthers" type="button" style="background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer">Weitere Projekte einblenden</button></div>
       <div class="field" id="lpRow" style="display:none"><label for="mLP">Leistungsphase</label><select id="mLP"><option value="">– wählen –</option><option>LP1</option><option>LP2</option><option>LP3</option><option>LP4</option><option>LP5</option><option>LP6</option><option>LP7</option><option>LP8</option><option>LP9</option><option>Zusatzleistung</option></select></div>
       <div class="grid2 field">
-        <div><label for="mDate">Datum</label><input id="mDate" type="date"></div>
+        <div><label for="mDate">Datum</label><input id="mDate" type="text" readonly placeholder="Datum wählen"></div>
         <div><label for="mDur">Dauer</label><input id="mDur" placeholder="2:30 oder 2,5"></div>
       </div>
-      <div class="field" id="abwTo" style="display:none"><label for="mTo">Bis (nur bei mehreren Tagen, optional)</label><input id="mTo" type="date"></div>
+      <div id="dpPanel" class="dpanel" style="display:none"></div>
       <div class="field" id="abwRow" style="display:none"><label for="mAbw">Umfang</label><select id="mAbw"><option value="">– bitte wählen –</option><option value="ganz">Ganztag</option><option value="halb">Halbtag</option></select></div>
       <div class="field"><label for="mText">Buchungstext</label><input id="mText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse"></div>
       <div class="field">
@@ -291,7 +303,7 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
 
 
     <section class="card">
-      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px"><h2 style="margin:0"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Einträge</h2><button class="ibtn" id="undoBtn" disabled style="margin-left:auto" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button><button class="ibtn del" id="toggleEntryFilter" style="margin-left:6px" aria-label="Einträge filtern"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px"><h2 style="margin:0"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Einträge</h2><button class="ibtn" id="undoBtn" disabled style="margin-left:auto" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button><button class="ibtn" id="redoBtn" disabled aria-label="Wiederholen" title="Wiederholen (Strg+Y)"><svg class="i" viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button><button class="ibtn del" id="toggleEntryFilter" style="margin-left:6px" aria-label="Einträge filtern"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button></div>
       <div id="cal" style="margin-top:8px"></div>
       <div id="entryFilters" class="grid2"><div><label for="fPerson">Person</label><select id="fPerson"></select></div><div><label for="fProject">Projekt</label><select id="fProject"></select></div></div><input id="fText" placeholder="Buchungstext, Projekt oder Person suchen" style="display:none;margin-top:10px"><label id="allRangeWrap" style="display:none;align-items:center;gap:8px;margin-top:8px;font-size:14px"><input type="checkbox" id="allRange" style="margin:0"> Im letzten Jahr durchsuchen</label>
       <div id="entries" style="margin-top:8px"></div>
@@ -436,6 +448,11 @@ function flash(t){const el=$('msg');el.textContent=t;el.classList.add('show');cl
 function person(){return account ? (account.name || account.username) : '';}
 function projOf(id){const p=projects.find(x=>x.id===id);return p?p.name:'(gelöscht)';}
 function custOf(id){const p=projects.find(x=>x.id===id);return p?p.customer:'';}
+let manualDate = { from: '', to: '' };
+let dpMonth = new Date(), dpDraft = { from: '', to: '' };
+const DP_MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const fmtDe = iso => iso.split('-').reverse().join('.');
+const showManualDate = () => { const m = manualDate; $('mDate').value = !m.from ? '' : (m.to ? fmtDe(m.from) + ' – ' + fmtDe(m.to) : fmtDe(m.from)); };
 const ABW = { 'ABW-URLAUB': 'Urlaub', 'ABW-KRANK': 'Krank' };
 const isAbw = pid => Object.prototype.hasOwnProperty.call(ABW, pid);
 function projName(id){if (isAbw(id)) return ABW[id]; const p=projects.find(x=>x.id===id);return p?(p.customer?p.customer+' · ':'')+p.name:'(gelöscht)';}
@@ -459,7 +476,9 @@ async function start(){
   $('who').textContent = person();
   $('app').style.display = 'block';
   run = null; // laufende Stoppuhr kommt aus SharePoint (Liste Personen)
-  $('mDate').value = todayStr();
+  manualDate = { from: todayStr(), to: '' }; showManualDate();
+  $('dpPanel').addEventListener('click', dpClick);
+  $('mDate').addEventListener('click', () => $('dpPanel').style.display === 'block' ? dpClose() : dpOpen());
   render();
   await refresh();
   setInterval(() => { if (!editingProject && !editing) refresh(); }, 300000);
@@ -592,11 +611,13 @@ const LOCK_MSG = 'Dieser Zeitraum ist gesperrt. Ältere Buchungen kann nur die G
 const lockFrom = () => { const t = new Date(); return calIso(new Date(t.getFullYear(), t.getMonth() - 2, 1)); };
 const lockedDate = iso => isTeam() && String(iso || '').slice(0, 10) < lockFrom();
 // Rückgängig: nur die letzte Aktion. Leiste unten mit Knopf, Knopf neben der Suche und Strg+Z.
-let undoAct = null, undoTimer = null;
 function entryBody(d){ return { fields: { Title: d.text, AppId: d.id || uid(), ProjektID: d.projectId, Datum: d.date, Minuten: d.minutes, Person: d.by || person(), Quelle: d.source, Abrechenbar: d.billable, ...(d.lp ? { [F.entLP]: d.lp } : {}), ...(d.zus ? { [F.entZus]: d.zus } : {}) } }; }
 const postEntry = d => gfetch(listUrl(CONFIG.listEntries), { method: 'POST', body: JSON.stringify(entryBody(d)) });
-function setUndo(label, fn){
-  undoAct = { label, fn }; const b = $('undoBtn'); if (b) b.disabled = false;
+// Rückgängig und Wiederholen: jede Aktion merkt sich, wie man sie zurücknimmt (undo) und wie man sie wiederholt (redo)
+let undoStack = [], redoStack = [], undoTimer = null;
+function updUndoBtns(){ const u = $('undoBtn'), r = $('redoBtn'); if (u) u.disabled = !undoStack.length; if (r) r.disabled = !redoStack.length; }
+function setUndo(label, undo, redo){
+  undoStack.push({ label, undo, redo }); redoStack = []; updUndoBtns();
   clearTimeout(undoTimer);
   let bar = $('undoBar');
   if (!bar) { bar = document.createElement('div'); bar.id = 'undoBar'; bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:900;background:#1b1f1e;color:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:14px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw'; document.body.appendChild(bar); }
@@ -606,24 +627,42 @@ function setUndo(label, fn){
 }
 function hideUndoBar(){ const bar = $('undoBar'); if (bar) bar.style.display = 'none'; }
 async function runUndo(){
-  if (!undoAct) return flash('Nichts zum Rückgängigmachen.');
-  const u = undoAct; undoAct = null; hideUndoBar(); const b = $('undoBtn'); if (b) b.disabled = true;
-  try { await u.fn(); flash('Rückgängig gemacht.'); } catch (err) { flash('Rückgängig fehlgeschlagen: ' + err.message); }
+  if (!undoStack.length) return flash('Nichts zum Rückgängigmachen.');
+  const a = undoStack.pop(); hideUndoBar(); updUndoBtns();
+  try { await a.undo(); redoStack.push(a); updUndoBtns(); flash('Rückgängig gemacht.'); } catch (err) { undoStack.push(a); updUndoBtns(); flash('Rückgängig fehlgeschlagen: ' + err.message); }
+}
+async function runRedo(){
+  if (!redoStack.length) return flash('Nichts zum Wiederholen.');
+  const a = redoStack.pop(); updUndoBtns();
+  try { await a.redo(); undoStack.push(a); updUndoBtns(); flash('Wiederholt.'); } catch (err) { redoStack.push(a); updUndoBtns(); flash('Wiederholen fehlgeschlagen: ' + err.message); }
 }
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && undoAct && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { e.preventDefault(); runUndo(); }
+  if (!(e.ctrlKey || e.metaKey) || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey && undoStack.length) { e.preventDefault(); runUndo(); }
+  else if ((k === 'y' || (k === 'z' && e.shiftKey)) && redoStack.length) { e.preventDefault(); runRedo(); }
 });
 const addEntries = list => write(async () => {
-  const gids = []; for (const d of list) { const r = await postEntry(d); if (r && r.id) gids.push(r.id); }
-  setUndo(list.length + ' Tage eingetragen', () => write(async () => { for (const g of gids) await gfetch(`${listUrl(CONFIG.listEntries)}/${g}`, { method: 'DELETE' }); }));
+  let gids = [];
+  const post = async () => { gids = []; for (const d of list) { const r = await postEntry(d); if (r && r.id) gids.push(r.id); } };
+  const del = async () => { for (const g of gids) await gfetch(`${listUrl(CONFIG.listEntries)}/${g}`, { method: 'DELETE' }); };
+  await post();
+  setUndo(list.length + ' Tage eingetragen', () => write(del), () => write(post));
 });
 const addEntry = d => { if (lockedDate(d.date)) return flash(LOCK_MSG); const sum = entries.filter(e => e.date === d.date && e.by === person()).reduce((s, e) => s + e.minutes, 0) + d.minutes;
   if (sum > 1440 && !confirm('An diesem Tag wären es ' + hm(sum) + ' h. Trotzdem eintragen?')) return;
-  return write(async () => { const r = await postEntry(d); if (r && r.id) setUndo('Buchung eingetragen', () => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${r.id}`, { method: 'DELETE' }))); }); };
+  return write(async () => {
+    let rid = null;
+    const post = async () => { const r = await postEntry(d); rid = r && r.id ? r.id : null; };
+    await post();
+    if (rid) setUndo('Buchung eingetragen', () => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${rid}`, { method: 'DELETE' })), () => write(post));
+  }); };
 const updEntry     = (e, fields) => (lockedDate(e.date) || (fields.Datum && lockedDate(fields.Datum))) ? flash(LOCK_MSG) : write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
 const delEntry     = e => lockedDate(e.date) ? flash(LOCK_MSG) : write(async () => {
-  await gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}`, { method: 'DELETE' });
-  setUndo('Buchung gelöscht', () => write(() => postEntry({ id: e.id, text: e.text, projectId: e.projectId, date: e.date, minutes: e.minutes, by: e.by, source: e.source, billable: e.billable, lp: e.lp, zus: e.zus })));
+  let cur = e.gid;
+  await gfetch(`${listUrl(CONFIG.listEntries)}/${cur}`, { method: 'DELETE' });
+  const repost = async () => { const r = await postEntry({ id: e.id, text: e.text, projectId: e.projectId, date: e.date, minutes: e.minutes, by: e.by, source: e.source, billable: e.billable, lp: e.lp, zus: e.zus }); if (r && r.id) cur = r.id; };
+  setUndo('Buchung gelöscht', () => write(repost), () => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${cur}`, { method: 'DELETE' })));
 });
 
 // ===== Stoppuhr (pro Gerät) =====
@@ -809,8 +848,44 @@ async function stopTimer(){
 }
 function toggleTimer(pid){ if (run && run.pid === pid) stopTimer(); else startTimer(pid); }
 
+function dpOpen(){ const base = manualDate.from || todayStr(); dpDraft = { from: manualDate.from, to: manualDate.to }; dpMonth = new Date(base.slice(0,4), Number(base.slice(5,7)) - 1, 1); $('dpPanel').style.display = 'block'; dpRender(); }
+function dpClose(){ $('dpPanel').style.display = 'none'; }
+function dpRender(){
+  const y = dpMonth.getFullYear(), mo = dpMonth.getMonth();
+  const first = (new Date(y, mo, 1).getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate(), today = todayStr();
+  let cells = '';
+  for (let i = 0; i < first; i++) cells += '<span></span>';
+  for (let d = 1; d <= days; d++) {
+    const iso = calIso(new Date(y, mo, d)), cls = ['dpd'];
+    if (iso === dpDraft.from) cls.push('from');
+    if (iso === dpDraft.to) cls.push('to');
+    if (dpDraft.from && dpDraft.to && iso > dpDraft.from && iso < dpDraft.to) cls.push('mid');
+    if (iso === today) cls.push('td');
+    cells += '<button type="button" class="' + cls.join(' ') + '" data-dp="' + iso + '">' + d + '</button>';
+  }
+  const txt = !dpDraft.from ? 'Tag antippen' : dpDraft.to ? fmtDe(dpDraft.from) + ' – ' + fmtDe(dpDraft.to) : fmtDe(dpDraft.from);
+  $('dpPanel').innerHTML = '<div class="dph"><button type="button" data-dpm="-1" aria-label="Vorheriger Monat">‹</button><b>' + DP_MONTHS[mo] + ' ' + y + '</b><button type="button" data-dpm="1" aria-label="Nächster Monat">›</button></div>'
+    + '<div class="dpw">' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(x => '<span>' + x + '</span>').join('') + '</div><div class="dpg">' + cells + '</div>'
+    + '<div class="dpf"><span>' + txt + '</span><span><button type="button" data-dpc="cancel">Abbrechen</button> <button type="button" class="ok" data-dpc="ok">OK</button></span></div>';
+}
+function dpClick(e){
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.dpm) { dpMonth = new Date(dpMonth.getFullYear(), dpMonth.getMonth() + Number(t.dataset.dpm), 1); return dpRender(); }
+  if (t.dataset.dpc === 'cancel') return dpClose();
+  if (t.dataset.dpc === 'ok') {
+    if (!dpDraft.from) return flash('Bitte einen Tag wählen.');
+    manualDate = { from: dpDraft.from, to: dpDraft.to && dpDraft.to !== dpDraft.from ? dpDraft.to : '' };
+    showManualDate(); return dpClose();
+  }
+  if (t.dataset.dp) {
+    const iso = t.dataset.dp, rangeOk = isAbw($('mProj').value);
+    if (!dpDraft.from || dpDraft.to || !rangeOk || iso < dpDraft.from) dpDraft = { from: iso, to: '' };
+    else dpDraft.to = iso === dpDraft.from ? '' : iso;
+    dpRender();
+  }
+}
 async function saveManual(){
-  const pid = $('mProj').value, date = $('mDate').value, text0 = $('mText').value.trim();
+  const pid = $('mProj').value, date = manualDate.from, text0 = $('mText').value.trim();
   const abw = isAbw(pid);
   let mins = parseDur($('mDur').value), text = text0;
   if (abw) {
@@ -827,9 +902,8 @@ async function saveManual(){
   if (!mins) return flash('Dauer prüfen, z. B. 2:30 oder 2,5.');
   if (!text) return flash('Bitte einen Buchungstext eingeben.');
   if (!abw && !isInternal(pid) && !$('mBill').value) return flash('Bitte wählen, ob die Buchung abrechenbar ist.');
-  // Mehrere Tage am Stück (nur Urlaub/Krank): jeder Werktag ohne Wochenende und Feiertage wird ein ganzer Tag
-  const to = abw ? $('mTo').value : '';
-  if (to && to !== date) {
+  const to = abw && manualDate.to && manualDate.to !== date ? manualDate.to : '';
+  if (to) {
     if (to < date) return flash('Das Bis-Datum liegt vor dem Von-Datum.');
     if ($('mAbw').value === 'halb') return flash('Halbtag gibt es nur für einen einzelnen Tag.');
     const days = [];
@@ -839,12 +913,11 @@ async function saveManual(){
     }
     if (!days.length) return flash('Im gewählten Zeitraum gibt es keine Werktage.');
     if (days.some(lockedDate)) return flash(LOCK_MSG);
-    const ok = await askDialog({ title: ABW[pid] + ' eintragen', text: 'Es werden ' + days.length + ' Werktage als ' + ABW[pid] + ' eingetragen, vom ' + date.split('-').reverse().join('.') + ' bis ' + to.split('-').reverse().join('.') + '. Wochenenden und Feiertage bleiben frei.', buttons: [
+    const ok = await askDialog({ title: ABW[pid] + ' eintragen', text: 'Es werden ' + days.length + ' Werktage als ' + ABW[pid] + ' eingetragen, vom ' + fmtDe(date) + ' bis ' + fmtDe(to) + '. Wochenenden und Feiertage bleiben frei.', buttons: [
       { label: 'Ja, eintragen', value: 'yes' }, { label: 'Abbrechen', cancel: true } ] });
     if (!ok) return;
-    const pi = personInfo[person()], dayMin = Math.round(pi.wochen / 5 * 60);
-    await addEntries(days.map(iso => ({ projectId: pid, date: iso, minutes: dayMin, text, source: 'manuell', billable: false })));
-    $('mTo').value = ''; $('mAbw').value = ''; $('mText').value = '';
+    await addEntries(days.map(iso => ({ projectId: pid, date: iso, minutes: mins, text, source: 'manuell', billable: false })));
+    manualDate = { from: '', to: '' }; showManualDate(); $('mAbw').value = ''; $('mText').value = '';
     return;
   }
   const lpOn = lpFor(pid), lp = $('mLP').value;
@@ -1257,7 +1330,7 @@ function renderHero(){
 function editSummary(p){
   return `<div class="pcard" style="--c:${projColor(p.id)}">
     <span class="dot"></span>
-    <div class="pname" data-act="pcancel" title="Bearbeiten schließen">${p.customer ? `<small>${esc(p.customer)}</small>` : ''}${esc(p.name)}${p.kat ? ` <small>· ${esc(p.kat)}</small>` : ''}</div>
+    <div class="pname" data-act="pcancel" title="Bearbeiten schließen">${p.customer ? `<small>${esc(p.customer)}</small>` : ''}${esc(p.name)}</div>
   </div>`;
 }
 
@@ -1308,9 +1381,11 @@ function renderProjects(){
 }
 
 function updateLpFields(){
+  if (!isAbw($('mProj').value)) manualDate.to = '';
+  showManualDate();
   const lpOn = lpFor($('mProj').value), abwOn = isAbw($('mProj').value);
   $('abwRow').style.display = abwOn ? 'block' : 'none';
-  $('abwTo').style.display = abwOn ? 'block' : 'none';
+  $('mAbw').onchange = updateLpFields;
   if ($('mDur').parentElement) $('mDur').parentElement.style.display = abwOn ? 'none' : '';
   if ($('mBill').parentElement) $('mBill').parentElement.style.display = abwOn ? 'none' : '';
   $('mText').placeholder = abwOn ? 'optional, sonst ' + ABW[$('mProj').value] : 'z. B. Entwurfsplanung Grundrisse';
@@ -1410,7 +1485,7 @@ function saldo(name, pFrom, pTo){
   return { soll, ist, diff: ist - soll, from, to, sollFull: wh(countWd(from, toFull)), istFull: sumIst(toFull) };
 }
 // Name des Zeitraums, den der Kalender gerade zeigt
-function periodLabel(){
+function calPeriodLabel(){
   const rg = calRange();
   if (calMode === 'year') return String(calRef.getFullYear());
   if (calMode === 'month') return calRef.toLocaleString('de-DE', { month: 'long', year: 'numeric' });
@@ -1424,7 +1499,7 @@ function saldoHtml(){
   const open = Math.max(0, r.sollFull - r.istFull);
   const tile = (lbl, val) => '<div style="background:#f3f5f4;border-radius:12px;padding:12px 12px;min-width:0"><div style="font-size:12px;color:#6b7370">' + lbl + '</div><div style="font-size:20px;font-weight:600;color:#1b1f1e;margin-top:4px">' + val + '</div></div>';
   return '<div class="saldo" style="margin-top:16px;padding:4px 0">' +
-    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:13px;color:var(--text-secondary)"><b style="color:var(--ink)">' + esc(who) + '</b> · ' + esc(periodLabel()) + '</div><button data-report="1" style="padding:3px 10px;font-size:12px">Report</button></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:13px;color:var(--text-secondary)"><b style="color:var(--ink)">' + esc(who) + '</b> · ' + esc(calPeriodLabel()) + '</div><button data-report="1" style="padding:3px 10px;font-size:12px">Report</button></div>' +
     '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px">' + tile('Soll', hd(r.sollFull) + ' h') + tile('Ist', hd(r.istFull) + ' h') + tile('Noch offen', hd(open) + ' h') + '</div></div>';
 }
 // Report: Zeitraum des Kalenders, Übertrag aus dem Vorjahr und Überstunden insgesamt (Stand heute)
@@ -1440,7 +1515,7 @@ function openReport(name){
   const korrDays = korr.filter(k => k.person === name && k.date.slice(0, 4) === y).reduce((s, k) => s + k.days, 0);
   const rest = pi.urlaub + korrDays - urlaubTage;
   const f1 = v => v.toFixed(1).replace('.', ',');
-  const per = periodLabel();
+  const per = calPeriodLabel();
   const w = window.open('', '_blank'); if (!w) return flash('Der Browser hat den Report blockiert. Pop-ups erlauben.');
   w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Report ' + esc(name) + '</title><style>' + RFONT + 'body{font-family:BarlowR,Arial,sans-serif;padding:24px;color:#111;max-width:640px}table{border-collapse:collapse;width:100%}td{padding:7px 4px;border-bottom:1px solid #ccc}td.n{text-align:right;white-space:nowrap}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 4px}.muted{color:#666;font-size:12px}</style></head><body>'
     + '<img src="data:image/png;base64,' + LOGO_B64 + '" alt="studio T" style="height:44px;display:block;margin:0 0 14px"><h1>Zeitreport ' + esc(name) + '</h1><p class="muted">Stand ' + today.split('-').reverse().join('.') + ' · Zeitraum ' + esc(per) + '</p>'
@@ -1508,10 +1583,13 @@ document.addEventListener('click', e => {
   const ym = e.target.closest('[data-yearmonth]'); if (ym && ym.dataset && 'yearmonth' in ym.dataset) { calRef = new Date(calRef.getFullYear(), Number(ym.dataset.yearmonth), 1); calMode = 'month'; renderCal(); renderEntries(); return; }
   const mode = e.target.closest('[data-calmode]'); if (mode && mode.dataset && mode.dataset.calmode) { calMode = mode.dataset.calmode; renderCal(); renderEntries(); return; }
   const clr = e.target.closest('[data-calclear]'); if (clr && clr.dataset && 'calclear' in clr.dataset) { calDay = null; renderCal(); renderEntries(); return; }
-  const day = e.target.closest('[data-day]'); if (day && day.dataset && day.dataset.day && $('mDate')) { calDay = day.dataset.day; renderCal(); renderEntries(); $('mDate').value = day.dataset.day; }
+  const day = e.target.closest('[data-day]'); if (day && day.dataset && day.dataset.day && $('mDate')) { calDay = day.dataset.day; renderCal(); renderEntries(); manualDate = { from: day.dataset.day, to: '' }; showManualDate(); }
 });
 function renderEntries(){
   const names = [...new Set(entries.map(e => e.by).filter(Boolean))].sort();
+  // Veralteter Filter (Person oder Projekt nicht mehr in der Liste): zurück auf „Alle“, sonst bleibt die Anzeige leer
+  if (filterPerson && !names.includes(filterPerson)) filterPerson = '';
+  if (filterProject && !isAbw(filterProject) && !projects.some(p => p.id === filterProject)) filterProject = '';
   $('fPerson').innerHTML = '<option value="">Alle Personen</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
   $('fPerson').value = filterPerson;
   $('fProject').innerHTML = '<option value="">Alle Projekte</option>' + Object.keys(ABW).map(k => `<option value="${k}">${ABW[k]}</option>`).join('') + projects.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`).join('');
@@ -2107,6 +2185,7 @@ const renderNewSwatches = () => { $('newSwatches').innerHTML = swatchHtml(newCol
 $('toggleSearch').onclick = () => { const i = $('projSearch'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; if (open) i.focus(); else { i.value = ''; projQuery = ''; renderProjects(); } };
 $('projSearch').oninput = e => { projQuery = e.target.value; renderProjects(); };
 $('undoBtn').onclick = runUndo;
+$('redoBtn').onclick = runRedo;
 $('toggleEntryFilter').onclick = () => { const i = $('fText'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; const w = $('allRangeWrap'); if (w) w.style.display = open ? 'flex' : 'none'; if (open) i.focus(); else { i.value = ''; filterText = ''; searchAll = false; if ($('allRange')) $('allRange').checked = false; renderEntries(); } };
 $('allRange').onchange = e => { searchAll = e.target.checked; renderEntries(); };
 $('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; $('newChev').style.transform = open ? 'rotate(180deg)' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
