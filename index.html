@@ -1684,7 +1684,8 @@ function renderEntries(){
   if (older > 0 && !filterPerson && !filterProject && !ftx) html += `<button class="btn ghost" data-act="olderEntries" style="width:100%;margin-top:12px">${showAllEntries ? 'Nur letzte 4 Wochen zeigen' : 'Ältere Einträge anzeigen (' + older + ')'}</button>`;
   // Knopf „Tag zusammenfassen“ für den angezeigten Tag (oder heute), nur für die eigenen Buchungen
   const mDay = calDay || todayStr();
-  if (!lockedDate(mDay) && mergePlan(mDay, person()).length) html = `<button class="btn ghost" data-act="mergeDay" data-day="${esc(mDay)}" style="width:100%;margin:0 0 10px">Tag ${germanDate(mDay)} zusammenfassen</button>` + html;
+  const mGroups = lockedDate(mDay) ? [] : mergePlan(mDay, person());
+  if (mGroups.length) { const nB = mGroups.reduce((s, g) => s + g.length, 0); html = `<button class="btn ghost" data-act="mergeDay" data-day="${esc(mDay)}" style="width:100%;margin:0 0 10px">Gleiche Buchungen zusammenfassen (${nB}) · ${germanDate(mDay)}</button>` + html; }
   $('entries').innerHTML = html;
 }
 
