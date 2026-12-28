@@ -457,7 +457,7 @@ const ABW = { 'ABW-URLAUB': 'Urlaub', 'ABW-KRANK': 'Krank' };
 const isAbw = pid => Object.prototype.hasOwnProperty.call(ABW, pid);
 function projName(id){if (isAbw(id)) return ABW[id]; const p=projects.find(x=>x.id===id);return p?(p.customer?p.customer+' · ':'')+p.name:'(gelöscht)';}
 const ABW_COLOR = { 'ABW-URLAUB': '#e9c400', 'ABW-KRANK': '#d9548a' };
-function projColor(pid){ if (ABW_COLOR[pid]) return ABW_COLOR[pid]; const p=projects.find(x=>x.id===pid);return (p&&p.color)||colorOf(pid);}
+function projColor(pid){ if (ABW_COLOR[pid]) return ABW_COLOR[pid]; const p=projects.find(x=>x.id===pid);const c=p&&p.color; return /^#[0-9a-fA-F]{6}$/.test(String(c||'')) ? c : colorOf(pid);}
 
 // ===== Anmeldung (Microsoft) =====
 async function start(){
@@ -538,7 +538,7 @@ async function refresh(){
     applyRun(pe);
     personNames = pe.map(x => x.Title).filter(Boolean);
     personInfo = {}; pe.forEach(x => { if (x.Title) personInfo[x.Title] = { wochen: Number(String(x.Wochenstunden || '').replace(',', '.')) || 0, eintritt: x.Eintritt ? String(x.Eintritt).slice(0, 10) : '', urlaub: Number(String(x.Urlaubstage || '').replace(',', '.')) || 0 }; });
-    projects = p.map(x => { const h = honRows[x.AppId] || {}; return { gid: x.gid, id: x.AppId, name: x.Title || '(ohne Titel)', customer: x.Kunde || '', color: x.Farbe || '', lp: x[F.projLP] === true, art: h[F.honArt] || '', kat: katLegacy(x[F.projKat]), arch: x[F.projArch] === true, budget: (h[F.projBudget] != null && h[F.projBudget] !== '') ? Number(h[F.projBudget]) : null, hon: numOrNull(h[F.projHon]), satz: numOrNull(h[F.projSatz]), lpSel: parseSel(h[F.projLPSel]), honGid: h.gid || null }; });
+    projects = p.map(x => { const h = honRows[x.AppId] || {}; return { gid: x.gid, id: x.AppId, name: x.Title || '(ohne Titel)', customer: x.Kunde || '', color: /^#[0-9a-fA-F]{6}$/.test(String(x.Farbe || '')) ? x.Farbe : '', lp: x[F.projLP] === true, art: h[F.honArt] || '', kat: katLegacy(x[F.projKat]), arch: x[F.projArch] === true, budget: (h[F.projBudget] != null && h[F.projBudget] !== '') ? Number(h[F.projBudget]) : null, hon: numOrNull(h[F.projHon]), satz: numOrNull(h[F.projSatz]), lpSel: parseSel(h[F.projLPSel]), honGid: h.gid || null }; });
     entries = e.map(x => ({ gid: x.gid, id: x.AppId, projectId: x.ProjektID, date: x.Datum, minutes: Number(x.Minuten) || 0,
       text: x.Title || '', by: x.Person || '', source: x.Quelle || '', billable: x.Abrechenbar !== false, lp: x[F.entLP] || '', zus: x[F.entZus] || '' }));
     applyView(); render();
@@ -1571,8 +1571,16 @@ function renderCal(){
     const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
     view = { title: mon.getDate() + '.' + (mon.getMonth() + 1) + '. – ' + sun.getDate() + '.' + (sun.getMonth() + 1) + '.' + sun.getFullYear(), html: h };
   }
+  // Feiertage des sichtbaren Zeitraums als Zeile unter dem Kalender (sichtbar auch ohne Mauszeiger)
+  const holLine = (() => {
+    if (calMode === 'year') return '';
+    const names = [], add = d => { const n = holidaysBW(d.getFullYear()).get(calIso(d)); if (n) names.push(d.getDate() + '.' + (d.getMonth() + 1) + '. ' + n); };
+    if (calMode === 'week') { const mon = new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() - ((calRef.getDay() + 6) % 7)); for (let i = 0; i < 7; i++) add(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)); }
+    else { const y = calRef.getFullYear(), mo = calRef.getMonth(); for (let d = 1; d <= new Date(y, mo + 1, 0).getDate(); d++) add(new Date(y, mo, d)); }
+    return names.length ? '<div class="holline" style="font-size:13px;margin-top:8px;color:#dfe7e4">Feiertag: ' + names.map(esc).join(' · ') + '</div>' : '';
+  })();
   el.innerHTML = '<div class="calnav"><b class="calttl">' + view.title + '</b><div class="calbar"><button data-cal="-1" aria-label="Zurück">‹</button><span class="calseg">' + [['week', 'Woche'], ['month', 'Monat'], ['year', 'Jahr']].map(([k, t]) => '<button data-calmode="' + k + '"' + (calMode === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</span><button data-cal="1" aria-label="Weiter">›</button><button data-cal="today" class="calto">Heute</button></div></div>' +
-    (calMode === 'year' ? '<div class="calyear">' + view.html + '</div>' : '<div class="calgrid kw"><div class="calhead">KW</div>' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(t => '<div class="calhead">' + t + '</div>').join('') + view.html + '</div>') + (calMode === 'year' ? '' : '<div class="legend"><span><i style="background:#fff1a8;border-color:#c9a400"></i>Urlaub</span><span><i style="background:#f9d3e3;border-color:#b5487a"></i>Krankheit</span><span><i style="background:#d6e4f2"></i>Feiertag</span><span><i style="background:#e6f4ea;border-color:#008a17"></i>gebucht</span></div>') + '<div class="calsel">' + (calDay ? '<span class="calhead2">Buchungen am ' + calDay.split('-').reverse().join('.') + '</span><button data-calclear class="calclr">Wieder alle anzeigen</button>' : '<span class="calhead2">' + (calMode === 'year' ? 'Buchungen im Jahr' : calMode === 'month' ? 'Buchungen im Monat' : 'Buchungen in der Woche') + '</span>') + '</div>' + saldoHtml();
+    (calMode === 'year' ? '<div class="calyear">' + view.html + '</div>' : '<div class="calgrid kw"><div class="calhead">KW</div>' + ['Mo','Di','Mi','Do','Fr','Sa','So'].map(t => '<div class="calhead">' + t + '</div>').join('') + view.html + '</div>') + holLine + (calMode === 'year' ? '' : '<div class="legend"><span><i style="background:#fff1a8;border-color:#c9a400"></i>Urlaub</span><span><i style="background:#f9d3e3;border-color:#b5487a"></i>Krankheit</span><span><i style="background:#d6e4f2"></i>Feiertag</span><span><i style="background:#e6f4ea;border-color:#008a17"></i>gebucht</span></div>') + '<div class="calsel">' + (calDay ? '<span class="calhead2">Buchungen am ' + calDay.split('-').reverse().join('.') + '</span><button data-calclear class="calclr">Wieder alle anzeigen</button>' : '<span class="calhead2">' + (calMode === 'year' ? 'Buchungen im Jahr' : calMode === 'month' ? 'Buchungen im Monat' : 'Buchungen in der Woche') + '</span>') + '</div>' + saldoHtml();
 }
 document.addEventListener('click', e => {
   if (!e.target || !e.target.closest) return;
