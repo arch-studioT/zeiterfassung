@@ -867,12 +867,36 @@ function syncBud(hId, sId, bId, prefix){
   const hon = parseDe($(hId)?.value), satz = parseDe($(sId)?.value);
   b.value = hon && satz ? fmtH(budFromSel(hon, satz, readSel(prefix))) : '';
 }
+// Zahlen in den Kacheln (Soll, Ist, Noch offen) zählen beim Erscheinen hoch
+function countUp(el){
+  const to = Number(el.dataset.min || 0);
+  if (!to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now(), dur = 600;
+  const step = now => { const k = Math.min(1, (now - t0) / dur), ease = 1 - Math.pow(1 - k, 3); el.textContent = hd(Math.round(to * ease)) + ' h'; if (k < 1) requestAnimationFrame(step); };
+  el.textContent = hd(0) + ' h'; requestAnimationFrame(step);
+}
+new MutationObserver(muts => muts.forEach(m => m.addedNodes.forEach(n => {
+  if (n.nodeType !== 1) return;
+  if (n.matches && n.matches('.cnt[data-min]')) countUp(n);
+  else if (n.querySelectorAll) n.querySelectorAll('.cnt[data-min]').forEach(countUp);
+}))).observe(document.body, { childList: true, subtree: true });
+// Kalender: Wischen nach links oder rechts wechselt Woche, Monat oder Jahr
+function calStep(n){ calRef = calMode === 'year' ? new Date(calRef.getFullYear() + n, 0, 1) : calMode === 'month' ? new Date(calRef.getFullYear(), calRef.getMonth() + n, 1) : new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() + 7 * n); renderCal(); renderEntries(); }
+let swipeX = null, swipeY = 0;
+document.addEventListener('touchstart', e => { const inCal = e.target.closest && e.target.closest('.calgrid, .calyear, .calnav'); swipeX = inCal ? e.touches[0].clientX : null; swipeY = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchend', e => {
+  if (swipeX === null) return;
+  const dx = e.changedTouches[0].clientX - swipeX, dy = e.changedTouches[0].clientY - swipeY; swipeX = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) calStep(dx < 0 ? 1 : -1);
+}, { passive: true });
 // Tastatur: Eingabetaste passend beschriften, keine Großschreibung bei Namen und Beträgen
 document.addEventListener('focusin', e => {
   const t = e.target; if (!t || t.tagName !== 'INPUT' || !/^(text|number|search)?$/.test(t.type)) return;
   const id = t.id || '';
   t.enterKeyHint = (id === 'newCust' || id === 'newProj') ? 'next' : 'done';
   if (id === 'newCust' || id === 'newProj' || isMoneyId(id) || isBudId(id)) t.setAttribute('autocapitalize', 'off');
+  // Tastatur öffnet sich erst nach kurzer Zeit: danach das Feld ins Sichtbare holen
+  setTimeout(() => { if (document.activeElement === t) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 350);
 });
 // Geldfelder: beim Verlassen automatisch mit Komma und € darstellen, beim Antippen den Inhalt markieren
 const isMoneyId = id => id === 'nhon' || id === 'nsatz' || /^(ph|ps)-/.test(id);
@@ -1777,9 +1801,10 @@ function saldoHtml(){
   const rg = calRange(), r = who ? saldo(who, rg.from, rg.to) : null; if (!r) return '';
   const open = Math.max(0, r.sollFull - r.istFull - r.abbauFull);
   const tile = (lbl, val) => '<div style="background:#f3f5f4;border-radius:12px;padding:12px 12px;min-width:0"><div style="font-size:12px;color:#6b7370">' + lbl + '</div><div style="font-size:20px;font-weight:600;color:#1b1f1e;margin-top:4px">' + val + '</div></div>';
+  const tileN = (lbl, mins) => tile(lbl, '<span class="cnt" data-min="' + Math.round(mins) + '">' + hd(mins) + ' h</span>');
   return '<div class="saldo" style="margin-top:16px;padding:4px 0">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:13px;color:var(--text-secondary)"><b style="color:var(--ink)">' + esc(who) + '</b> · ' + esc(calPeriodLabel()) + '</div><button data-report="1" style="padding:3px 10px;font-size:12px">Report</button> <button data-mreport="1" style="padding:3px 10px;font-size:12px">Monatsbericht</button></div>' +
-    '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px">' + tile('Soll', hd(r.sollFull) + ' h') + tile('Ist', hd(r.istFull) + ' h') + tile('Noch offen', hd(open) + ' h') + '</div></div>';
+    '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px">' + tileN('Soll', r.sollFull) + tileN('Ist', r.istFull) + tileN('Noch offen', open) + '</div></div>';
 }
 // Report: Monatsübersicht des laufenden Jahres bis heute, Urlaub oben, Überstundenkonto mit Übertrag
 function openReport(name){
