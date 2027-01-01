@@ -90,7 +90,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
 .fold.unfold>*:not(summary){animation:foldIn .22s ease both}
 @keyframes appearIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .appear{animation:appearIn .2s ease both}
-@media (prefers-reduced-motion: reduce){.entry.fresh,.entry.leaving,.fold.unfold>*,.appear{animation:none !important}}
+@media (prefers-reduced-motion: reduce){.entry.fresh,.entry.leaving,.fold.unfold>*,.appear,.cal-in-r,.cal-in-l{animation:none !important}}
 .bud-row input[readonly]{background:transparent;border-style:dashed;color:var(--muted)}
 .fold{margin-top:12px}
 .fold summary{cursor:pointer;list-style:none;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600}
@@ -146,7 +146,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
   .aw-table th,.aw-table td{color:#000;border-bottom:1px solid #999;padding:5px 4px}
   .aw-total td{border-top:2px solid #000}
 }
-#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;box-shadow:var(--shadow)}
+#msg{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;box-shadow:var(--shadow)}
 #msg.show{opacity:1}
 .kat{display:flex;gap:16px;align-items:center;margin-bottom:14px}
 .kl{font-size:14px;margin-top:4px;color:#222}
@@ -202,6 +202,10 @@ body.team-view #tabAw, body.team-view #toggleNew, body.team-view #newRow, body.t
 .mg.hol{background:#9cc0e6}
 .mg.urlaub{background:#e9c400}
 .mg.krank{background:#d9548a}
+@keyframes calInR{from{transform:translateX(48px);opacity:0}to{transform:none;opacity:1}}
+@keyframes calInL{from{transform:translateX(-48px);opacity:0}to{transform:none;opacity:1}}
+.cal-in-r{animation:calInR .25s ease both}
+.cal-in-l{animation:calInL .25s ease both}
 .mg.uest{background:#2a8c80}
 /* Abrechnungsart: Label oben, kompaktes Auswahlfeld mit Pfeil nach unten */
 [id^="plprow-"] > label, #newLPRow > label { display:block; font-size:13px; color:var(--muted); margin:0 0 6px; }
@@ -871,7 +875,7 @@ function syncBud(hId, sId, bId, prefix){
 function countUp(el){
   const to = Number(el.dataset.min || 0);
   if (!to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const t0 = performance.now(), dur = 600;
+  const t0 = performance.now(), dur = 1100;
   const step = now => { const k = Math.min(1, (now - t0) / dur), ease = 1 - Math.pow(1 - k, 3); el.textContent = hd(Math.round(to * ease)) + ' h'; if (k < 1) requestAnimationFrame(step); };
   el.textContent = hd(0) + ' h'; requestAnimationFrame(step);
 }
@@ -881,7 +885,12 @@ new MutationObserver(muts => muts.forEach(m => m.addedNodes.forEach(n => {
   else if (n.querySelectorAll) n.querySelectorAll('.cnt[data-min]').forEach(countUp);
 }))).observe(document.body, { childList: true, subtree: true });
 // Kalender: Wischen nach links oder rechts wechselt Woche, Monat oder Jahr
-function calStep(n){ calRef = calMode === 'year' ? new Date(calRef.getFullYear() + n, 0, 1) : calMode === 'month' ? new Date(calRef.getFullYear(), calRef.getMonth() + n, 1) : new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() + 7 * n); renderCal(); renderEntries(); }
+function calStep(n){
+  calRef = calMode === 'year' ? new Date(calRef.getFullYear() + n, 0, 1) : calMode === 'month' ? new Date(calRef.getFullYear(), calRef.getMonth() + n, 1) : new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() + 7 * n);
+  renderCal(); renderEntries();
+  const v = document.querySelector('.calgrid, .calyear');
+  if (v && !matchMedia('(prefers-reduced-motion: reduce)').matches) { v.classList.remove('cal-in-r', 'cal-in-l'); void v.offsetWidth; v.classList.add(n > 0 ? 'cal-in-r' : 'cal-in-l'); }
+}
 let swipeX = null, swipeY = 0;
 document.addEventListener('touchstart', e => { const inCal = e.target.closest && e.target.closest('.calgrid, .calyear, .calnav'); swipeX = inCal ? e.touches[0].clientX : null; swipeY = e.touches[0].clientY; }, { passive: true });
 document.addEventListener('touchend', e => {
@@ -1994,7 +2003,7 @@ document.addEventListener('click', e => {
   const mrep = e.target.closest('[data-mreport]'); if (mrep) { openMonthReport(isTeam() ? person() : filterPerson); return; }
   const nav = e.target.closest('[data-cal]');
   if (nav && nav.dataset && nav.dataset.cal === 'today') { const t = new Date(); calRef = new Date(t.getFullYear(), t.getMonth(), t.getDate()); calDay = localD(new Date()); renderCal(); renderEntries(); return; }
-  if (nav && nav.dataset && nav.dataset.cal) { const n = Number(nav.dataset.cal); calRef = calMode === 'year' ? new Date(calRef.getFullYear() + n, 0, 1) : calMode === 'month' ? new Date(calRef.getFullYear(), calRef.getMonth() + n, 1) : new Date(calRef.getFullYear(), calRef.getMonth(), calRef.getDate() + 7 * n); renderCal(); renderEntries(); return; }
+  if (nav && nav.dataset && nav.dataset.cal) { calStep(Number(nav.dataset.cal)); return; }
   const ym = e.target.closest('[data-yearmonth]'); if (ym && ym.dataset && 'yearmonth' in ym.dataset) { calRef = new Date(calRef.getFullYear(), Number(ym.dataset.yearmonth), 1); calMode = 'month'; renderCal(); renderEntries(); return; }
   const mode = e.target.closest('[data-calmode]'); if (mode && mode.dataset && mode.dataset.calmode) { calMode = mode.dataset.calmode; renderCal(); renderEntries(); return; }
   const clr = e.target.closest('[data-calclear]'); if (clr && clr.dataset && 'calclear' in clr.dataset) { calDay = null; renderCal(); renderEntries(); return; }
