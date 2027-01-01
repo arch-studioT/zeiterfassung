@@ -279,9 +279,9 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
             <input id="newProj" placeholder="Projekt *, z. B. Radiologische Praxis">
           </div>
           <div class="field" style="margin-top:10px"><label for="newKat">Kategorie *</label><select id="newKat"><option value="">– bitte wählen –</option><option>Honorar-Projekt</option><option>Akquise</option><option>Wettbewerb</option><option>Büro-Intern</option></select></div>
-          <details class="fold bud hon-only" id="newBudBox" style="display:none"><summary>Honorar, Stundensatz, Stundenbudget</summary><div class="bud-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px"><div class="field"><label for="nhon">Honorar (€)</label><input id="nhon" type="text" inputmode="decimal" autocomplete="off"></div><div class="field"><label for="nsatz">Stundensatz (€/h)</label><input id="nsatz" type="text" inputmode="decimal" autocomplete="off"></div><div class="field"><label for="newBudget">Stundenbudget (h)</label><input id="newBudget" type="number" inputmode="numeric" min="0" step="1"></div></div>
+          <details class="fold bud hon-only" id="newBudBox" style="display:none"><summary>Honorar, Stundensatz, Stundenbudget</summary><div class="bud-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px;align-items:start"><div class="field"><label for="nhon">Honorar (€)</label><input id="nhon" type="text" inputmode="decimal" autocomplete="off"></div><div class="field"><label for="nsatz">Satz (€/h)</label><input id="nsatz" type="text" inputmode="decimal" autocomplete="off"></div><div class="field"><label for="newBudget">Budget (h)</label><input id="newBudget" type="number" inputmode="numeric" min="0" step="1"></div></div>
           <p class="muted hon-only" id="newBudHint" style="display:none;margin:6px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus.</p>
-          <div id="newLPRow" class="field" style="margin-top:8px"><label for="newArt">Abrechnungsart</label><select id="newArt"><option value="HOAI">Abrechnung nach Leistungsphasen (HOAI)</option><option value="Pauschale">Abrechnung nach Pauschale (vereinbartes Honorar)</option><option value="Aufwand">Abrechnung nach Aufwand</option></select></div><input id="newLP" type="checkbox" style="display:none">
+          <div id="newLPRow" class="field" style="margin-top:8px"><label for="newArt">Abrechnungsart</label><select id="newArt" style="display:none"><option value="HOAI">Abrechnung nach Leistungsphasen (HOAI)</option><option value="Pauschale">Abrechnung nach Pauschale (vereinbartes Honorar)</option><option value="Aufwand">Abrechnung nach Aufwand</option></select><button type="button" class="pickbtn" id="alt-newArt" data-alt="newArt">Abrechnung nach Leistungsphasen (HOAI)</button></div><input id="newLP" type="checkbox" checked style="display:none">
           <div id="newLPSel" style="display:none;margin-top:8px"><div style="margin-top:0"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px 2px"><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP1" checked> 1</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP2" checked> 2</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP3" checked> 3</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP4" checked> 4</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP5" checked> 5</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP6" checked> 6</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP7" checked> 7</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP8" checked> 8</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP9" checked> 9</label></div></div></div>
           </details>
           <label style="display:block;margin-top:10px">Farbe</label><div class="swatches" id="newSwatches" style="margin-top:6px"></div>
@@ -896,6 +896,7 @@ function fillList(listId, pid){
 // Interne Projekte sind immer nicht abrechenbar; sonst muss man bewusst wählen
 function syncStopBill(){
   const s = $('stopBill'); if (!s || !pendingStop) return;
+  if (s.parentElement) s.parentElement.style.display = isInternal(pendingStop.projectId) ? 'none' : '';
   if (isInternal(pendingStop.projectId)) { s.value = 'nein'; s.disabled = true; }
   else { if (s.disabled) s.value = ''; s.disabled = false; }
 }
@@ -1107,10 +1108,10 @@ function setHonLabel(forId, art){ const lb = [...document.querySelectorAll('labe
 function budgetRowHtml(hId, sId, bId, v, lpHtml, hide){
   const honLbl = v.art === 'Aufwand' ? 'Obergrenze (€)' : 'Honorar (€)';
   return '<details class="fold bud hon-only" id="bud-' + hId + '"' + (hide ? ' style="display:none"' : '') + '><summary>Honorar, Stundensatz, Stundenbudget</summary>' +
-    '<div class="bud-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px">' +
+    '<div class="bud-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px;align-items:start">' +
     '<div class="field"' + (v.hourOnly ? ' style="display:none"' : '') + '><label for="' + hId + '">' + honLbl + '</label><input id="' + hId + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(deFmt(v.hon)) + '"></div>' +
-    '<div class="field"' + (v.hourOnly ? ' style="display:none"' : '') + '><label for="' + sId + '">Stundensatz (€/h)</label><input id="' + sId + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(deFmt(v.satz)) + '"></div>' +
-    '<div class="field"><label for="' + bId + '">Stundenbudget (h)</label><input id="' + bId + '" type="number" inputmode="numeric" min="0" step="1" value="' + esc(String(v.bud ?? '')) + '"></div></div>' +
+    '<div class="field"' + (v.hourOnly ? ' style="display:none"' : '') + '><label for="' + sId + '">Satz (€/h)</label><input id="' + sId + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(deFmt(v.satz)) + '"></div>' +
+    '<div class="field"><label for="' + bId + '">Budget (h)</label><input id="' + bId + '" type="number" inputmode="numeric" min="0" step="1" value="' + esc(String(v.bud ?? '')) + '"></div></div>' +
     (lpHtml || '') +
     '<p class="muted" style="margin:6px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus. Bei Aufwand genügt der Stundensatz, die Obergrenze ist optional.</p></details>';
 }
@@ -1118,7 +1119,7 @@ function lpBlockHtml(p, kat, on, dr){
   const id = esc(p.id), internal = INTERNAL_KATS.includes(kat ?? p.kat), lpOn = !!(on ?? p.lp);
   const art = lpOn ? 'HOAI' : ((dr && dr.art) || p.art || (p.hon ? 'Pauschale' : 'Aufwand'));
   const opt = (v, t) => '<option value="' + v + '"' + (art === v ? ' selected' : '') + '>' + t + '</option>';
-  return '<div id="plprow-' + id + '" class="field" style="display:' + (internal ? 'none' : 'block') + ';margin-top:8px"><label for="part-' + id + '">Abrechnungsart</label><select id="part-' + id + '">' + opt('HOAI', 'Abrechnung nach Leistungsphasen (HOAI)') + opt('Pauschale', 'Abrechnung nach Pauschale (vereinbartes Honorar)') + opt('Aufwand', 'Abrechnung nach Aufwand') + '</select></div>' +
+  return '<div id="plprow-' + id + '" class="field" style="display:' + (internal ? 'none' : 'block') + ';margin-top:8px"><label for="part-' + id + '">Abrechnungsart</label><select id="part-' + id + '" style="display:none">' + opt('HOAI', 'Abrechnung nach Leistungsphasen (HOAI)') + opt('Pauschale', 'Abrechnung nach Pauschale (vereinbartes Honorar)') + opt('Aufwand', 'Abrechnung nach Aufwand') + '</select><button type="button" class="pickbtn" id="alt-part-' + id + '" data-alt="part-' + id + '">' + ART_LABEL[art] + '</button></div>' +
     '<input id="plp-' + id + '" type="checkbox" style="display:none"' + (art === 'HOAI' ? ' checked' : '') + '>' +
     '<div id="plsel-' + id + '" style="display:' + (!internal && art === 'HOAI' ? 'block' : 'none') + ';margin-top:8px">' + selRowHtml('pl-' + id + '-', (dr && dr.sel) || p.lpSel) + '</div>';
 }
@@ -1480,6 +1481,7 @@ function updateLpFields(){
   $('mText').placeholder = abwOn ? 'optional, sonst ' + ABW[$('mProj').value] : 'z. B. Entwurfsplanung Grundrisse';
   $('lpRow').style.display = lpOn ? 'block' : 'none';
   const mb = $('mBill'), mInt = isInternal($('mProj').value);
+  if (mb.parentElement) mb.parentElement.style.display = mInt ? 'none' : '';
   if (mInt) { mb.value = 'nein'; mb.disabled = true; } else { if (mb.disabled) mb.value = ''; mb.disabled = false; }
 }
 let showOthers = false;
@@ -1489,9 +1491,11 @@ function projOptionsHtml(){
   const o = p => `<option value="${esc(p.id)}">${esc(projName(p.id))}</option>`;
   const f = act.filter(p => isFav(p.id)).sort(favOrder), r = act.filter(p => !isFav(p.id));
   const cur = $('mProj') ? $('mProj').value : '';
-  const openR = showOthers || !f.length || r.some(p => p.id === cur);
+  // Nur Favoriten (plus das gerade gewählte Projekt, damit die Auswahl gültig bleibt); ohne Favoriten alle Projekte
   // Abwesenheiten (Urlaub, Krank) selten gebraucht: ganz unten
-  return (f.length ? `<optgroup label="Favoriten">${f.map(o).join('')}</optgroup>` : '') + (r.length && openR ? `<optgroup label="Weitere">${r.map(o).join('')}</optgroup>` : '') + abwHtml;
+  if (!f.length) return `<optgroup label="Projekte">${act.map(o).join('')}</optgroup>` + abwHtml;
+  const keep = r.filter(p => p.id === cur);
+  return `<optgroup label="Favoriten">${f.concat(keep).map(o).join('')}</optgroup>` + abwHtml;
 }
 // Eigene Auswahl in der App-Schrift (das native Auswahlfeld hat größere Schrift und Zeilenumbrüche)
 function syncProjBtn(){
@@ -1499,6 +1503,24 @@ function syncProjBtn(){
   const opt = s.options ? s.options[s.selectedIndex] : null;
   b.textContent = opt && s.value ? opt.textContent : '– Projekt wählen –';
 }
+// Abrechnungsart: eigene Auswahl in der App-Schrift (das native Auswahlfeld zeigt große Schrift und bricht Wörter um)
+const ART_LABEL = { HOAI: 'Abrechnung nach Leistungsphasen (HOAI)', Pauschale: 'Abrechnung nach Pauschale (vereinbartes Honorar)', Aufwand: 'Abrechnung nach Aufwand' };
+function syncAltBtn(selId){ const s = $(selId), b = $('alt-' + selId); if (!s || !b) return; b.textContent = ART_LABEL[s.value] || '– wählen –'; }
+function openAltPick(selId){
+  const s = $(selId); if (!s) return;
+  const ov = document.createElement('div'); ov.className = 'pickov';
+  const box = document.createElement('div'); box.className = 'pickbox';
+  [...(s.options || [])].forEach(o => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = ART_LABEL[o.value] || o.textContent;
+    if (o.value === s.value) b.className = 'on';
+    b.onclick = () => { s.value = o.value; s.dispatchEvent(new Event('change')); syncAltBtn(selId); ov.remove(); };
+    box.appendChild(b);
+  });
+  ov.appendChild(box);
+  ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  document.body.appendChild(ov);
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[data-alt]'); if (b && b.dataset && b.dataset.alt) openAltPick(b.dataset.alt); });
 function projPickOpen(){
   const s = $('mProj'); if (!s) return;
   const ov = document.createElement('div'); ov.className = 'pickov';
@@ -1632,7 +1654,7 @@ function openReport(name){
   const f1 = v => v.toFixed(1).replace('.', ',');
   const per = calPeriodLabel();
   const w = window.open('', '_blank'); if (!w) return flash('Der Browser hat den Report blockiert. Pop-ups erlauben.');
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Report ' + esc(name) + '</title><style>' + RFONT + 'body{font-family:BarlowR,Arial,sans-serif;padding:24px;color:#111;max-width:640px}table{border-collapse:collapse;width:100%}td{padding:7px 4px;border-bottom:1px solid #ccc}td.n{text-align:right;white-space:nowrap}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 4px}.muted{color:#666;font-size:12px}</style></head><body>'
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Report ' + esc(name) + '</title><style>' + RFONT + 'body{font-family:BarlowR,Arial,sans-serif;padding:24px;color:#111;max-width:640px}table{border-collapse:collapse;width:100%}td{padding:7px 4px;border-bottom:1px solid #ccc}td.n{text-align:right;white-space:nowrap}h1{font-size:20px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 4px}.muted{color:#666;font-size:12px}.backbar{position:sticky;top:0;background:#fff;padding:8px 0;margin:-24px 0 12px;border-bottom:1px solid #ddd}.backbar a{display:inline-block;font:inherit;font-size:14px;padding:8px 14px;background:#0f766e;color:#fff;border-radius:10px;text-decoration:none}@media print{.backbar{display:none}}</style></head><body><div class="backbar"><a href="' + esc(location.href.split('#')[0]) + '" onclick="window.close()">← Zurück zur App</a></div>'
     + '<img src="data:image/png;base64,' + LOGO_B64 + '" alt="studio T" style="height:44px;display:block;margin:0 0 14px"><h1>Zeitreport ' + esc(name) + '</h1><p class="muted">Stand ' + today.split('-').reverse().join('.') + ' · Zeitraum ' + esc(per) + '</p>'
     + '<h2>Stunden im Zeitraum</h2><table>'
     + '<tr><td>Ist</td><td class="n">' + hd(r.ist) + ' h</td></tr>'
@@ -2230,14 +2252,14 @@ $('impFile').onchange = async e => {
 document.addEventListener('change', e => {
   const id = e.target && e.target.id || '';
   if (id.startsWith('part-')) setHonLabel('ph-' + id.slice(5), e.target.value);
-  if (id.startsWith('part-')) { const k = id.slice(5), on = e.target.value === 'HOAI'; const cb = $('plp-' + k); if (cb) cb.checked = on; const sx = $('plsel-' + k); if (sx) sx.style.display = on ? 'block' : 'none'; return; }
-  if (id === 'newArt') setHonLabel('nhon', e.target.value);
+  if (id.startsWith('part-')) { syncAltBtn(id); const k = id.slice(5), on = e.target.value === 'HOAI'; const cb = $('plp-' + k); if (cb) cb.checked = on; const sx = $('plsel-' + k); if (sx) sx.style.display = on ? 'block' : 'none'; return; }
+  if (id === 'newArt') { syncAltBtn('newArt'); setHonLabel('nhon', e.target.value); }
   if (id === 'newArt') { const on = e.target.value === 'HOAI'; const cb = $('newLP'); if (cb) cb.checked = on; const sx = $('newLPSel'); if (sx) sx.style.display = on ? 'block' : 'none'; return; }
   if (id === 'newKat') { const hi = INTERNAL_KATS.includes(e.target.value); ['nhon', 'nsatz'].forEach(x => { const el = $(x); if (el && el.parentElement) el.parentElement.style.display = hi ? 'none' : ''; }); }
   if (id === 'newKat') { const off = budOff(e.target.value); if ($('newBudBox')) $('newBudBox').style.display = off ? 'none' : ''; if ($('newBudHint')) $('newBudHint').style.display = off ? 'none' : ''; }
-  if (id === 'newKat') { const r = $('newLPRow'); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'flex'; const s = $('newLPSel'); if (s) s.style.display = (!INTERNAL_KATS.includes(e.target.value) && $('newLP')?.checked) ? 'block' : 'none'; }
+  if (id === 'newKat') { const r = $('newLPRow'); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'block'; const s = $('newLPSel'); if (s) s.style.display = (!INTERNAL_KATS.includes(e.target.value) && $('newLP')?.checked) ? 'block' : 'none'; }
   if (id.startsWith('pkat-')) { const key = id.slice(5), hi = INTERNAL_KATS.includes(e.target.value); const bx = $('bud-ph-' + key); if (bx) bx.style.display = budOff(e.target.value) ? 'none' : ''; ['ph-', 'ps-'].forEach(pre => { const el = $(pre + key); if (el && el.parentElement) el.parentElement.style.display = hi ? 'none' : ''; }); }
-  if (id.startsWith('pkat-')) { const pid = id.slice(5); const r = $('plprow-' + pid); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'flex'; const s = $('plsel-' + pid); if (s) s.style.display = (!INTERNAL_KATS.includes(e.target.value) && $('plp-' + pid)?.checked) ? 'block' : 'none'; }
+  if (id.startsWith('pkat-')) { const pid = id.slice(5); const r = $('plprow-' + pid); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'block'; const s = $('plsel-' + pid); if (s) s.style.display = (!INTERNAL_KATS.includes(e.target.value) && $('plp-' + pid)?.checked) ? 'block' : 'none'; }
   if (id.startsWith('plp-')) { const pid = id.slice(4); const s = $('plsel-' + pid); if (s) s.style.display = e.target.checked ? 'block' : 'none'; }
   if (id === 'newLP') { const s = $('newLPSel'); if (s) s.style.display = e.target.checked ? 'block' : 'none'; }
   if (id.startsWith('ep-') || id.startsWith('elp-')) {
@@ -2255,7 +2277,7 @@ document.addEventListener('click', e => {
   else if (a === 'endstop') endStop();
   else if (a === 'hdiscard') armDelete(b, discardStop);
   else if (a === 'esort') { const k = b.dataset.k; if (entrySortKey === k) entrySortDir = -entrySortDir; else { entrySortKey = k; entrySortDir = k === 'datum' ? -1 : 1; } renderEntries(); }
-  else if (a === 'openp') { editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null; draftRow = null; renderProjects(); }
+  else if (a === 'openp') { if (isTeam()) return; /* Mitarbeiteransicht: keine Projekteinstellungen */ editingProject = id; draftColor = null; draftName = null; draftCust = null; draftLP = null; draftKat = null; draftArch = null; draftRow = null; renderProjects(); }
   else if (a === 'olderEntries') { showAllEntries = !showAllEntries; renderEntries(); }
   else if (a === 'mergeDay') mergeDay(b.dataset.day, person(), false);
   else if (a === 'ncolor') { newColor = b.dataset.c; renderNewSwatches(); }
