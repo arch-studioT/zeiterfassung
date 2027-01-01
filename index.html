@@ -65,6 +65,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .pcard[data-fid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .pcard.dragging{box-shadow:0 6px 18px rgba(0,0,0,.18);position:relative;z-index:2;cursor:grabbing}
 .pcard.running{background:var(--accent-soft);border-color:transparent}
+.pnr{font-size:12px;color:var(--muted);font-weight:400;margin-right:4px}
 .pedit{border:1px solid var(--accent);border-radius:14px;padding:14px;margin:0}
 form{margin:0}
 .swatches{display:grid;grid-template-columns:repeat(8,30px);gap:10px 8px;justify-content:start}
@@ -300,7 +301,11 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
         <form id="newRow" onsubmit="return false" style="display:none;margin-top:10px">
           <div class="grid2">
             <input id="newCust" placeholder="Kunde *">
+            <input id="newNr" placeholder="Projektnummer" style="max-width:140px" onchange="fillNr(this)">
+          </div>
+          <div class="grid2" style="margin-top:10px">
             <input id="newProj" placeholder="Projekt *">
+            <span></span>
           </div>
           <div class="field" style="margin-top:10px"><label for="newKat">Kategorie *</label><select id="newKat" style="display:none"><option value="" disabled selected hidden>– bitte wählen –</option><option>Honorar-Projekt</option><option>Akquise</option><option>Wettbewerb</option><option>Büro-Intern</option></select><button type="button" class="pickbtn" id="alt-newKat" data-alt="newKat"></button></div>
           <details class="fold bud hon-only" id="newBudBox" style="display:none"><summary>Honorar, Stundensatz, Stundenbudget</summary><div id="newLPRow" class="field" style="margin-top:8px"><label for="newArt">Abrechnungsart</label><select id="newArt" style="display:none"><option value="HOAI">Abrechnung nach Leistungsphasen (HOAI)</option><option value="Pauschale">Abrechnung nach Pauschale (vereinbartes Honorar)</option><option value="Aufwand">Abrechnung nach Aufwand</option></select><button type="button" class="pickbtn" id="alt-newArt" data-alt="newArt">Abrechnung nach Leistungsphasen (HOAI)</button></div><input id="newLP" type="checkbox" checked style="display:none"><div id="newLPSel" style="display:none;margin-top:8px"><div style="margin-top:0"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px 2px"><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP1" checked> 1</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP2" checked> 2</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP3" checked> 3</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP4" checked> 4</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP5" checked> 5</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP6" checked> 6</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP7" checked> 7</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP8" checked> 8</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP9" checked> 9</label></div></div></div><div class="bud-row" style="margin-top:4px"><div class="field"><label for="nhon">Honorar (€)</label><input id="nhon" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 100.000,00"></div><div class="field"><label for="nsatz">Stundensatz</label><input id="nsatz" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 95,00"></div><div class="field"><label for="newBudget">Stundenbudget (berechnet)</label><input id="newBudget" type="text" inputmode="numeric" readonly data-ro="1"></div></div>
@@ -427,6 +432,7 @@ const CONFIG = {
   siteId:       'architekturstudiot.sharepoint.com,ea3fc56f-4de9-467f-b900-2ad14add4a0d,7307766f-588a-43b1-ab31-ec9b1d2776a7',
   listEntries:  '1decc7d6-7908-426f-b8d9-2db9579709bb',
   listProjects: '1233896b-bd4e-4c95-bb7e-e75414457601',
+  colNr: 'Projektnummer', // Spalte in der Projekte-Liste (Einzeilentext)
   listPersons:  '2529e64d-d6f8-408c-ac52-a67e562810cb',
   listHonorare: 'dab69c8d-90a5-4f6f-bc34-33a0fd5d142e',
   listKorr: '', // Liste „Korrekturen“ in der Geschäftsführungs-Site; leer = aus
@@ -577,7 +583,7 @@ async function refresh(){
     applyRun(pe);
     personNames = pe.map(x => x.Title).filter(Boolean);
     personInfo = {}; pe.forEach(x => { if (x.Title) personInfo[x.Title] = { wochen: Number(String(x.Wochenstunden || '').replace(',', '.')) || 0, eintritt: x.Eintritt ? String(x.Eintritt).slice(0, 10) : '', urlaub: Number(String(x.Urlaubstage || '').replace(',', '.')) || 0 }; });
-    projects = p.map(x => { const h = honRows[x.AppId] || {}; return { gid: x.gid, id: x.AppId, name: x.Title || '(ohne Titel)', customer: x.Kunde || '', color: /^#[0-9a-fA-F]{6}$/.test(String(x.Farbe || '')) ? x.Farbe : '', lp: x[F.projLP] === true, art: h[F.honArt] || '', kat: katLegacy(x[F.projKat]), arch: x[F.projArch] === true, budget: (h[F.projBudget] != null && h[F.projBudget] !== '') ? Number(h[F.projBudget]) : null, hon: numOrNull(h[F.projHon]), satz: numOrNull(h[F.projSatz]), lpSel: parseSel(h[F.projLPSel]), honGid: h.gid || null }; });
+    projects = p.map(x => { const h = honRows[x.AppId] || {}; return { gid: x.gid, id: x.AppId, name: x.Title || '(ohne Titel)', customer: x.Kunde || '', nr: String(x[CONFIG.colNr] || ''), color: /^#[0-9a-fA-F]{6}$/.test(String(x.Farbe || '')) ? x.Farbe : '', lp: x[F.projLP] === true, art: h[F.honArt] || '', kat: katLegacy(x[F.projKat]), arch: x[F.projArch] === true, budget: (h[F.projBudget] != null && h[F.projBudget] !== '') ? Number(h[F.projBudget]) : null, hon: numOrNull(h[F.projHon]), satz: numOrNull(h[F.projSatz]), lpSel: parseSel(h[F.projLPSel]), honGid: h.gid || null }; });
     entries = e.map(x => ({ gid: x.gid, id: x.AppId, projectId: x.ProjektID, date: x.Datum, minutes: Number(x.Minuten) || 0,
       text: x.Title || '', by: x.Person || '', source: x.Quelle || '', billable: x.Abrechenbar !== false, lp: x[F.entLP] || '', zus: x[F.entZus] || '' }));
     applyView(); render();
@@ -588,8 +594,13 @@ async function write(fn){
   try { await fn(); await refresh(); flash('Gespeichert.'); }
   catch (err) { flash(err instanceof TypeError ? 'Keine Verbindung. Nicht gespeichert, bitte erneut versuchen.' : 'Nicht gespeichert: ' + err.message); }
 }
-const addProject   = (name, cust, lp, kat, color, budget, hon, satz, lpSel, art) => { const id = uid(); return write(async () => {
-  await gfetch(listUrl(CONFIG.listProjects), { method: 'POST', body: JSON.stringify({ fields: { Title: name, Kunde: cust, AppId: id, Farbe: color || null, [F.projLP]: !!lp, [F.projKat]: kat || null } }) });
+// Nächste freie Projektnummer des Jahres: JJJJ-NNN, höchste vorhandene + 1
+const nextNr = () => { const y = localD(new Date()).slice(0, 4); const nums = projects.map(p => { const m = String(p.nr || '').match(new RegExp('^' + y + '-(\\d{3})$')); return m ? Number(m[1]) : 0; }); return y + '-' + String(Math.max(0, ...nums) + 1).padStart(3, '0'); };
+// Ortskürzel eingeben (z. B. TÜ oder S) und das Feld verlassen: es wird TÜ-001, TÜ-002 … nach den vorhandenen Nummern mit diesem Kürzel
+const nrFor = k => { const kl = k.toLowerCase(); const nums = projects.map(p => { const m = String(p.nr || '').match(/^(.+)-(\d{3})$/); return m && m[1].toLowerCase() === kl ? Number(m[2]) : 0; }); return k + '-' + String(Math.max(0, ...nums) + 1).padStart(3, '0'); };
+function fillNr(el){ const v = String(el.value || '').trim(); if (/^[A-Za-zÄÖÜäöüß]+-?$/.test(v)) el.value = nrFor(v.replace(/-$/, '')); }
+const addProject   = (name, cust, lp, kat, color, budget, hon, satz, lpSel, art, nr) => { const id = uid(); return write(async () => {
+  await gfetch(listUrl(CONFIG.listProjects), { method: 'POST', body: JSON.stringify({ fields: { Title: name, Kunde: cust, AppId: id, Farbe: color || null, [F.projLP]: !!lp, [F.projKat]: kat || null, ...(nr ? { [CONFIG.colNr]: nr } : {}) } }) });
   if (budget || hon || satz || lpSel || art) await saveHon(id, name, { hon: hon || null, satz: satz || null, budget: budget || null, lpSel: lpSel || null, art: art || null }, null);
 }); };
 const updProject   = (p, fields) => write(() => gfetch(`${listUrl(CONFIG.listProjects)}/${p.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
@@ -1512,13 +1523,13 @@ function renderHero(){
 function editSummary(p){
   return `<div class="pcard" style="--c:${projColor(p.id)}">
     <span class="dot"></span>
-    <div class="pname" data-act="pcancel" title="Bearbeiten schließen">${p.customer ? `<small>${esc(p.customer)}</small>` : ''}${esc(p.name)}</div>
+    <div class="pname" data-act="pcancel" title="Bearbeiten schließen">${p.customer ? `<small>${esc(p.customer)}</small>` : ''}${p.nr ? `<span class="pnr">${esc(p.nr)}</span> ` : ''}${esc(p.name)}</div>
   </div>`;
 }
 
 // Suche in der Projektliste: Name oder Kunde
 let projQuery = '';
-const matchQ = p => { const q = projQuery.trim().toLowerCase(); return !q || (p.name + ' ' + (p.customer || '')).toLowerCase().includes(q); };
+const matchQ = p => { const q = projQuery.trim().toLowerCase(); return !q || (p.name + ' ' + (p.customer || '') + ' ' + (p.nr || '')).toLowerCase().includes(q); };
 function renderProjects(){
   if (!projects.length) { $('projects').innerHTML = '<p class="muted">Noch keine Projekte. Lege unten eines an.</p>'; return; }
   const archived = projects.filter(p => p.arch && matchQ(p)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -1529,6 +1540,8 @@ function renderProjects(){
       return `${editSummary(p)}<form class="pedit" onsubmit="return false">
         <label>Projektname</label>
         <input id="pe-${esc(p.id)}" value="${esc(draftName ?? p.name)}">
+        <label style="margin-top:12px">Projektnummer</label>
+        <input id="pnr-${esc(p.id)}" value="${esc(p.nr || '')}" style="max-width:160px" onchange="fillNr(this)">
         <label style="margin-top:12px">Kunde</label>
         <input id="pc-${esc(p.id)}" value="${esc(draftCust ?? p.customer)}">
         <label style="margin-top:12px">Kategorie</label>
@@ -1546,7 +1559,7 @@ function renderProjects(){
     const on = run && run.pid === p.id;
     return `<div class="pcard ${on ? 'running' : ''}" ${visFav.includes(p.id) ? `data-fid="${esc(p.id)}"` : ''} style="--c:${projColor(p.id)}">
       <span class="dot"></span>
-      <div class="pname" data-act="openp" data-id="${esc(p.id)}">${p.customer ? `<small>${esc(p.customer)}</small>` : ''}${esc(p.name)}</div>
+      <div class="pname" data-act="openp" data-id="${esc(p.id)}">${p.customer ? `<small>${esc(p.customer)}</small>` : ''}${p.nr ? `<span class="pnr">${esc(p.nr)}</span> ` : ''}${esc(p.name)}</div>
       <span class="ptime" id="tm-${esc(p.id)}"></span>
       <button class="ibtn del" data-act="fav" data-id="${esc(p.id)}" aria-label="${isFav(p.id) ? 'Favorit entfernen' : 'Als Favorit markieren'}"><svg class="i" viewBox="0 0 24 24" style="fill:${isFav(p.id) ? 'currentColor' : 'none'};color:${isFav(p.id) ? 'var(--accent)' : 'var(--muted)'}"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5-4.7-4.6 6.5-.9z"/></svg></button>
       <button class="ibtn ${on ? 'stop' : ''}" data-act="start" data-id="${esc(p.id)}" aria-label="${on ? 'Stoppen' : 'Starten'}">${on ? '<svg class="i" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/></svg>' : '▶'}</button>
@@ -1666,6 +1679,7 @@ function projPickOpen(){
 let mProjUser = false;
 const defaultMProj = () => { const a = activeList(); const f = a.filter(p => isFav(p.id)).sort(favOrder); const first = f[0] || a.slice().sort((x, y) => x.name.localeCompare(y.name, 'de'))[0]; return first ? first.id : ''; };
 function renderSelect(){
+  if ($('newNr') && !$('newNr').value) $('newNr').value = nextNr();
   const cur = $('mProj').value;
   $('mProj').innerHTML = projOptionsHtml();
   const tb = $('toggleOthers'); if (tb) { tb.style.display = activeList().some(p => isFav(p.id)) ? '' : 'none'; tb.textContent = showOthers ? 'Weitere Projekte ausblenden' : 'Weitere Projekte einblenden'; }
@@ -2533,7 +2547,7 @@ document.addEventListener('click', e => {
     const p = projects.find(x => x.id === id); if (!p) return;
     const nm = ($('pe-' + id)?.value || '').trim();
     if (!nm) return flash('Projektname eingeben.');
-    const pfields = { Title: nm, Kunde: ($('pc-' + id)?.value || '').trim(), [F.projLP]: !INTERNAL_KATS.includes($('pkat-' + id)?.value) && !!$('plp-' + id)?.checked, [F.projKat]: $('pkat-' + id)?.value || null };
+    const pfields = { Title: nm, Kunde: ($('pc-' + id)?.value || '').trim(), [CONFIG.colNr]: ($('pnr-' + id)?.value || '').trim() || null, [F.projLP]: !INTERNAL_KATS.includes($('pkat-' + id)?.value) && !!$('plp-' + id)?.checked, [F.projKat]: $('pkat-' + id)?.value || null };
     const sel = readSel('pl-' + id + '-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.');
     const artV = INTERNAL_KATS.includes(pfields[F.projKat]) || !pfields[F.projKat] ? null : ($('part-' + id)?.value || 'HOAI');
     const br = rowVals('ph-' + id, 'ps-' + id, 'pb-' + id, pfields[F.projKat], artV === 'HOAI' ? sel : null);
@@ -2585,7 +2599,7 @@ $('redoBtn').onclick = runRedo;
 $('toggleEntryFilter').onclick = () => { const i = $('fText'); const open = i.style.display === 'none'; i.style.display = open ? 'block' : 'none'; const w = $('allRangeWrap'); if (w) w.style.display = open ? 'flex' : 'none'; if (open) i.focus(); else { i.value = ''; filterText = ''; searchAll = false; if ($('allRange')) $('allRange').checked = false; renderEntries(); } };
 $('allRange').onchange = e => { searchAll = e.target.checked; renderEntries(); };
 $('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; $('newChev').style.transform = open ? 'rotate(180deg)' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
-$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); const sel = readSel('nlps-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.'); const artN = INTERNAL_KATS.includes($('newKat').value) ? null : $('newArt').value; const br = rowVals('nhon', 'nsatz', 'newBudget', $('newKat').value, artN === 'HOAI' ? sel : null); addProject(n, $('newCust').value.trim(), artN === 'HOAI', $('newKat').value, newColor || freeColor(), br.bud, br.hon, br.satz, artN === 'HOAI' && sel.length < LPS.length ? sel.join(',') : null, artN); newColor = null; $('newProj').value = ''; $('newBudget').value = ''; $('nhon').value = ''; $('nsatz').value = ''; LPS.forEach(k => { const c = $('nlps-' + k); if (c) c.checked = true; }); if ($('newLPSel')) $('newLPSel').style.display = 'none'; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; if ($('newBudBox')) $('newBudBox').style.display = 'none'; if ($('newBudHint')) $('newBudHint').style.display = 'none'; $('newRow').style.display = 'none'; };
+$('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); const sel = readSel('nlps-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.'); const artN = INTERNAL_KATS.includes($('newKat').value) ? null : $('newArt').value; const br = rowVals('nhon', 'nsatz', 'newBudget', $('newKat').value, artN === 'HOAI' ? sel : null); addProject(n, $('newCust').value.trim(), artN === 'HOAI', $('newKat').value, newColor || freeColor(), br.bud, br.hon, br.satz, artN === 'HOAI' && sel.length < LPS.length ? sel.join(',') : null, artN, $('newNr').value.trim()); newColor = null; $('newNr').value = ''; $('newProj').value = ''; $('newBudget').value = ''; $('nhon').value = ''; $('nsatz').value = ''; LPS.forEach(k => { const c = $('nlps-' + k); if (c) c.checked = true; }); if ($('newLPSel')) $('newLPSel').style.display = 'none'; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; if ($('newBudBox')) $('newBudBox').style.display = 'none'; if ($('newBudHint')) $('newBudHint').style.display = 'none'; $('newRow').style.display = 'none'; };
 $('stopBtn').onclick = () => stopTimer();
 $('stopSave').onclick = async () => {
   if (!pendingStop) return;
