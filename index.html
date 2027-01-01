@@ -51,6 +51,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 .pcard .ptime{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:58px;text-align:right}
 .pcard[data-fid] .dot{position:relative;cursor:grab;touch-action:none}
 .pcard[data-fid] .dot::before{content:'';position:absolute;inset:0 -3px}
+.pickbtn.ph{color:var(--muted)}
+.pickbtn:disabled{opacity:.5}
 .pickbtn{width:100%;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:15px;cursor:pointer}
 .pickov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:flex;align-items:flex-end}
 .pickbox{background:var(--card);width:100%;max-height:80vh;overflow:auto;border-radius:16px 16px 0 0;padding:8px 0 16px;font:inherit}
@@ -63,7 +65,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 .pcard[data-fid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .pcard.dragging{box-shadow:0 6px 18px rgba(0,0,0,.18);position:relative;z-index:2;cursor:grabbing}
 .pcard.running{background:var(--accent-soft);border-color:transparent}
-.pedit{border:1px solid var(--accent);border-radius:14px;padding:14px}
+.pedit{border:1px solid var(--accent);border-radius:14px;padding:14px;margin:0}
+form{margin:0}
 .swatches{display:grid;grid-template-columns:repeat(8,30px);gap:10px 8px;justify-content:start}
 .swatch{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0;position:relative}
 .swatch::after{content:attr(data-c);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--card);color:var(--c);border:1px solid var(--line);box-shadow:var(--shadow);font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;z-index:5}
@@ -77,8 +80,6 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border
 .bud-row .field{margin-top:0}
 .bud-row label{color:var(--ink);display:flex;flex-direction:column;justify-content:flex-end;min-height:2.5em;line-height:1.25;margin:0 0 4px}
 .bud-row{display:flex;flex-direction:column;gap:10px}
-.bud-row.aufwand>.field:nth-child(1){order:2}
-.bud-row.aufwand>.field:nth-child(2){order:1}
 .bud-row input[readonly]{background:transparent;border-style:dashed;color:var(--muted)}
 .fold{margin-top:12px}
 .fold summary{cursor:pointer;list-style:none;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600}
@@ -270,7 +271,7 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
       <div class="field"><label for="stopText">Buchungstext</label><input id="stopText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse" list="stopTextList" autocomplete="off"><datalist id="stopTextList"></datalist></div>
       <div class="field" id="stopLpRow" style="display:none"><label for="stopLP">Leistungsphase</label><select id="stopLP"></select></div>
       <div class="field">
-        <label for="stopBill">Abrechenbar *</label><select id="stopBill"><option value="" disabled selected hidden>– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select>
+        <label for="stopBill">Abrechenbar *</label><select id="stopBill" style="display:none"><option value="" disabled selected hidden>– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select><button type="button" class="pickbtn" id="alt-stopBill" data-alt="stopBill"></button>
       </div>
       <div class="row">
         <button class="btn" id="stopSave" style="flex:1">Eintragen</button>
@@ -284,37 +285,39 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
       <div class="plist" id="projects"></div>
       <div class="field">
         <button class="btn ghost" id="toggleNew" style="width:100%">Neues Projekt <svg id="newChev" class="i" viewBox="0 0 24 24" style="transition:transform .2s;margin-left:6px"><path d="M6 9l6 6 6-6"/></svg></button>
-        <div id="newRow" style="display:none;margin-top:10px">
+        <form id="newRow" onsubmit="return false" style="display:none;margin-top:10px">
           <div class="grid2">
             <input id="newCust" placeholder="Kunde *">
             <input id="newProj" placeholder="Projekt *">
           </div>
-          <div class="field" style="margin-top:10px"><label for="newKat">Kategorie *</label><select id="newKat"><option value="" disabled selected hidden>– bitte wählen –</option><option>Honorar-Projekt</option><option>Akquise</option><option>Wettbewerb</option><option>Büro-Intern</option></select></div>
-          <details class="fold bud hon-only" id="newBudBox" style="display:none"><summary>Honorar, Stundensatz, Stundenbudget</summary><div id="newLPRow" class="field" style="margin-top:8px"><label for="newArt">Abrechnungsart</label><select id="newArt" style="display:none"><option value="HOAI">Abrechnung nach Leistungsphasen (HOAI)</option><option value="Pauschale">Abrechnung nach Pauschale (vereinbartes Honorar)</option><option value="Aufwand">Abrechnung nach Aufwand</option></select><button type="button" class="pickbtn" id="alt-newArt" data-alt="newArt">Abrechnung nach Leistungsphasen (HOAI)</button></div><input id="newLP" type="checkbox" checked style="display:none"><div id="newLPSel" style="display:none;margin-top:8px"><div style="margin-top:0"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px 2px"><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP1" checked> 1</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP2" checked> 2</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP3" checked> 3</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP4" checked> 4</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP5" checked> 5</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP6" checked> 6</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP7" checked> 7</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP8" checked> 8</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP9" checked> 9</label></div></div></div><div class="bud-row" style="margin-top:4px"><div class="field"><label for="nhon">Honorar (€)</label><input id="nhon" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 100.000,00"></div><div class="field"><label for="nsatz">Stundensatz</label><input id="nsatz" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 95,00"></div><div class="field"><label for="newBudget">Stundenbudget (berechnet)</label><input id="newBudget" type="text" inputmode="numeric" readonly></div></div>
+          <div class="field" style="margin-top:10px"><label for="newKat">Kategorie *</label><select id="newKat" style="display:none"><option value="" disabled selected hidden>– bitte wählen –</option><option>Honorar-Projekt</option><option>Akquise</option><option>Wettbewerb</option><option>Büro-Intern</option></select><button type="button" class="pickbtn" id="alt-newKat" data-alt="newKat"></button></div>
+          <details class="fold bud hon-only" id="newBudBox" style="display:none"><summary>Honorar, Stundensatz, Stundenbudget</summary><div id="newLPRow" class="field" style="margin-top:8px"><label for="newArt">Abrechnungsart</label><select id="newArt" style="display:none"><option value="HOAI">Abrechnung nach Leistungsphasen (HOAI)</option><option value="Pauschale">Abrechnung nach Pauschale (vereinbartes Honorar)</option><option value="Aufwand">Abrechnung nach Aufwand</option></select><button type="button" class="pickbtn" id="alt-newArt" data-alt="newArt">Abrechnung nach Leistungsphasen (HOAI)</button></div><input id="newLP" type="checkbox" checked style="display:none"><div id="newLPSel" style="display:none;margin-top:8px"><div style="margin-top:0"><div style="font-size:13px;color:var(--ink);margin-bottom:6px">Beauftragte Leistungsphasen (das Honorar gilt für diese)</div><div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px 2px"><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP1" checked> 1</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP2" checked> 2</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP3" checked> 3</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP4" checked> 4</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP5" checked> 5</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP6" checked> 6</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP7" checked> 7</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP8" checked> 8</label><label style="display:flex;align-items:center;gap:2px;font-size:12px;white-space:nowrap"><input type="checkbox" style="margin:0" id="nlps-LP9" checked> 9</label></div></div></div><div class="bud-row" style="margin-top:4px"><div class="field"><label for="nhon">Honorar (€)</label><input id="nhon" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 100.000,00"></div><div class="field"><label for="nsatz">Stundensatz</label><input id="nsatz" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 95,00"></div><div class="field"><label for="newBudget">Stundenbudget (berechnet)</label><input id="newBudget" type="text" inputmode="numeric" readonly data-ro="1"></div></div>
           <p class="muted hon-only" id="newBudHint" style="display:none;margin:6px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus.</p>
           </details>
           <label style="display:block;margin-top:10px">Farbe</label><div class="swatches" id="newSwatches" style="margin-top:6px"></div>
-          <button class="btn" id="addProj" style="width:100%;margin-top:10px">Projekt anlegen</button>
-        </div>
+          <button class="btn" id="addProj" type="button" style="width:100%;margin-top:10px">Projekt anlegen</button>
+        </form>
       </div>
     </section>
 
     <section class="card">
       <h2><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Stunden manuell buchen</h2>
+      <form id="manualForm" onsubmit="return false">
       <div class="field"><label for="mProj">Projekt</label><select id="mProj" style="display:none"></select><button type="button" class="pickbtn" id="mProjBtn"></button></div>
       <div style="margin:-4px 0 10px"><button id="toggleOthers" type="button" style="background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer">Weitere Projekte einblenden</button></div>
-      <div class="field" id="lpRow" style="display:none"><label for="mLP">Leistungsphase</label><select id="mLP"><option value="">– wählen –</option><option>LP1</option><option>LP2</option><option>LP3</option><option>LP4</option><option>LP5</option><option>LP6</option><option>LP7</option><option>LP8</option><option>LP9</option><option>Zusatzleistung</option></select></div>
+      <div class="field" id="lpRow" style="display:none"><label for="mLP">Leistungsphase</label><select id="mLP" style="display:none"><option value="">– wählen –</option><option>LP1</option><option>LP2</option><option>LP3</option><option>LP4</option><option>LP5</option><option>LP6</option><option>LP7</option><option>LP8</option><option>LP9</option><option>Zusatzleistung</option></select><button type="button" class="pickbtn" id="alt-mLP" data-alt="mLP"></button></div>
       <div class="grid2 field">
         <div><label for="mDate">Datum</label><input id="mDate" type="text" readonly placeholder="Datum wählen"></div>
         <div><label for="mDur">Dauer</label><input id="mDur" placeholder="2:30 oder 2,5"></div>
       </div>
       <div id="dpPanel" class="dpanel" style="display:none"></div>
-      <div class="field" id="abwRow" style="display:none"><label for="mAbw">Umfang</label><select id="mAbw"><option value="">– bitte wählen –</option><option value="ganz">Ganztag</option><option value="halb">Halbtag</option></select></div>
+      <div class="field" id="abwRow" style="display:none"><label for="mAbw">Umfang</label><select id="mAbw" style="display:none"><option value="">– bitte wählen –</option><option value="ganz">Ganztag</option><option value="halb">Halbtag</option></select><button type="button" class="pickbtn" id="alt-mAbw" data-alt="mAbw"></button></div>
       <div class="field"><label for="mText">Buchungstext</label><input id="mText" maxlength="255" placeholder="z. B. Entwurfsplanung Grundrisse" list="mTextList" autocomplete="off"><datalist id="mTextList"></datalist></div>
       <div class="field">
-        <label for="mBill">Abrechenbar *</label><select id="mBill"><option value="" disabled selected hidden>– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select>
+        <label for="mBill">Abrechenbar *</label><select id="mBill" style="display:none"><option value="" disabled selected hidden>– bitte wählen –</option><option value="ja">abrechenbar</option><option value="nein">nicht abrechenbar</option></select><button type="button" class="pickbtn" id="alt-mBill" data-alt="mBill"></button>
       </div>
-      <div class="field"><button class="btn" id="saveManual" style="width:100%">Eintragen</button></div>
+      <div class="field"><button class="btn" id="saveManual" type="button" style="width:100%">Eintragen</button></div>
+      </form>
     </section>
 
 
@@ -566,8 +569,9 @@ async function refresh(){
   } catch (err) { flash('Laden fehlgeschlagen: ' + err.message); }
 }
 async function write(fn){
-  try { await fn(); await refresh(); }
-  catch (err) { flash('Fehler: ' + err.message); }
+  flash('Wird gespeichert …');
+  try { await fn(); await refresh(); flash('Gespeichert.'); }
+  catch (err) { flash(err instanceof TypeError ? 'Keine Verbindung. Nicht gespeichert, bitte erneut versuchen.' : 'Nicht gespeichert: ' + err.message); }
 }
 const addProject   = (name, cust, lp, kat, color, budget, hon, satz, lpSel, art) => { const id = uid(); return write(async () => {
   await gfetch(listUrl(CONFIG.listProjects), { method: 'POST', body: JSON.stringify({ fields: { Title: name, Kunde: cust, AppId: id, Farbe: color || null, [F.projLP]: !!lp, [F.projKat]: kat || null } }) });
@@ -835,6 +839,13 @@ function syncBud(hId, sId, bId, prefix){
   const hon = parseDe($(hId)?.value), satz = parseDe($(sId)?.value);
   b.value = hon && satz ? fmtH(budFromSel(hon, satz, readSel(prefix))) : '';
 }
+// Tastatur: Eingabetaste passend beschriften, keine Großschreibung bei Namen und Beträgen
+document.addEventListener('focusin', e => {
+  const t = e.target; if (!t || t.tagName !== 'INPUT' || !/^(text|number|search)?$/.test(t.type)) return;
+  const id = t.id || '';
+  t.enterKeyHint = (id === 'newCust' || id === 'newProj') ? 'next' : 'done';
+  if (id === 'newCust' || id === 'newProj' || isMoneyId(id) || isBudId(id)) t.setAttribute('autocapitalize', 'off');
+});
 // Geldfelder: beim Verlassen automatisch mit Komma und € darstellen, beim Antippen den Inhalt markieren
 const isMoneyId = id => id === 'nhon' || id === 'nsatz' || /^(ph|ps)-/.test(id);
 const isBudId = id => id === 'newBudget' || /^pb-/.test(id);
@@ -1130,16 +1141,30 @@ function numOrNull(v){ return (v != null && v !== '') ? Number(v) : null; }
 
 const SATZ_OPTIONS = [60,65,70,75,80,85,90,95,100,105,110,115,120];
 function satzOptions(sel){ return '<option value="">– keiner –</option>' + SATZ_OPTIONS.map(v => '<option value="' + v + '"' + (String(sel) === String(v) ? ' selected' : '') + '>' + v + ' €/h</option>').join(''); }
-function setHonLabel(forId, art){ const lb = [...document.querySelectorAll('label[for]')].find(l => l.htmlFor === forId); if (!lb) return; lb.textContent = art === 'Aufwand' ? 'Obergrenze (€)' : 'Honorar (€)'; const row = lb.closest('.bud-row'); if (row) row.classList.toggle('aufwand', art === 'Aufwand'); }
+function setHonLabel(forId, art){ const lb = [...document.querySelectorAll('label[for]')].find(l => l.htmlFor === forId); if (!lb) return; lb.textContent = art === 'Pauschale' ? 'Pauschalhonorar (€)' : 'Honorar (€)'; const row = lb.closest('.bud-row'); if (row) applyAufwand(row, art === 'Aufwand'); }
+// Aufwand: Obergrenze in Stunden (Budgetfeld, bearbeitbar), Honorarfeld aus
+function applyAufwand(row, aufw){
+  row.classList.toggle('aufwand', aufw);
+  const fs = [...row.children], idOf = f => f.querySelector('input')?.id || '';
+  const mo = fs.find(f => /^(nhon|ph-)/.test(idOf(f))), sa = fs.find(f => /^(nsatz|ps-)/.test(idOf(f))), bf = fs.find(f => /^(newBudget|pb-)/.test(idOf(f)));
+  if (!mo || !sa || !bf) return;
+  // Reihenfolge im DOM wie am Bildschirm, damit die Tastatur-Pfeile der Reihe nach springen
+  if (aufw) row.append(sa, mo, bf); else row.append(mo, sa, bf);
+  mo.style.display = aufw || mo.dataset.keep === '0' ? 'none' : '';
+  const bi = bf.querySelector('input'), bl = bf.querySelector('label'); if (!bi || !bl) return;
+  if (aufw) { bi.readOnly = false; bi.placeholder = 'z. B. 40 h'; bl.textContent = 'Obergrenze (Stunden)'; }
+  else { bi.readOnly = bi.dataset.ro === '1'; bi.placeholder = ''; bl.textContent = bi.readOnly ? 'Stundenbudget (berechnet)' : 'Stundenbudget'; }
+}
+const isAuf = hId => !!$(hId)?.closest('.bud-row')?.classList.contains('aufwand');
 function budgetRowHtml(hId, sId, bId, v, lpHtml, hide){
-  const honLbl = v.art === 'Aufwand' ? 'Obergrenze (€)' : 'Honorar (€)';
-  const budRo = !v.hourOnly;
+  const honLbl = v.art === 'Aufwand' ? 'Obergrenze (€)' : v.art === 'Pauschale' ? 'Pauschalhonorar (€)' : 'Honorar (€)';
+  const aufw = v.art === 'Aufwand', baseRo = !v.hourOnly, budRo = baseRo && !aufw;
   return '<details class="fold bud hon-only" id="bud-' + hId + '"' + (hide ? ' style="display:none"' : '') + '><summary>Honorar, Stundensatz, Stundenbudget</summary>' + (lpHtml || '') +
     '<div class="bud-row' + (v.art === 'Aufwand' ? ' aufwand' : '') + '" style="margin-top:4px">' +
-    '<div class="field"' + (v.hourOnly ? ' style="display:none"' : '') + '><label for="' + hId + '">' + honLbl + '</label><input id="' + hId + '" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 100.000,00" value="' + esc(fmtMoney(v.hon, ' €')) + '"></div>' +
+    '<div class="field" data-keep="' + (v.hourOnly ? '0' : '1') + '"' + (v.hourOnly || aufw ? ' style="display:none"' : '') + '><label for="' + hId + '">' + honLbl + '</label><input id="' + hId + '" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 100.000,00" value="' + esc(fmtMoney(v.hon, ' €')) + '"></div>' +
     '<div class="field"' + (v.hourOnly ? ' style="display:none"' : '') + '><label for="' + sId + '">Stundensatz</label><input id="' + sId + '" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 95,00" value="' + esc(fmtMoney(v.satz, ' €/h')) + '"></div>' +
-    '<div class="field"><label for="' + bId + '">' + (budRo ? 'Stundenbudget (berechnet)' : 'Stundenbudget') + '</label><input id="' + bId + '" type="text" inputmode="numeric"' + (budRo ? ' readonly' : '') + ' value="' + esc(fmtH(v.bud)) + '"></div></div>' +
-    '<p class="muted" style="margin:6px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus. Bei Aufwand genügt der Stundensatz, die Obergrenze ist optional.</p></details>';
+    '<div class="field"><label for="' + bId + '">' + (aufw ? 'Obergrenze (Stunden)' : budRo ? 'Stundenbudget (berechnet)' : 'Stundenbudget') + '</label><input id="' + bId + '" type="text" inputmode="numeric" data-ro="' + (baseRo ? '1' : '0') + '"' + (aufw ? ' placeholder="z. B. 40 h"' : '') + (budRo ? ' readonly' : '') + ' value="' + esc(fmtH(v.bud)) + '"></div></div>' +
+    '<p class="muted" style="margin:6px 0 0;font-size:12px">Honorar und Stundensatz bitte netto eintragen. Sind beide gewählt, rechnet die App die Stunden selbst aus. Bei Aufwand Stundensatz und Obergrenze in Stunden eintragen, die Obergrenze ist optional.</p></details>';
 }
 function lpBlockHtml(p, kat, on, dr){
   const id = esc(p.id), internal = INTERNAL_KATS.includes(kat ?? p.kat), lpOn = !!(on ?? p.lp);
@@ -1150,7 +1175,7 @@ function lpBlockHtml(p, kat, on, dr){
     '<div id="plsel-' + id + '" style="display:' + (!internal && art === 'HOAI' ? 'block' : 'none') + ';margin-top:8px">' + selRowHtml('pl-' + id + '-', (dr && dr.sel) || p.lpSel) + '</div>';
 }
 function budgetFromRow(hId, sId, bId, sel){
-  const hon = parseDe($(hId)?.value), satz = parseDe($(sId)?.value);
+  const hon = isAuf(hId) ? null : parseDe($(hId)?.value), satz = parseDe($(sId)?.value);
   const S = sel && sel.length ? sel : LPS;
   const sumSel = S.reduce((s, k) => s + HOAI_LP_SHARE[LPS.indexOf(k)], 0);
   const bud = hon && satz ? Math.round(hon / satz * sumSel / 100) : budgetOf($(bId)?.value);
@@ -1418,7 +1443,7 @@ function weekMinutes(who){
 }
 
 // ===== Darstellung =====
-function render(){ if (pendingStop) { updateStopProject(); updateStopFields(); } renderHero(); renderMine(); renderBP(); renderProjects(); renderSelect(); renderEntries(); renderCal(); updateLive(); if ($('v-aw').style.display === 'block') renderAw(); }
+function render(){ syncAllAlt(); if (pendingStop) { updateStopProject(); updateStopFields(); } renderHero(); renderMine(); renderBP(); renderProjects(); renderSelect(); renderEntries(); renderCal(); updateLive(); if ($('v-aw').style.display === 'block') renderAw(); }
 
 function renderHero(){
   const hero = $('hero');
@@ -1462,7 +1487,7 @@ function renderProjects(){
     if (editingProject === p.id) {
       const cur = draftColor || projColor(p.id);
       const sw = swatchHtml(cur, 'pcolor');
-      return `${editSummary(p)}<div class="pedit">
+      return `${editSummary(p)}<form class="pedit" onsubmit="return false">
         <label>Projektname</label>
         <input id="pe-${esc(p.id)}" value="${esc(draftName ?? p.name)}">
         <label style="margin-top:12px">Kunde</label>
@@ -1477,7 +1502,7 @@ function renderProjects(){
           <button class="btn ghost" data-act="pcancel">Abbrechen</button>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="ibtn del" data-act="parch" data-id="${esc(p.id)}" title="${p.arch ? 'Wieder herstellen' : 'Archivieren'}" aria-label="${p.arch ? 'Wieder herstellen' : 'Archivieren'}"><svg class="i" viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8M9 12h6"/></svg></button><button class="ibtn del" data-act="pdel" data-id="${esc(p.id)}" aria-label="Projekt löschen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
-      </div>`;
+      </form>`;
     }
     const on = run && run.pid === p.id;
     return `<div class="pcard ${on ? 'running' : ''}" ${visFav.includes(p.id) ? `data-fid="${esc(p.id)}"` : ''} style="--c:${projColor(p.id)}">
@@ -1533,12 +1558,21 @@ function syncProjBtn(){
 }
 // Abrechnungsart: eigene Auswahl in der App-Schrift (das native Auswahlfeld zeigt große Schrift und bricht Wörter um)
 const ART_LABEL = { HOAI: 'Leistungsphasen (HOAI)', Pauschale: 'Pauschale', Aufwand: 'Aufwand' };
-function syncAltBtn(selId){ const s = $(selId), b = $('alt-' + selId); if (!s || !b) return; b.textContent = ART_LABEL[s.value] || '– wählen –'; }
+function altPh(s){ return 'Bitte auswählen'; }
+function syncAltBtn(selId){
+  const s = $(selId), b = $('alt-' + selId); if (!s || !b) return;
+  const o = s.options && s.selectedIndex >= 0 ? s.options[s.selectedIndex] : null;
+  const has = !!s.value;
+  b.textContent = has ? (ART_LABEL[s.value] || (o ? o.textContent : s.value)) : altPh(s);
+  b.classList.toggle('ph', !has);
+  b.disabled = !!s.disabled;
+}
+function syncAllAlt(){ ['newArt', 'newKat', 'mBill', 'stopBill', 'mLP', 'mAbw'].forEach(syncAltBtn); }
 function openAltPick(selId){
   const s = $(selId), anchor = $('alt-' + selId); if (!s || !anchor) return;
   const ov = document.createElement('div'); ov.className = 'pickov pop';
   const box = document.createElement('div'); box.className = 'pickbox';
-  [...(s.options || [])].forEach(o => {
+  [...(s.options || [])].filter(o => o.value).forEach(o => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = ART_LABEL[o.value] || o.textContent;
     if (o.value === s.value) b.className = 'on';
     b.onclick = () => { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); syncAltBtn(selId); ov.remove(); };
@@ -2289,7 +2323,7 @@ document.addEventListener('change', e => {
   if (id === 'newArt') { syncAltBtn('newArt'); setHonLabel('nhon', e.target.value); }
   if (id === 'newArt') { const on = e.target.value === 'HOAI'; const cb = $('newLP'); if (cb) cb.checked = on; const sx = $('newLPSel'); if (sx) sx.style.display = on ? 'block' : 'none'; return; }
   if (id === 'newKat') { const hi = INTERNAL_KATS.includes(e.target.value); ['nhon', 'nsatz'].forEach(x => { const el = $(x); if (el && el.parentElement) el.parentElement.style.display = hi ? 'none' : ''; }); }
-  if (id === 'newKat') { const nb = $('newBudget'); if (nb) { nb.readOnly = e.target.value !== 'Wettbewerb'; const lbb = nb.parentElement && nb.parentElement.querySelector('label'); if (lbb) lbb.textContent = nb.readOnly ? 'Stundenbudget (berechnet)' : 'Stundenbudget'; } }
+  if (id === 'newKat') { const nb = $('newBudget'); if (nb) { nb.dataset.ro = e.target.value !== 'Wettbewerb' ? '1' : '0'; const row = nb.closest('.bud-row'); if (row && !isAuf('nhon')) { nb.readOnly = nb.dataset.ro === '1'; const lbb = nb.parentElement && nb.parentElement.querySelector('label'); if (lbb) lbb.textContent = nb.readOnly ? 'Stundenbudget (berechnet)' : 'Stundenbudget'; } } }
   if (id === 'newKat') { const off = budOff(e.target.value); if ($('newBudBox')) $('newBudBox').style.display = off ? 'none' : ''; if ($('newBudHint')) $('newBudHint').style.display = off ? 'none' : ''; }
   if (id === 'newKat') { const r = $('newLPRow'); if (r) r.style.display = INTERNAL_KATS.includes(e.target.value) ? 'none' : 'block'; const s = $('newLPSel'); if (s) s.style.display = (!INTERNAL_KATS.includes(e.target.value) && $('newLP')?.checked) ? 'block' : 'none'; }
   if (id.startsWith('pkat-')) { const key = id.slice(5), hi = INTERNAL_KATS.includes(e.target.value); const bx = $('bud-ph-' + key); if (bx) bx.style.display = budOff(e.target.value) ? 'none' : ''; ['ph-', 'ps-'].forEach(pre => { const el = $(pre + key); if (el && el.parentElement) el.parentElement.style.display = hi ? 'none' : ''; }); }
