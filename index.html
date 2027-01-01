@@ -13,8 +13,8 @@
 <link rel="icon" href="logo.svg">
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3/lib/msal-browser.min.js"></script>
 <style>
-:root{--bg:#f4f5f3;--card:#fff;--ink:#1b1f1e;--muted:#6b7370;--line:#e3e6e3;--accent:#0f766e;--accent-soft:#d9f0ec;--danger:#c2410c;--danger-soft:#fde7dc;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05)}
-@media (prefers-color-scheme:dark){:root{--bg:#121514;--card:#1d2221;--ink:#eef1ef;--muted:#9aa39f;--line:#2c3331;--accent:#2dd4bf;--accent-soft:#16332f;--danger:#fb923c;--danger-soft:#3a2219;--shadow:none}}
+:root{--bg:#f4f5f3;--card:#fff;--ink:#1b1f1e;--muted:#5f6865;--line:#e3e6e3;--ctrl:#7d8783;--accent:#0f766e;--accent-soft:#d9f0ec;--danger:#c2410c;--danger-soft:#fde7dc;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05)}
+@media (prefers-color-scheme:dark){:root{--bg:#121514;--card:#1d2221;--ink:#eef1ef;--muted:#9aa39f;--line:#2c3331;--ctrl:#6b7571;--accent:#2dd4bf;--accent-soft:#16332f;--danger:#fb923c;--danger-soft:#3a2219;--shadow:none}}
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;padding-bottom:calc(24px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
 svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -53,7 +53,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .pcard[data-fid] .dot::before{content:'';position:absolute;inset:0 -3px}
 .pickbtn.ph{color:var(--muted)}
 .pickbtn:disabled{opacity:.5}
-.pickbtn{width:100%;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:15px;cursor:pointer}
+.pickbtn{width:100%;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--ctrl);background:var(--card);color:inherit;font:inherit;font-size:15px;cursor:pointer}
 .pickov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:flex;align-items:flex-end}
 .pickbox{background:var(--card);width:100%;max-height:80vh;overflow:auto;border-radius:16px 16px 0 0;padding:8px 0 16px;font:inherit}
 .pickbox .grp{padding:12px 16px 4px;color:var(--muted);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
@@ -73,13 +73,23 @@ form{margin:0}
 .swatch:hover::after,.swatch:focus-visible::after,.swatch:active::after{opacity:1}
 .swatch.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--card) inset}
 label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px;font-weight:600}
-input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);appearance:none;-webkit-appearance:none}
+input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--ctrl);border-radius:12px;background:var(--bg);color:var(--ink);appearance:none;-webkit-appearance:none}
 input[type=checkbox]{width:auto;padding:0;appearance:auto}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
 .field{margin-top:12px}
 .bud-row .field{margin-top:0}
 .bud-row label{color:var(--ink);display:flex;flex-direction:column;justify-content:flex-end;min-height:2.5em;line-height:1.25;margin:0 0 4px}
 .bud-row{display:flex;flex-direction:column;gap:10px}
+/* Animationen (dezent) */
+@keyframes flashNew{0%{background:var(--accent-soft)}100%{background:transparent}}
+@keyframes leaveRow{to{opacity:0;transform:translateX(12px)}}
+@keyframes foldIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes livePulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.55}}
+.entry.fresh{animation:flashNew 1.4s ease-out}
+.entry.leaving{animation:leaveRow .22s ease forwards}
+.fold.unfold>*:not(summary){animation:foldIn .22s ease both}
+.pcard.running .dot{animation:livePulse 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.entry.fresh,.entry.leaving,.fold.unfold>*,.pcard.running .dot{animation:none !important}}
 .bud-row input[readonly]{background:transparent;border-style:dashed;color:var(--muted)}
 .fold{margin-top:12px}
 .fold summary{cursor:pointer;list-style:none;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600}
@@ -690,7 +700,9 @@ const addEntry = d => { if (lockedDate(d.date)) return flash(LOCK_MSG);
     if (rid) setUndo('Buchung eingetragen', () => write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${rid}`, { method: 'DELETE' })), () => write(post));
   }); };
 const updEntry     = (e, fields) => (lockedDate(e.date) || (fields.Datum && lockedDate(fields.Datum))) ? flash(LOCK_MSG) : write(() => gfetch(`${listUrl(CONFIG.listEntries)}/${e.gid}/fields`, { method: 'PATCH', body: JSON.stringify(fields) }));
+const leaveRow = gid => { const b = [...document.querySelectorAll('.entry button[data-gid]')].find(x => x.dataset.gid === gid); const en = b && b.closest('.entry'); if (en) en.classList.add('leaving'); return new Promise(res => setTimeout(res, en ? 230 : 0)); };
 const delEntry     = e => lockedDate(e.date) ? flash(LOCK_MSG) : write(async () => {
+  await leaveRow(e.gid);
   let cur = e.gid;
   await gfetch(`${listUrl(CONFIG.listEntries)}/${cur}`, { method: 'DELETE' });
   const repost = async () => { const r = await postEntry({ id: e.id, text: e.text, projectId: e.projectId, date: e.date, minutes: e.minutes, by: e.by, source: e.source, billable: e.billable, lp: e.lp, zus: e.zus }); if (r && r.id) cur = r.id; };
@@ -886,7 +898,12 @@ async function startTimer(pid){
   if (!personRow) return flash('Dein Name ist nicht in der Liste „Personen“.');
   if (pendingStop && !run) return flash('Bitte zuerst die gestoppte Buchung eintragen oder verwerfen.');
   // Projektwechsel: die laufende Zeit stoppt und das Eintragen-Formular öffnet sich (Buchungstext ist Pflicht)
-  if (run) { await stopTimer(true); if (run || !pendingStop) return; }
+  if (run) {
+    // Projektwechsel nur nach Rückfrage: die laufende Uhr läuft weiter, bis du bestätigst
+    const ok = await askDialog({ title: 'Stoppuhr stoppen?', text: 'Die Stoppuhr für „' + projName(run.pid) + '“ läuft. Stoppen und „' + projName(pid) + '“ starten?', buttons: [{ label: 'Ja, stoppen und wechseln', value: 'yes' }, { label: 'Nein, weiterlaufen lassen', value: 'no', cancel: true }] });
+    if (ok !== 'yes') return;
+    await stopTimer(true); if (run || !pendingStop) return;
+  }
   try {
     await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Laufprojekt: pid, Laufstart: new Date().toISOString() }) });
   } catch (err) { return flash('Start fehlgeschlagen: ' + err.message); }
@@ -927,7 +944,8 @@ function showStopForm(){
 function fillList(listId, pid){
   const dl = $(listId); if (!dl) return;
   const mine = entries.filter(e => e.by === person() && e.projectId === pid && !isAbw(pid)).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  const texts = [...new Set(mine.map(e => String(e.text || '').trim()).filter(Boolean))];
+  // Zusammengefasste Texte (mit „; “ verbunden) nicht vorschlagen, nur die einfachen Buchungstexte
+  const texts = [...new Set(mine.map(e => String(e.text || '').trim()).filter(t => t && !t.includes('; ')))];
   dl.innerHTML = texts.map(t => `<option value="${esc(t)}"></option>`).join('');
 }
 // Interne Projekte sind immer nicht abrechenbar; sonst muss man bewusst wählen
@@ -974,6 +992,7 @@ async function stopTimer(openForm){
 }
 function toggleTimer(pid){ if (run && run.pid === pid) stopTimer(); else startTimer(pid); }
 
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.tagName === 'DETAILS' && d.classList.contains('fold') && d.open) { d.classList.add('unfold'); setTimeout(() => d.classList.remove('unfold'), 300); } }, true);
 function dpOpen(){ const base = manualDate.from || todayStr(); dpDraft = { from: manualDate.from, to: manualDate.to }; dpMonth = new Date(base.slice(0,4), Number(base.slice(5,7)) - 1, 1); $('dpPanel').style.display = 'block'; dpRender(); }
 function dpClose(){ $('dpPanel').style.display = 'none'; }
 function dpRender(){
@@ -1557,7 +1576,7 @@ function syncProjBtn(){
   b.textContent = opt && s.value ? opt.textContent : '– Projekt wählen –';
 }
 // Abrechnungsart: eigene Auswahl in der App-Schrift (das native Auswahlfeld zeigt große Schrift und bricht Wörter um)
-const ART_LABEL = { HOAI: 'Leistungsphasen (HOAI)', Pauschale: 'Pauschale', Aufwand: 'Aufwand' };
+const ART_LABEL = { HOAI: 'Abrechnung nach Leistungsphasen (HOAI)', Pauschale: 'Abrechnung nach Pauschale', Aufwand: 'Abrechnung nach Aufwand' };
 function altPh(s){ return 'Bitte auswählen'; }
 function syncAltBtn(selId){
   const s = $(selId), b = $('alt-' + selId); if (!s || !b) return;
@@ -1590,7 +1609,8 @@ function openAltPick(selId){
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button[data-alt]'); if (b && b.dataset && b.dataset.alt) openAltPick(b.dataset.alt); });
 function projPickOpen(){
   const s = $('mProj'); if (!s) return;
-  const ov = document.createElement('div'); ov.className = 'pickov';
+  // Liste direkt unter dem Feld (PC und Handy), wie bei der Abrechnungsart
+  const ov = document.createElement('div'); ov.className = 'pickov pop';
   const box = document.createElement('div'); box.className = 'pickbox';
   const item = o => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = o.textContent;
@@ -1605,6 +1625,10 @@ function projPickOpen(){
   ov.appendChild(box);
   ov.onclick = e => { if (e.target === ov) ov.remove(); };
   document.body.appendChild(ov);
+  const anchor = $('mProjBtn') || $('mProj'), r = anchor.getBoundingClientRect();
+  box.style.left = r.left + 'px'; box.style.width = r.width + 'px'; box.style.top = (r.bottom + 4) + 'px';
+  const h = box.offsetHeight || 200;
+  if (r.bottom + 4 + h > window.innerHeight - 8) box.style.top = Math.max(8, r.top - h - 4) + 'px';
 }
 function renderSelect(){
   const cur = $('mProj').value;
@@ -1622,7 +1646,7 @@ function entryRow(e){
     const opts = abwE ? Object.keys(ABW).map(k => '<option value="' + k + '"' + (k === e.projectId ? ' selected' : '') + '>' + ABW[k] + '</option>').join('') : projects.map(p => `<option value="${esc(p.id)}"${p.id === e.projectId ? ' selected' : ''}>${esc(projName(p.id))}</option>`).join('');
     const persons = [...new Set([...personNames, ...entries.map(x => x.by), e.by, person()].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
     const pOpts = persons.map(n => `<option value="${esc(n)}"${n === e.by ? ' selected' : ''}>${esc(n)}</option>`).join('');
-    return `<div class="entry" style="--c:${projColor(e.projectId)}"><span class="dot"></span><div class="main">
+    return `<div class="entry${freshCls(e)}" style="--c:${projColor(e.projectId)}"><span class="dot"></span><div class="main">
       <div class="field"><label for="ep-${esc(e.gid)}">Projekt</label><select id="ep-${esc(e.gid)}">${opts}</select></div>
       <div class="grid2 field">
         <div><label for="ed-${esc(e.gid)}">Datum</label><input id="ed-${esc(e.gid)}" type="date" value="${esc(e.date)}"></div>
@@ -1637,7 +1661,7 @@ function entryRow(e){
         <button class="btn ghost" data-act="ecancel">Abbrechen</button>
       </div></div></div>`;
   }
-  return `<div class="entry" style="--c:${projColor(e.projectId)}">
+  return `<div class="entry${freshCls(e)}" style="--c:${projColor(e.projectId)}">
     <span class="dot"></span>
     <div class="main">
       <div class="top"><span>${esc(projName(e.projectId))}</span><span class="badge">${esc(e.source)} · ${esc(e.by || 'ohne Name')}${e.billable ? '' : ' · <span style="white-space:nowrap">nicht abrechenbar</span>'}</span></div>
@@ -1789,7 +1813,13 @@ document.addEventListener('click', e => {
   const clr = e.target.closest('[data-calclear]'); if (clr && clr.dataset && 'calclear' in clr.dataset) { calDay = null; renderCal(); renderEntries(); return; }
   const day = e.target.closest('[data-day]'); if (day && day.dataset && day.dataset.day && $('mDate')) { calDay = day.dataset.day; renderCal(); renderEntries(); manualDate = { from: day.dataset.day, to: '' }; showManualDate(); }
 });
+// Neu hinzugekommene Buchungen kurz hervorheben
+let knownGids = null; const freshSet = new Set();
+const freshCls = e => freshSet.has(e.gid) ? ' fresh' : '';
 function renderEntries(){
+  const curG = new Set(entries.map(e => e.gid));
+  if (knownGids) curG.forEach(g => { if (!knownGids.has(g)) freshSet.add(g); });
+  knownGids = curG; if (freshSet.size) setTimeout(() => freshSet.clear(), 1500);
   const names = [...new Set(entries.map(e => e.by).filter(Boolean))].sort();
   // Veralteter Filter (Person oder Projekt nicht mehr in der Liste): zurück auf „Alle“, sonst bleibt die Anzeige leer
   if (filterPerson && !names.includes(filterPerson)) filterPerson = '';
