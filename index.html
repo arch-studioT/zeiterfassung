@@ -51,6 +51,13 @@ button{font:inherit;cursor:pointer;color:inherit}
 .pcard .ptime{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:58px;text-align:right}
 .pcard[data-fid] .dot{position:relative;cursor:grab;touch-action:none}
 .pcard[data-fid] .dot::before{content:'';position:absolute;inset:0 -3px}
+.pickbtn{width:100%;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:15px;cursor:pointer}
+.pickov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:flex;align-items:flex-end}
+.pickbox{background:var(--card);width:100%;max-height:80vh;overflow:auto;border-radius:16px 16px 0 0;padding:8px 0 16px;font:inherit}
+.pickbox .grp{padding:12px 16px 4px;color:var(--muted);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.pickbox button{display:block;width:100%;text-align:left;background:none;border:0;padding:11px 16px;font:inherit;font-size:15px;color:inherit;cursor:pointer}
+.pickbox button.on{font-weight:600;color:var(--accent,inherit)}
+.pcard[data-fid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .pcard.dragging{box-shadow:0 6px 18px rgba(0,0,0,.18);position:relative;z-index:2;cursor:grabbing}
 .pcard.running{background:var(--accent-soft);border-color:transparent}
 .pedit{border:1px solid var(--accent);border-radius:14px;padding:14px}
@@ -285,7 +292,7 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
 
     <section class="card">
       <h2><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Stunden manuell buchen</h2>
-      <div class="field"><label for="mProj">Projekt</label><select id="mProj"></select></div>
+      <div class="field"><label for="mProj">Projekt</label><select id="mProj" style="display:none"></select><button type="button" class="pickbtn" id="mProjBtn"></button></div>
       <div style="margin:-4px 0 10px"><button id="toggleOthers" type="button" style="background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer">Weitere Projekte einblenden</button></div>
       <div class="field" id="lpRow" style="display:none"><label for="mLP">Leistungsphase</label><select id="mLP"><option value="">– wählen –</option><option>LP1</option><option>LP2</option><option>LP3</option><option>LP4</option><option>LP5</option><option>LP6</option><option>LP7</option><option>LP8</option><option>LP9</option><option>Zusatzleistung</option></select></div>
       <div class="grid2 field">
@@ -650,8 +657,15 @@ const addEntries = list => write(async () => {
   await post();
   setUndo(list.length + ' Tage eingetragen', () => write(del), () => write(post));
 });
-const addEntry = d => { if (lockedDate(d.date)) return flash(LOCK_MSG); const sum = entries.filter(e => e.date === d.date && e.by === person()).reduce((s, e) => s + e.minutes, 0) + d.minutes;
-  if (sum > 1440 && !confirm('An diesem Tag wären es ' + hm(sum) + ' h. Trotzdem eintragen?')) return;
+// Mehr als 24 Stunden an einem Tag: eigener Dialog statt Browser-Abfrage. Gibt true zurück, wenn eingetragen werden darf.
+async function longDayOk(date, mins){
+  if (lockedDate(date)) return true; // die Sperre meldet addEntry
+  const sum = entries.filter(e => e.date === date && e.by === person()).reduce((s, e) => s + e.minutes, 0) + mins;
+  if (sum <= 1440) return true;
+  const r = await askDialog({ title: 'Über 24 Stunden', text: 'Am ' + germanDate(date) + ' ergibt das zusammen ' + hm(sum) + ' h. Trotzdem eintragen?', buttons: [{ label: 'Ja, eintragen', value: 'yes' }, { label: 'Abbrechen', cancel: true }] });
+  return !!r && r.value === 'yes';
+}
+const addEntry = d => { if (lockedDate(d.date)) return flash(LOCK_MSG);
   return write(async () => {
     let rid = null;
     const post = async () => { const r = await postEntry(d); rid = r && r.id ? r.id : null; };
@@ -752,23 +766,32 @@ async function setFavOrder(order){
   try { await gfetch(`${listUrl(CONFIG.listPersons)}/${personRow.gid}/fields`, { method: 'PATCH', body: JSON.stringify({ Favoriten: next.join(',') }) }); }
   catch (err) { flash('Reihenfolge nicht gespeichert: ' + err.message); }
 }
-let drag = null, suppressClick = false;
+let drag = null, suppressClick = false, pressTimer = null;
 document.addEventListener('click', e => { if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
   const card = e.target.closest && e.target.closest('.pcard[data-fid]');
   if (!card || e.target.closest('button')) return;
-  if (!e.target.classList.contains('dot')) return;
-  drag = { id: card.dataset.fid, card, y0: e.clientY, from: visFav.indexOf(card.dataset.fid), to: null, started: false };
+  drag = { id: card.dataset.fid, card, x0: e.clientX, y0: e.clientY, from: visFav.indexOf(card.dataset.fid), to: null, started: false };
+  // Langes Drücken (0,4 s) auf die Favoritenkarte startet das Verschieben. Vorher bleibt Scrollen möglich.
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(() => {
+    if (!drag || drag.card !== card) return;
+    drag.started = true;
+    card.classList.add('dragging');
+    if (navigator.vibrate) navigator.vibrate(20);
+    window.getSelection && window.getSelection().removeAllRanges();
+  }, 400);
 });
+// Während des Verschiebens nicht scrollen (auf dem Handy)
+window.addEventListener('touchmove', e => { if (drag && drag.started) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', e => { if (drag && drag.started) e.preventDefault(); });
 window.addEventListener('pointermove', e => {
   if (!drag) return;
   if (e.pointerType === 'mouse' && e.buttons === 0) { endDrag(); return; } // Maustaste schon losgelassen
-  if (!drag.started) {
-    if (Math.abs(e.clientY - drag.y0) < 5) return;
-    drag.started = true;
-    drag.card.classList.add('dragging');
-    window.getSelection && window.getSelection().removeAllRanges();
+  if (!drag.started) { // Bewegung vor dem langen Drücken heißt Scrollen: dann nichts verschieben
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) { clearTimeout(pressTimer); drag = null; }
+    return;
   }
   // Karte springt direkt an die neue Stelle in der Liste, statt darüber zu schweben
   const cont = drag.card.parentElement;
@@ -778,6 +801,7 @@ window.addEventListener('pointermove', e => {
   else if (others.length) { const last = others[others.length - 1]; if (last.nextElementSibling !== drag.card) last.after(drag.card); }
 });
 function endDrag(){
+  clearTimeout(pressTimer);
   if (!drag) return;
   const d = drag; drag = null;
   if (!d.started) return;
@@ -986,6 +1010,7 @@ async function saveManual(){
   }
   const lpOn = lpFor(pid), lp = $('mLP').value;
   if (lpOn && !lp) return flash('Bitte die Leistungsphase wählen.');
+  if (!(await longDayOk(date, mins))) return;
   addEntry({ projectId: pid, date, minutes: mins, text, source: 'manuell', billable: !abw && !isInternal(pid) && $('mBill').value === 'ja', lp: lpOn ? lp : '' });
   $('mBill').value = ''; $('mDur').value = ''; $('mText').value = ''; $('mLP').value = ''; $('mAbw').value = '';
   flash('Wird eingetragen …');
@@ -1465,13 +1490,39 @@ function projOptionsHtml(){
   const f = act.filter(p => isFav(p.id)).sort(favOrder), r = act.filter(p => !isFav(p.id));
   const cur = $('mProj') ? $('mProj').value : '';
   const openR = showOthers || !f.length || r.some(p => p.id === cur);
-  return abwHtml + (f.length ? `<optgroup label="Favoriten">${f.map(o).join('')}</optgroup>` : '') + (r.length && openR ? `<optgroup label="Weitere">${r.map(o).join('')}</optgroup>` : '');
+  // Abwesenheiten (Urlaub, Krank) selten gebraucht: ganz unten
+  return (f.length ? `<optgroup label="Favoriten">${f.map(o).join('')}</optgroup>` : '') + (r.length && openR ? `<optgroup label="Weitere">${r.map(o).join('')}</optgroup>` : '') + abwHtml;
+}
+// Eigene Auswahl in der App-Schrift (das native Auswahlfeld hat größere Schrift und Zeilenumbrüche)
+function syncProjBtn(){
+  const s = $('mProj'), b = $('mProjBtn'); if (!s || !b) return;
+  const opt = s.options ? s.options[s.selectedIndex] : null;
+  b.textContent = opt && s.value ? opt.textContent : '– Projekt wählen –';
+}
+function projPickOpen(){
+  const s = $('mProj'); if (!s) return;
+  const ov = document.createElement('div'); ov.className = 'pickov';
+  const box = document.createElement('div'); box.className = 'pickbox';
+  const item = o => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = o.textContent;
+    if (o.value === s.value) b.className = 'on';
+    b.onclick = () => { s.value = o.value; s.dispatchEvent(new Event('change')); syncProjBtn(); ov.remove(); };
+    return b;
+  };
+  [...s.children].forEach(node => {
+    if (node.tagName === 'OPTGROUP') { const g = document.createElement('div'); g.className = 'grp'; g.textContent = node.label; box.appendChild(g); [...node.children].forEach(o => box.appendChild(item(o))); }
+    else if (node.tagName === 'OPTION' && node.value) box.appendChild(item(node));
+  });
+  ov.appendChild(box);
+  ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  document.body.appendChild(ov);
 }
 function renderSelect(){
   const cur = $('mProj').value;
   $('mProj').innerHTML = projOptionsHtml();
   const tb = $('toggleOthers'); if (tb) { tb.style.display = activeList().some(p => isFav(p.id)) ? '' : 'none'; tb.textContent = showOthers ? 'Weitere Projekte ausblenden' : 'Weitere Projekte einblenden'; }
   if (activeList().some(p => p.id === cur) || isAbw(cur)) $('mProj').value = cur;
+  syncProjBtn();
   updateLpFields();
 }
 
@@ -2260,7 +2311,7 @@ $('allRange').onchange = e => { searchAll = e.target.checked; renderEntries(); }
 $('toggleNew').onclick = () => { const r = $('newRow'); const open = r.style.display === 'none'; r.style.display = open ? 'block' : 'none'; $('newChev').style.transform = open ? 'rotate(180deg)' : 'none'; if (open) { if (!newColor) newColor = PALETTE[Math.floor(Math.random() * PALETTE.length)]; renderNewSwatches(); $('newProj').focus(); } };
 $('addProj').onclick = () => { const n = $('newProj').value.trim(); if (!n) return flash('Projektname eingeben.'); if (!$('newCust').value.trim()) return flash('Bitte einen Kunden eingeben.'); if (!$('newKat').value) return flash('Bitte eine Kategorie wählen.'); const sel = readSel('nlps-'); if (!sel.length) return flash('Bitte mindestens eine Leistungsphase wählen.'); const artN = INTERNAL_KATS.includes($('newKat').value) ? null : $('newArt').value; const br = rowVals('nhon', 'nsatz', 'newBudget', $('newKat').value, artN === 'HOAI' ? sel : null); addProject(n, $('newCust').value.trim(), artN === 'HOAI', $('newKat').value, newColor, br.bud, br.hon, br.satz, artN === 'HOAI' && sel.length < LPS.length ? sel.join(',') : null, artN); newColor = null; $('newProj').value = ''; $('newBudget').value = ''; $('nhon').value = ''; $('nsatz').value = ''; LPS.forEach(k => { const c = $('nlps-' + k); if (c) c.checked = true; }); if ($('newLPSel')) $('newLPSel').style.display = 'none'; $('newCust').value = ''; $('newLP').checked = false; $('newKat').value = ''; if ($('newBudBox')) $('newBudBox').style.display = 'none'; if ($('newBudHint')) $('newBudHint').style.display = 'none'; $('newRow').style.display = 'none'; };
 $('stopBtn').onclick = () => stopTimer();
-$('stopSave').onclick = () => {
+$('stopSave').onclick = async () => {
   if (!pendingStop) return;
   if (projects.length && !projects.some(p => p.id === pendingStop.projectId)) return flash('Bitte zuerst ein Projekt wählen.');
   const pid = pendingStop.projectId, text = $('stopText').value.trim(), date = $('stopDate').value, mins = parseDur($('stopDur').value);
@@ -2270,6 +2321,8 @@ $('stopSave').onclick = () => {
   if (!date) return flash('Bitte ein Datum wählen.');
   if (!mins) return flash('Dauer prüfen, z. B. 2:30 oder 2,5.');
   if (lpOn && !lp) return flash('Bitte die Leistungsphase wählen.');
+  // Bei „Abbrechen“ bleibt die Stoppuhr-Buchung erhalten
+  if (!(await longDayOk(date, mins))) return;
   addEntry({ projectId: pid, date, minutes: mins, text, source: 'Stoppuhr', billable: !isInternal(pid) && $('stopBill').value === 'ja', lp: lpOn ? lp : '' });
   pendingStop = null; persistStop(); showStopForm(); render();
   flash('Wird eingetragen …');
@@ -2277,6 +2330,8 @@ $('stopSave').onclick = () => {
 $('stopDiscard').onclick = () => armDelete($('stopDiscard'), discardStop);
 $('stopText').onfocus = () => { if (pendingStop) fillList('stopTextList', pendingStop.projectId); };
 $('mText').onfocus = () => fillList('mTextList', $('mProj').value);
+$('mProjBtn').onclick = projPickOpen;
+$('mProj').addEventListener('change', syncProjBtn);
 $('saveManual').onclick = saveManual;
 $('mProj').onchange = updateLpFields;
 $('toggleOthers').onclick = () => { showOthers = !showOthers; renderSelect(); };
