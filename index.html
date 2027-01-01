@@ -1819,9 +1819,12 @@ function openReport(name){
     + 'table{border-collapse:collapse;width:100%;font-size:13px}th{background:#cfd5d3;padding:7px 6px;text-align:right;font-weight:600;vertical-align:bottom}'
     + 'th:first-child,td:first-child{text-align:left}td{padding:6px;text-align:right}tbody tr:nth-child(even){background:#f1f3f2}'
     + 'tfoot td{border-top:1px solid #333;font-weight:700;padding-top:8px}.muted{color:#555;font-size:12px}'
-    + '@media print{body{padding:14mm}}';
+    + '.tb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.tb button{font:inherit;font-size:14px;padding:6px 10px}'
+    + 'table{table-layout:fixed}th{font-size:12px;line-height:1.25;white-space:normal}td{white-space:nowrap}'
+    + '@media print{body{padding:14mm}.noprint{display:none}}';
   const row = r => '<tr><td>' + MON[r.m - 1] + '</td><td>' + f2(r.soll / 60) + '</td><td>' + f2(r.ist / 60) + '</td><td>' + sg(r.diff / 60) + '</td><td>' + (r.abbau ? f2(r.abbau / 60) : '') + '</td><td><b>' + sg(r.cum / 60) + '</b></td><td>' + f1(r.urlaub) + '</td><td>' + f1(r.krank) + '</td></tr>';
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Report ' + esc(name) + '</title><style>' + css + '</style></head><body>'
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title> </title><style>' + css + '</style></head><body>'
+    + '<div class="noprint tb"><button onclick="window.close()">← Zurück zur App</button><button onclick="window.print()">Drucken / als PDF speichern</button><span class="muted">Im Druckdialog „Kopf- und Fußzeilen“ abwählen.</span></div>'
     + '<div class="top"><div><h1>Zeitreport ' + esc(y) + '</h1><div class="muted">Monatsübersicht und Urlaub</div></div><img src="data:image/png;base64,' + LOGO_B64 + '" alt="studio T" style="height:44px"></div>'
     + '<div class="bar" style="margin-top:18px"><span>' + esc(name) + '</span><span>Stand ' + today.split('-').reverse().join('.') + '</span></div>'
     + '<div class="two"><div><div class="kv" style="margin-top:12px"><span>Jahresübersicht bis einschließlich</span><span>' + today.split('-').reverse().join('.') + '</span></div>'
@@ -1834,11 +1837,11 @@ function openReport(name){
     + '<div class="kv"><span>bereits genommen</span><span>' + f2(urlaubTage) + '</span></div>'
     + '<div class="kv sum"><span>Urlaub verbleibend</span><span>' + sg(rest) + '</span></div></div></div>'
     + '<h2>Monatsübersicht ' + esc(y) + '</h2>'
-    + '<table><thead><tr><th>Monat</th><th>Soll-Stunden</th><th>Ist-Stunden</th><th>Über-/Minderstunden</th><th>Überstundenabbau</th><th>Saldo (inkl. VJ ' + sg(carryMin / 60) + ')</th><th>Urlaubstage</th><th>Krankheitstage</th></tr></thead>'
+    + '<table><colgroup><col style="width:13%"><col style="width:11%"><col style="width:11%"><col style="width:15%"><col style="width:15%"><col style="width:14%"><col style="width:10%"><col style="width:11%"></colgroup><thead><tr><th>Monat</th><th>Soll-<br>Stunden</th><th>Ist-<br>Stunden</th><th>Über-/<br>Minder-<br>stunden</th><th>Überstunden-<br>abbau</th><th>Saldo<br>(inkl. VJ ' + sg(carryMin / 60) + ')</th><th>Urlaubs-<br>tage</th><th>Krankheits-<br>tage</th></tr></thead>'
     + '<tbody>' + rows.map(row).join('') + '</tbody>'
     + '<tfoot><tr><td>Summe</td><td>' + f2(tot.soll / 60) + '</td><td>' + f2(tot.ist / 60) + '</td><td>' + sg(tot.diff / 60) + '</td><td>' + f2(tot.abbau / 60) + '</td><td>' + sg(total / 60) + '</td><td>' + f1(tot.urlaub) + '</td><td>' + f1(tot.krank) + '</td></tr></tfoot></table>'
     + '<p class="muted">Stunden in Dezimalform. Überstundenabbau ist im Minus enthalten, Ist-Stunden zählen ihn nicht als gearbeitet.</p>'
-    + '<script>window.onload = () => window.print();<\/script></body></html>');
+    + '</body></html>');
   w.document.close();
 }
 // Monatsbericht: Tagesübersicht mit Monatsauswahl im Report selbst (Daten werden eingebettet, Auswahl läuft im Browser)
@@ -1864,14 +1867,15 @@ function openMonthReport(name){
     + '.head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #333;padding-bottom:10px}h1{font-size:20px;margin:0}'
     + '.meta{font-size:13px;margin:10px 0 14px}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}'
     + 'select,button{font:inherit;font-size:14px;padding:5px 8px}'
-    + 'table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:10px}td,th{border:1px solid #ddd;text-align:center;padding:3px 0;overflow:hidden}'
+    + 'table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:10px}td,th{border:1px solid #ddd;text-align:center;padding:3px 0;overflow:hidden;white-space:nowrap}'
+    + 'th.sumh,td.sum{width:64px}td.lbl,th.lbl{width:150px}'
     + 'th{background:#e9ecea;font-weight:600}td.lbl,th.lbl{text-align:left;padding-left:5px;width:150px;font-weight:600}td.sum{font-weight:700;background:#f4f6f5}'
     + 'td.we{background:#eef0ef}td.neg{color:#a11}.sumrow{display:flex;gap:28px;flex-wrap:wrap;font-size:13px;margin-top:14px}.sumrow b{font-size:15px}'
     + '@media print{.noprint{display:none}@page{size:A4 landscape;margin:12mm}body{padding:0}}';
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Monatsbericht ' + esc(name) + '</title><style>' + css + '</style></head><body>'
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title> </title><style>' + css + '</style></head><body>'
     + '<div class="head"><h1 id="ttl"></h1><img src="data:image/png;base64,' + LOGO_B64 + '" alt="studio T" style="height:40px"></div>'
     + '<div class="meta">Mitarbeiter: <b>' + esc(name) + '</b></div>'
-    + '<div class="row noprint"><label for="mon">Monat</label><select id="mon"></select><button onclick="window.print()">Drucken / als PDF speichern</button></div>'
+    + '<div class="row noprint"><button onclick="window.close()">← Zurück zur App</button><label for="mon">Monat</label><select id="mon"></select><button onclick="window.print()">Drucken / als PDF speichern</button></div>'
     + '<div style="overflow-x:auto"><table id="tb"></table></div>'
     + '<div class="sumrow" id="sums"></div>'
     + '<script>const D = ' + JSON.stringify(data).replace(/</g, '\\u003c') + ';'
@@ -1879,7 +1883,7 @@ function openMonthReport(name){
     + "const f = min => (min / 60).toFixed(2).replace('.', ',');"
     + "const sg = min => { const v = min / 60; return (v < -0.004 ? '−' : '') + Math.abs(v).toFixed(2).replace('.', ','); };"
     + "const mon = document.getElementById('mon'), cur = Number(D.today.slice(5, 7));"
-    + "for (let m = 1; m <= cur; m++) mon.add(new Option(MON[m - 1] + ' ' + D.y, m));"
+    + "for (let m = 1; m <= 12; m++) mon.add(new Option(MON[m - 1] + ' ' + D.y, m));"
     + "mon.value = cur; mon.onchange = render;"
     + "function render(){"
     + "  const m = Number(mon.value), pre = D.y + '-' + String(m).padStart(2, '0') + '-', nd = new Date(Number(D.y), m, 0).getDate();"
@@ -1889,7 +1893,7 @@ function openMonthReport(name){
     + "  D.days.forEach(x => { if (x.d < pre + '01') cumEnd += x.ist - x.soll; });"
     + "  const cols = []; for (let day = 1; day <= nd; day++) cols.push(pre + String(day).padStart(2, '0'));"
     + "  const rowDef = [['Sollstunden', x => x.soll, 's'], ['Iststunden', x => x.ist, 'i'], ['Überstundenabbau', x => x.abbau, 'a'], ['Abweichung', x => x.ist - x.soll, 'd']];"
-    + "  let h = '<tr><th class=\"lbl\">Tag</th><th>Summe</th>' + cols.map((c, i) => '<th>' + (i + 1) + '</th>').join('') + '</tr>';"
+    + "  let h = '<tr><th class=\"lbl\">Tag</th><th class=\"sumh\">Summe</th>' + cols.map((c, i) => '<th>' + (i + 1) + '</th>').join('') + '</tr>';"
     + "  rowDef.forEach(([lbl, fn, k]) => {"
     + "    let total = 0; const cells = cols.map((c, i) => {"
     + "      const x = byDay[c]; if (!x) return '<td></td>';"
