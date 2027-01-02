@@ -16,6 +16,7 @@
 :root{--bg:#f4f5f3;--card:#fff;--ink:#1b1f1e;--muted:#5f6865;--line:#e3e6e3;--ctrl:#7d8783;--accent:#0f766e;--accent-soft:#d9f0ec;--danger:#c2410c;--danger-soft:#fde7dc;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05)}
 @media (prefers-color-scheme:dark){:root{--bg:#121514;--card:#1d2221;--ink:#eef1ef;--muted:#9aa39f;--line:#2c3331;--ctrl:#6b7571;--accent:#2dd4bf;--accent-soft:#16332f;--danger:#fb923c;--danger-soft:#3a2219;--shadow:none}}
 *{box-sizing:border-box}
+html,body{overscroll-behavior-x:none}
 body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;padding-bottom:calc(24px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
 svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 10px;padding-top:calc(14px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}
@@ -163,7 +164,7 @@ body.team-view .hon-only{display:none !important}
 #viewSwitch:checked + .vtrack{background:var(--accent)}
 #viewSwitch:checked + .vtrack::after{left:18px}
 body.team-view #tabAw, body.team-view #toggleNew, body.team-view #newRow, body.team-view #projSearch, body.team-view #toggleSearch, body.team-view #entryFilters, body.team-view #projects .pedit, body.team-view #projects .ibtn.del:not([data-act="fav"]) {display:none !important}
-.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;touch-action:pan-y;overflow:hidden}
 .calgrid.kw{grid-template-columns:30px repeat(7,minmax(0,1fr))}
 .ibtn:disabled{opacity:.35;cursor:default}
 /* Tippfläche größer als das sichtbare Symbol (mind. ~44 pt), Optik bleibt gleich */
@@ -230,14 +231,14 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
 .calseg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .calseg button{border:0;border-radius:0;padding:2px 8px}
 .calseg button.on{background:var(--accent);color:#fff}
-.calyear{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.calyear{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;touch-action:pan-y;overflow:hidden}
 .mini{border:1px solid #b9c2be;border-radius:10px;background:#ffffff;padding:6px;text-align:left;font:inherit;cursor:pointer;color:#111514}
 .mini b{display:block;font-size:13px;font-weight:700;margin-bottom:4px;color:#111514}
 .mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .mg{display:block;height:7px;border-radius:2px;background:#d3dad6}
 .mg.off{background:#9aa5a0}
 .mg.has{background:#008a17}
-.calnav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.calnav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;touch-action:pan-y}
 .calnav > b{order:-1;width:100%;text-align:center;font-weight:600;font-size:20px}
 .calnav button{background:none;border:1px solid var(--line);border-radius:8px;padding:2px 10px;font:inherit;cursor:pointer;color:inherit}
 </style>
@@ -350,7 +351,7 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
     </section>
     </div>
     <div id="v-aw" style="display:none">
-      <div class="subtabs"><button id="areaMine" class="on">Meine</button><button id="areaOffice">Büro</button><button id="areaProj">Projekte</button></div>
+      <div class="subtabs"><button id="areaMine" class="on">Meine</button><button id="areaOffice">Büro</button><button id="areaProj">Projekte</button><button id="areaStaff" style="display:none">Mitarbeiter</button></div>
       <div id="awMine">
       <section class="card">
       <h2><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Übersicht</h2>
@@ -377,6 +378,7 @@ select[id^="part-"], #newArt { display:block; width:100%; height:auto; min-heigh
         <div id="bpOut" style="margin-top:12px"></div>
       </section>
       </div>
+      <div id="awStaff" style="display:none"><section class="card"><h2>Mitarbeiter</h2><p class="muted" style="margin:0 0 10px;font-size:13px">Nur für die Geschäftsführung. Stunden, Gehalt und Kosten für das laufende Jahr bis heute.</p><div id="staffOut"></div></section></div>
       <div id="awOffice" style="display:none">
 
       <section class="card noprint">
@@ -439,6 +441,8 @@ const CONFIG = {
   colNr: 'Projektnummer', // Spalte in der Projekte-Liste (Einzeilentext)
   listPersons:  '2529e64d-d6f8-408c-ac52-a67e562810cb',
   listHonorare: 'dab69c8d-90a5-4f6f-bc34-33a0fd5d142e',
+  listGehaelter: '205091fc-9e0b-4282-b018-32073b64fe8e', // Liste „Gehälter“ (Geschäftsführungs-Site, nur Geschäftsführung)
+  listUrlaub: 'a0145ff2-e546-4aaa-b0aa-9c5c7a75eddf', // Liste „Urlaubsanspruch“ (Zeiterfassungs-Site): Person, Jahr, Urlaubstage
   listKorr: '', // Liste „Korrekturen“ in der Geschäftsführungs-Site; leer = aus
   honorSite:    'architekturstudiot.sharepoint.com:/sites/ArchitekturstudioTbingen-Geschftsfhrung:'
 };
@@ -560,7 +564,7 @@ async function fetchAll(listId, base){
   }
   return out;
 }
-let honAccess = true, honRows = {}, teamView = true, personInfo = {}, korr = [];
+let honAccess = true, honRows = {}, teamView = true, personInfo = {}, korr = [], urlaubJahr = {}, gehaelter = [];
 try { if (localStorage.getItem('zeit-sp-view') === 'gf') teamView = false; } catch (e) {}
 const isTeam = () => teamView || !honAccess;
 function applyView(){ document.body.classList.toggle('team-view', isTeam()); if (isTeam() && $('v-aw') && $('v-aw').style.display === 'block') $('tabMain').click(); const w = $('viewWrap'); if (w) w.style.display = honAccess ? 'flex' : 'none'; const c = $('viewSwitch'); if (c) c.checked = !teamView; }
@@ -579,14 +583,20 @@ async function refresh(){
   lastLoad = Date.now();
   try {
     const [p, e, pe] = await Promise.all([fetchAll(CONFIG.listProjects), fetchAll(CONFIG.listEntries), fetchAll(CONFIG.listPersons)]);
+    // Urlaubsanspruch je Jahr (Zeiterfassungs-Site); fehlt die Liste oder ein Jahr, gilt die Personenliste
+    urlaubJahr = {}; try { const ur = await fetchAll(CONFIG.listUrlaub); ur.forEach(x => { const who = x.Title || x.Person; if (who && x.Jahr) urlaubJahr[String(who).trim().toLowerCase() + '|' + String(x.Jahr)] = Number(String(x.Urlaubstage || '').replace(',', '.')) || 0; }); } catch (err) { urlaubJahr = {}; }
     let hrows = []; try { hrows = await fetchAll(CONFIG.listHonorare, honUrl()); honAccess = true; } catch (err) { honAccess = false; }
     honRows = {}; hrows.forEach(h => { if (h.ProjektID) honRows[h.ProjektID] = h; });
+    // Gehälter (nur Geschäftsführung): Spaltennamen über Teilstücke finden, da SharePoint Umlaute kodiert
+    gehaelter = [];
+    if (honAccess) { try { const gr = await fetchAll(CONFIG.listGehaelter, `${GRAPH}/sites/${CONFIG.honorSite}/lists/${CONFIG.listGehaelter}/items`); gehaelter = gr.map(x => { const kd = k => Object.keys(x).find(q => q.toLowerCase().includes(k)); const kg = kd('ltig'), kb = kd('brutto'); return { person: String(x.Title || '').trim(), ab: kg && x[kg] ? String(x[kg]).slice(0, 10) : '', brutto: kb ? Number(String(x[kb]).replace(',', '.')) || 0 : 0 }; }).filter(g => g.person && g.ab && g.brutto); } catch (err) { gehaelter = []; } }
     // Korrekturen (nur Geschäftsführung sichtbar): Stunden und Urlaubstage, auch negativ
     korr = [];
     if (CONFIG.listKorr && honAccess) { try { const kr = await fetchAll(CONFIG.listKorr, korrUrl()); korr = kr.map(x => ({ person: x.Person || '', date: String(x.Datum || '').slice(0, 10), min: Math.round((Number(String(x.Stunden || '').replace(',', '.')) || 0) * 60), days: Number(String(x.Urlaubstage || '').replace(',', '.')) || 0 })); } catch (err) { korr = []; flash('Korrekturen konnten nicht geladen werden.'); } }
     applyRun(pe);
     personNames = pe.map(x => x.Title).filter(Boolean);
     personInfo = {}; pe.forEach(x => { if (x.Title) personInfo[x.Title] = { wochen: Number(String(x.Wochenstunden || '').replace(',', '.')) || 0, eintritt: x.Eintritt ? String(x.Eintritt).slice(0, 10) : '', urlaub: Number(String(x.Urlaubstage || '').replace(',', '.')) || 0 }; });
+    syncStaffTab(); if ($('awStaff') && $('awStaff').style.display !== 'none') renderStaff();
     projects = p.map(x => { const h = honRows[x.AppId] || {}; return { gid: x.gid, id: x.AppId, name: x.Title || '(ohne Titel)', customer: x.Kunde || '', nr: String(x[CONFIG.colNr] || ''), color: /^#[0-9a-fA-F]{6}$/.test(String(x.Farbe || '')) ? x.Farbe : '', lp: x[F.projLP] === true, art: h[F.honArt] || '', kat: katLegacy(x[F.projKat]), arch: x[F.projArch] === true, budget: (h[F.projBudget] != null && h[F.projBudget] !== '') ? Number(h[F.projBudget]) : null, hon: numOrNull(h[F.projHon]), satz: numOrNull(h[F.projSatz]), lpSel: parseSel(h[F.projLPSel]), honGid: h.gid || null }; });
     entries = e.map(x => ({ gid: x.gid, id: x.AppId, projectId: x.ProjektID, date: x.Datum, minutes: Number(x.Minuten) || 0,
       text: x.Title || '', by: x.Person || '', source: x.Quelle || '', billable: x.Abrechenbar !== false, lp: x[F.entLP] || '', zus: x[F.entZus] || '' }));
@@ -1183,15 +1193,45 @@ function armDelete(btn, fn, question = 'Löschen?'){
   btn.replaceWith(wrap);
 }
 
+// ===== Mitarbeiter (nur Geschäftsführung): Stunden, Gehalt, Kosten =====
+const staffAllowed = () => honAccess && !isTeam();
+function syncStaffTab(){ const b = $('areaStaff'); if (b) b.style.display = staffAllowed() ? '' : 'none'; }
+function staffRows(){
+  const today0 = localD(new Date()), y = today0.slice(0, 4), m = Number(today0.slice(5, 7));
+  return (personNames || []).map(name => {
+    const r = saldo(name, y + '-01-01', today0), ist = r ? r.istFull : 0;
+    const bill = entries.filter(e => e.by === name && e.billable && e.date.slice(0, 4) === y).reduce((s, e) => s + e.minutes, 0);
+    const g = gehaelter.filter(x => x.person === name && x.ab <= today0).sort((a, b) => b.ab.localeCompare(a.ab))[0];
+    const kosten = g ? g.brutto * m : null;
+    return { name, ist, bill, brutto: g ? g.brutto : null, kosten, proStd: g && ist ? kosten / (ist / 60) : null };
+  }).filter(x => x.ist || x.brutto);
+}
+function renderStaff(){
+  const out = $('staffOut'); if (!out) return;
+  if (!staffAllowed()) { out.innerHTML = ''; return; }
+  const rows = staffRows(), pal = ['#2a8c80', '#c0623b', '#4a6fa5', '#8a6bb1', '#b5a03a', '#5a8a3c', '#a04a6b', '#3d7a9a'];
+  const eur = v => v == null ? '–' : v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const slices = rows.filter(r => r.ist).map((r, i) => ({ label: r.name, min: r.ist, color: pal[i % pal.length] }));
+  const tot = slices.reduce((s, x) => s + x.min, 0);
+  const chart = tot ? '<div style="display:flex;gap:14px;align-items:center;margin:8px 0 14px">' + pieSvg(slices, tot) +
+    '<div style="font-size:13px;flex:1">' + slices.map(x => '<div style="display:flex;align-items:center;gap:6px;margin:4px 0"><i style="width:10px;height:10px;border-radius:2px;background:' + x.color + ';flex:none"></i><span style="flex:1">' + esc(x.label) + '</span><b>' + hd(x.min) + ' h</b></div>').join('') + '</div></div>' : '<p class="muted">Noch keine Stunden in diesem Jahr.</p>';
+  const tr = r => '<tr><td>' + esc(r.name) + '</td><td>' + hd(r.ist) + '</td><td>' + hd(r.bill) + '</td><td>' + eur(r.brutto) + '</td><td>' + eur(r.kosten) + '</td><td>' + eur(r.proStd) + '</td></tr>';
+  out.innerHTML = chart +
+    '<div style="overflow-x:auto"><table class="aw-table"><thead><tr><th>Mitarbeiter</th><th class="n">Ist-Std</th><th class="n">davon abrechenbar</th><th class="n">Brutto/Monat</th><th class="n">Kosten bisher</th><th class="n">Kosten je Std.</th></tr></thead><tbody>' + rows.map(tr).join('') + '</tbody></table></div>' +
+    '<p class="muted" style="font-size:12px;margin:10px 0 0">Kosten bisher = Bruttogehalt × bisherige Monate des Jahres, ohne Arbeitgeberanteile. Kosten je Std. = Kosten bisher ÷ Ist-Stunden. Das Gehalt gilt ab dem jeweiligen „Gültig ab“-Datum.</p>';
+}
 // ===== Auswertung =====
 function setArea(a){
-  const tabs = { mine: ['awMine', 'areaMine'], office: ['awOffice', 'areaOffice'], proj: ['pjArea', 'areaProj'] };
+  if (a === 'staff' && !staffAllowed()) a = 'mine';
+  const tabs = { mine: ['awMine', 'areaMine'], office: ['awOffice', 'areaOffice'], proj: ['pjArea', 'areaProj'], staff: ['awStaff', 'areaStaff'] };
   Object.keys(tabs).forEach(k => { $(tabs[k][0]).style.display = k === a ? '' : 'none'; $(tabs[k][1]).classList.toggle('on', k === a); });
+  if (a === 'staff') renderStaff();
   try { localStorage.setItem('zeit-sp-area', a); } catch (e) {}
 }
 $('areaMine').onclick = () => setArea('mine');
 $('areaOffice').onclick = () => setArea('office');
 $('areaProj').onclick = () => { setArea('proj'); renderBP(); };
+$('areaStaff').onclick = () => setArea('staff');
 try { setArea(localStorage.getItem('zeit-sp-area') || 'mine'); } catch (e) { setArea('mine'); }
 
 // Anteile je Leistungsphase, HOAI §34 Gebäude und Innenräume (LP1 2 %, LP2 7 %, LP3 15 %, LP8 32 %, LP9 2 % nach §34; LP4 3, LP5 25, LP6 10, LP7 4 %, Summe 100 %)
@@ -1438,19 +1478,26 @@ function holidaysBW(y){
   ]);
 }
 function pieSvg(slices, tot){
-  const cx = 55, cy = 55, r = 52;
+  // Kreisdiagramm (Ring) mit Summe in der Mitte
+  const cx = 55, cy = 55, R = 52, ri = 30;
+  const pt = (rad, a) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
   let a0 = -Math.PI / 2, paths = '';
   slices.forEach(s => {
     if (!s.min) return;
     const full = s.min >= tot;
     const a1 = a0 + s.min / tot * 2 * Math.PI;
-    const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
-    const d = full ? 'M' + cx + ',' + (cy - r) + ' A' + r + ',' + r + ' 0 1 1 ' + cx + ',' + (cy + r) + ' A' + r + ',' + r + ' 0 1 1 ' + cx + ',' + (cy - r) + ' Z'
-      : 'M' + cx + ',' + cy + ' L' + x0.toFixed(2) + ',' + y0.toFixed(2) + ' A' + r + ',' + r + ' 0 ' + ((a1 - a0) > Math.PI ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ',' + y1.toFixed(2) + ' Z';
+    let d;
+    if (full) d = 'M' + cx + ',' + (cy - R) + ' A' + R + ',' + R + ' 0 1 1 ' + cx + ',' + (cy + R) + ' A' + R + ',' + R + ' 0 1 1 ' + cx + ',' + (cy - R) + ' Z M' + cx + ',' + (cy - ri) + ' A' + ri + ',' + ri + ' 0 1 0 ' + cx + ',' + (cy + ri) + ' A' + ri + ',' + ri + ' 0 1 0 ' + cx + ',' + (cy - ri) + ' Z';
+    else {
+      const [ox0, oy0] = pt(R, a0), [ox1, oy1] = pt(R, a1), [ix1, iy1] = pt(ri, a1), [ix0, iy0] = pt(ri, a0);
+      const large = (a1 - a0) > Math.PI ? 1 : 0;
+      d = 'M' + ox0.toFixed(2) + ',' + oy0.toFixed(2) + ' A' + R + ',' + R + ' 0 ' + large + ' 1 ' + ox1.toFixed(2) + ',' + oy1.toFixed(2) + ' L' + ix1.toFixed(2) + ',' + iy1.toFixed(2) + ' A' + ri + ',' + ri + ' 0 ' + large + ' 0 ' + ix0.toFixed(2) + ',' + iy0.toFixed(2) + ' Z';
+    }
     paths += '<path d="' + d + '" style="fill:' + s.color + '"><title>' + esc(s.label) + ': ' + hm(s.min) + ' h</title></path>';
     a0 = a1;
   });
-  return '<svg viewBox="0 0 110 110" width="110" height="110" role="img" aria-label="Kreisdiagramm abrechenbar und nicht abrechenbar" style="flex:none">' + paths + '</svg>';
+  const centre = '<text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">' + hd(tot) + ' h</text>';
+  return '<svg viewBox="0 0 110 110" width="110" height="110" role="img" aria-label="Kreisdiagramm" style="flex:none">' + paths + centre + '</svg>';
 }
 let mineYearAll = false;
 function setMineYear(all){ mineYearAll = !!all; renderMine(); }
@@ -1839,6 +1886,15 @@ function calPeriodLabel(){
 const RFONT = "@font-face{font-family:BarlowR;font-weight:400;src:url(data:font/ttf;base64," + FONT_REG_B64 + ") format('truetype')}@font-face{font-family:BarlowR;font-weight:700;src:url(data:font/ttf;base64," + FONT_BOLD_B64 + ") format('truetype')}";
 const sgnH = m => (m > 0 ? '+' : m < 0 ? '−' : '') + hd(Math.abs(m)) + ' h';
 const RBTN = 'font:inherit;font-size:14px;font-weight:600;padding:11px 10px;border-radius:12px;border:1px solid var(--line);background:#f3f5f4;color:var(--ink);cursor:pointer;width:100%;min-width:0';
+// Auswählbare Jahre für den Jahresreport: vom frühesten Eintrag (oder Eintritt) bis zum laufenden Jahr, neueste zuerst
+function reportYears(name){
+  const pi = personInfo[name], yNow = Number(localD(new Date()).slice(0, 4));
+  let y0 = yNow;
+  if (pi && pi.eintritt) y0 = Math.min(y0, Number(pi.eintritt.slice(0, 4)));
+  entries.forEach(e => { if (e.by === name) y0 = Math.min(y0, Number(e.date.slice(0, 4))); });
+  const out = []; for (let y = yNow; y >= y0; y--) out.push(y);
+  return out;
+}
 function saldoHtml(){
   const who = isTeam() ? person() : filterPerson;
   const rg = calRange(), r = who ? saldo(who, rg.from, rg.to) : null; if (!r) return '';
@@ -1847,14 +1903,16 @@ function saldoHtml(){
   const tileN = (lbl, mins) => tile(lbl, '<span class="cnt" data-min="' + Math.round(mins) + '">' + hd(mins) + ' h</span>');
   return '<div class="saldo" style="margin-top:16px;padding:4px 0">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:13px;color:var(--text-secondary)"><b style="color:var(--ink)">' + esc(who) + '</b> · ' + esc(calPeriodLabel()) + '</div></div>' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button data-report="1" style="' + RBTN + '">Jahresreport <span aria-hidden="true" style="opacity:.55">↗</span></button><button data-mreport="1" style="' + RBTN + '">Monatsreport <span aria-hidden="true" style="opacity:.55">↗</span></button></div>' +
+    '<div style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px"><label for="repYear">Jahr für den Jahresreport</label><select id="repYear" style="font:inherit;padding:4px 6px">' + reportYears(who).map(y => '<option value="' + y + '">' + y + '</option>').join('') + '</select></div>' + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button data-report="1" style="' + RBTN + '">Jahresreport <span aria-hidden="true" style="opacity:.55">↗</span></button><button data-mreport="1" style="' + RBTN + '">Monatsreport <span aria-hidden="true" style="opacity:.55">↗</span></button></div>' +
     '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px">' + tileN('Soll', r.sollFull) + tileN('Ist', r.istFull) + tileN('Noch offen', open) + '</div></div>';
 }
 // Report: Monatsübersicht des laufenden Jahres bis heute, Urlaub oben, Überstundenkonto mit Übertrag
-function openReport(name){
+function openReport(name, yArg){
   const pi = personInfo[name];
   if (!pi || !pi.wochen) return flash('Für den Report fehlen Wochenstunden in der Personenliste.');
-  const today = localD(new Date()), y = today.slice(0, 4), tagMin = pi.wochen / 5 * 60;
+  // Jahr wählbar: vergangene Jahre laufen bis 31.12., das laufende bis heute
+  const today0 = localD(new Date()), yNow = today0.slice(0, 4), tagMin = pi.wochen / 5 * 60;
+  const y = yArg ? String(yArg) : yNow, isCur = y === yNow, today = isCur ? today0 : y + '-12-31';
   const yr = saldo(name, y + '-01-01', today);
   if (!yr) return flash('Für den Report fehlen Wochenstunden in der Personenliste.');
   const carry = pi.eintritt && pi.eintritt < y + '-01-01' ? saldo(name, pi.eintritt, (Number(y) - 1) + '-12-31') : null;
@@ -1887,7 +1945,8 @@ function openReport(name){
   const sumKind = pid => entries.filter(e => e.by === name && e.projectId === pid && e.date.slice(0, 4) === y).reduce((s, e) => s + e.minutes, 0);
   const urlaubTage = sumKind('ABW-URLAUB') / tagMin;
   const korrDays = korr.filter(k => k.person === name && k.date.slice(0, 4) === y).reduce((s, k) => s + k.days, 0);
-  const gesamt = pi.urlaub + korrDays, rest = gesamt - urlaubTage;
+  const anspruch = urlaubJahr[String(name).trim().toLowerCase() + '|' + y] ?? (isCur ? pi.urlaub : null), hasAnspruch = anspruch != null;
+  const gesamt = hasAnspruch ? anspruch + korrDays : 0, rest = gesamt - urlaubTage;
   const f2 = v => v.toFixed(2).replace('.', ',');
   const hrs = min => f2(min / 60);
   const sg = v => (v < -0.004 ? '−' : '') + f2(Math.abs(v));
@@ -1914,11 +1973,11 @@ function openReport(name){
     + '<div class="kv"><span>Übertrag aus dem Vorjahr</span><span>' + sg(carryMin / 60) + ' h</span></div>'
     + '<div class="kv sum"><span>Überstunden insgesamt</span><span>' + sg(total / 60) + ' h</span></div></div>'
     + '<div><div class="kv" style="margin-top:12px"><span><b>Urlaub bis einschließlich ' + today.split('-').reverse().join('.') + '</b></span><span></span></div>'
-    + '<div class="kv"><span>Jahresurlaub</span><span>' + f2(pi.urlaub) + '</span></div>'
+    + '<div class="kv"><span>Jahresurlaub</span><span>' + (hasAnspruch ? f2(anspruch) : '–') + '</span></div>'
     + (korrDays ? '<div class="kv"><span>Korrekturen Urlaub</span><span>' + (korrDays > 0 ? '+' : '−') + f2(Math.abs(korrDays)) + '</span></div>' : '')
-    + '<div class="kv"><span>Gesamturlaub</span><span>' + f2(gesamt) + '</span></div>'
+    + '<div class="kv"><span>Gesamturlaub</span><span>' + (hasAnspruch ? f2(gesamt) : '–') + '</span></div>'
     + '<div class="kv"><span>bereits genommen</span><span>' + f2(urlaubTage) + '</span></div>'
-    + '<div class="kv sum"><span>Urlaub verbleibend</span><span>' + sg(rest) + '</span></div></div></div>'
+    + '<div class="kv sum"><span>Urlaub verbleibend</span><span>' + (hasAnspruch ? sg(rest) : '–') + '</span></div></div></div>'
     + '<h2>Monatsübersicht ' + esc(y) + '</h2>'
     + '<table><colgroup><col style="width:13%"><col style="width:11%"><col style="width:11%"><col style="width:15%"><col style="width:15%"><col style="width:14%"><col style="width:10%"><col style="width:11%"></colgroup><thead><tr><th>Monat</th><th>Soll-<br>Stunden</th><th>Ist-<br>Stunden</th><th>Über-/<br>Minder-<br>stunden</th><th>Überstunden-<br>abbau</th><th>Saldo<br>(inkl. VJ ' + sg(carryMin / 60) + ')</th><th>Urlaubs-<br>tage</th><th>Krankheits-<br>tage</th></tr></thead>'
     + '<tbody>' + rows.map(row).join('') + '</tbody>'
@@ -1931,20 +1990,29 @@ function openReport(name){
 function openMonthReport(name){
   const pi = personInfo[name];
   if (!pi || !pi.wochen) return flash('Für den Monatsbericht fehlen die Wochenstunden in der Personenliste.');
-  const today = localD(new Date()), y = today.slice(0, 4), tagMin = pi.wochen / 5 * 60;
-  const start = pi.eintritt && pi.eintritt > y + '-01-01' ? pi.eintritt : y + '-01-01';
+  const today = localD(new Date()), yNow = today.slice(0, 4), tagMin = pi.wochen / 5 * 60;
   const hc = {}, hol = yy => hc[yy] || (hc[yy] = holidaysBW(yy));
   const ist = {}, abb = {};
   entries.forEach(e => { if (e.by !== name) return; const dt = e.date.slice(0, 10); if (e.projectId === 'ABW-UEST') abb[dt] = (abb[dt] || 0) + e.minutes; else ist[dt] = (ist[dt] || 0) + e.minutes; });
   korr.forEach(k => { if (k.person === name) ist[k.date] = (ist[k.date] || 0) + k.min; });
-  const days = [];
-  for (let d = new Date(Number(y), 0, 1); calIso(d) <= today; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
-    const iso = calIso(d), wd = (d.getDay() + 6) % 7;
-    const work = wd < 5 && iso >= start && !hol(d.getFullYear()).has(iso);
-    days.push({ d: iso, soll: work ? Math.round(tagMin) : 0, ist: ist[iso] || 0, abbau: abb[iso] || 0 });
+  // Alle Jahre vom frühesten Eintrag (oder Eintritt) bis heute; der Bericht wählt das Jahr
+  let y0 = Number(yNow);
+  if (pi.eintritt) y0 = Math.min(y0, Number(pi.eintritt.slice(0, 4)));
+  entries.forEach(e => { if (e.by === name) y0 = Math.min(y0, Number(e.date.slice(0, 4))); });
+  const years = {};
+  for (let yy = y0; yy <= Number(yNow); yy++) {
+    const y = String(yy), end = y === yNow ? today : y + '-12-31';
+    const start = pi.eintritt && pi.eintritt > y + '-01-01' ? pi.eintritt : y + '-01-01';
+    const days = [];
+    for (let d = new Date(yy, 0, 1); calIso(d) <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      const iso = calIso(d), wd = (d.getDay() + 6) % 7;
+      const work = wd < 5 && iso >= start && !hol(d.getFullYear()).has(iso);
+      days.push({ d: iso, soll: work ? Math.round(tagMin) : 0, ist: ist[iso] || 0, abbau: abb[iso] || 0 });
+    }
+    const carry = pi.eintritt && pi.eintritt < y + '-01-01' ? saldo(name, pi.eintritt, (yy - 1) + '-12-31') : null;
+    years[y] = { y, carry: carry ? carry.diff : 0, days };
   }
-  const carry = pi.eintritt && pi.eintritt < y + '-01-01' ? saldo(name, pi.eintritt, (Number(y) - 1) + '-12-31') : null;
-  const data = { name, y, today, carry: carry ? carry.diff : 0, days };
+  const data = { name, today, years };
   const w = window.open('', '_blank'); if (!w) return flash('Der Browser hat den Bericht blockiert. Pop-ups erlauben.');
   const css = RFONT + 'body{font-family:BarlowR,Arial,sans-serif;padding:24px 28px;color:#111;margin:0}'
     + '.head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #333;padding-bottom:10px}h1{font-size:20px;margin:0}'
@@ -1958,17 +2026,19 @@ function openMonthReport(name){
   w.document.write('<!doctype html><html><head><meta charset="utf-8"><title> </title><style>' + css + '</style></head><body>'
     + '<div class="head"><h1 id="ttl"></h1><img src="data:image/png;base64,' + LOGO_B64 + '" alt="studio T" style="height:40px"></div>'
     + '<div class="meta">Mitarbeiter: <b>' + esc(name) + '</b></div>'
-    + '<div class="row noprint"><button onclick="window.close()">← Zurück zur App</button><label for="mon">Monat</label><select id="mon"></select><button onclick="window.print()">Drucken / als PDF speichern</button></div>'
+    + '<div class="row noprint"><button onclick="window.close()">← Zurück zur App</button><label for="yr">Jahr</label><select id="yr"></select><label for="mon">Monat</label><select id="mon"></select><button onclick="window.print()">Drucken / als PDF speichern</button></div>'
     + '<div style="overflow-x:auto"><table id="tb"></table></div>'
     + '<div class="sumrow" id="sums"></div>'
-    + '<script>const D = ' + JSON.stringify(data).replace(/</g, '\\u003c') + ';'
+    + '<script>const DALL = ' + JSON.stringify(data).replace(/</g, '\\u003c') + ';'
     + "const MON = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];"
     + "const f = min => (min / 60).toFixed(2).replace('.', ',');"
     + "const sg = min => { const v = min / 60; return (v < -0.004 ? '−' : '') + Math.abs(v).toFixed(2).replace('.', ','); };"
-    + "const mon = document.getElementById('mon'), cur = Number(D.today.slice(5, 7));"
-    + "for (let m = 1; m <= 12; m++) mon.add(new Option(MON[m - 1] + ' ' + D.y, m));"
-    + "mon.value = cur; mon.onchange = render;"
-    + "function render(){"
+    + "const mon = document.getElementById('mon'), yr = document.getElementById('yr'), cur = Number(DALL.today.slice(5, 7));"
+    + "for (let m = 1; m <= 12; m++) mon.add(new Option(MON[m - 1], m));"
+    + "for (const k of Object.keys(DALL.years)) yr.add(new Option(k, k));"
+    + ""
+    + "yr.value = DALL.today.slice(0, 4); mon.value = cur; mon.onchange = render; yr.onchange = render;"
+    + "function render(){ const D = Object.assign({}, DALL, DALL.years[yr.value]);"
     + "  const m = Number(mon.value), pre = D.y + '-' + String(m).padStart(2, '0') + '-', nd = new Date(Number(D.y), m, 0).getDate();"
     + "  document.getElementById('ttl').textContent = 'Monatsbericht ' + MON[m - 1] + ' ' + D.y;"
     + "  const byDay = {}; D.days.forEach(x => byDay[x.d] = x);"
@@ -2034,7 +2104,7 @@ function renderCal(){
 }
 document.addEventListener('click', e => {
   if (!e.target || !e.target.closest) return;
-  const rep = e.target.closest('[data-report]'); if (rep) { openReport(isTeam() ? person() : filterPerson); return; }
+  const rep = e.target.closest('[data-report]'); if (rep) { const ys = document.getElementById('repYear'); openReport(isTeam() ? person() : filterPerson, ys ? Number(ys.value) : undefined); return; }
   const mrep = e.target.closest('[data-mreport]'); if (mrep) { openMonthReport(isTeam() ? person() : filterPerson); return; }
   const nav = e.target.closest('[data-cal]');
   if (nav && nav.dataset && nav.dataset.cal === 'today') { const t = new Date(); calRef = new Date(t.getFullYear(), t.getMonth(), t.getDate()); calDay = localD(new Date()); renderCal(); renderEntries(); return; }
